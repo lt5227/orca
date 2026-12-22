@@ -52,7 +52,7 @@ jobs:
   build:
     needs: check
     if: needs.check.outputs.plan != ''
-    runs-on: macos-15
+    runs-on: ${{ github.run_attempt > 1 && 'macos-15' || 'macos-26' }}
     timeout-minutes: 90
     outputs:
       commit: ${{ steps.merge.outputs.commit }}

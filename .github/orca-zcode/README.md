@@ -10,6 +10,8 @@ The planner skips drafts, prereleases and non-desktop tags. The macOS job applie
 
 ## Recovery
 
+If GitHub cannot assign a macOS runner, use **Re-run failed jobs**. The first attempt uses macOS 26 on Apple Silicon and retries use macOS 15 on Apple Silicon.
+
 A conflict stops publication. Resolve the reported files against the exact new stable tag on a development branch, update the pin and package version together, and preserve the fork's workflow files. Validate the resolution before advancing the feature branch. If a run stopped after pushing a tag, check its SHA and any release draft before retrying. Never replace a public DMG in place. If GitHub pauses scheduled runs, re-enable the workflow in Actions.
 
 ## Local builds
