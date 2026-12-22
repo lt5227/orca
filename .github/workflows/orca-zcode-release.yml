@@ -1,0 +1,145 @@
+name: Orca-ZCode macOS
+
+on:
+  schedule:
+    - cron: '23 2,14 * * *'
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/orca-zcode-release.yml
+      - .github/orca-zcode/**
+  workflow_dispatch:
+    inputs:
+      rebuild:
+        description: Build another revision even if this version is already published
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orca-zcode-release
+  cancel-in-progress: false
+
+env:
+  ORCA_BACKGROUND_LAUNCH: '1'
+
+jobs:
+  check:
+    if: github.repository == 'lt5227/orca' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      plan: ${{ steps.check.outputs.plan }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/orca-zcode
+            config/scripts/release/versioning
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - id: check
+        run: node .github/orca-zcode/plan.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REBUILD: ${{ inputs.rebuild }}
+
+  build:
+    needs: check
+    if: needs.check.outputs.plan != ''
+    runs-on: macos-15
+    timeout-minutes: 90
+    outputs:
+      commit: ${{ steps.merge.outputs.commit }}
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: control
+          sparse-checkout: .github/orca-zcode
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          path: source
+          ref: ${{ fromJSON(needs.check.outputs.plan).head }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Apply fork changes to the stable tag
+        id: merge
+        run: node ../control/.github/orca-zcode/integrate.mjs
+        env:
+          PLAN: ${{ needs.check.outputs.plan }}
+      - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b
+        with:
+          install: false
+          working-directory: source
+      - name: Install locked dependencies
+        run: |
+          bash .github/scripts/install-desktop-dependencies.sh
+          (cd mobile && pnpm install --frozen-lockfile)
+      - name: Test update discovery
+        run: pnpm test src/main/updater/releases/zcode-release.test.ts --maxWorkers=2
+      - name: Build and verify the complete arm64 DMG
+        env:
+          ORCA_LOCAL_BUILD_VERSION: ${{ fromJSON(needs.check.outputs.plan).version }}
+          ORCA_ZCODE_BASE_SHA256: ${{ fromJSON(needs.check.outputs.plan).digest }}
+        run: bash config/scripts/desktop-distribution/macos/build-orca-zcode.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: orca-zcode-arm64
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          path: |
+            source/dist/Orca-ZCode-${{ fromJSON(needs.check.outputs.plan).version }}-arm64.dmg
+            source/dist/Orca-ZCode-${{ fromJSON(needs.check.outputs.plan).version }}-arm64.dmg.sha256
+
+  publish:
+    needs: [check, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: control
+          sparse-checkout: .github/orca-zcode
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          path: source
+          ref: ${{ fromJSON(needs.check.outputs.plan).head }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Reproduce the tested commit without running the build in a write-enabled job
+        id: merge
+        working-directory: source
+        run: node ../control/.github/orca-zcode/integrate.mjs
+        env:
+          PLAN: ${{ needs.check.outputs.plan }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: orca-zcode-arm64
+          path: artifacts
+      - name: Verify, advance the fork and publish the DMG
+        working-directory: source
+        run: bash ../control/.github/orca-zcode/publish.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORIGINAL_HEAD: ${{ fromJSON(needs.check.outputs.plan).head }}
+          BUILT_COMMIT: ${{ needs.build.outputs.commit }}
+          VERSION: ${{ fromJSON(needs.check.outputs.plan).version }}
+          STABLE_TAG: ${{ fromJSON(needs.check.outputs.plan).tag }}
