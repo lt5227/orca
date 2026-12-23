@@ -6,7 +6,7 @@ import { latestStableDesktopReleaseTag } from '../../config/scripts/release/vers
 
 const fork = 'lt5227/orca'
 const source = 'stablyai/orca'
-const branch = 'feature/orca-zcode-mac'
+const branch = 'orca-stackstone'
 
 async function github(path) {
   const response = await fetch(`https://api.github.com/repos/${path}`, {

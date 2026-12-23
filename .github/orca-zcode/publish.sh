@@ -2,7 +2,7 @@
 set -euo pipefail
 
 repo=lt5227/orca
-branch=refs/heads/feature/orca-zcode-mac
+branch=refs/heads/orca-stackstone
 tag="v$VERSION"
 file="Orca-ZCode-$VERSION-arm64.dmg"
 artifact="../artifacts/$file"

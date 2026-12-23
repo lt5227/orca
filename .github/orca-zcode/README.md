@@ -1,6 +1,8 @@
 # Orca-ZCode macOS releases
 
-The `main` branch of `lt5227/orca` owns the scheduled workflow and its controller in `.github/orca-zcode`. Make product changes on `feature/orca-zcode-mac`. Keep both copies of the controller in sync when changing automation. The upstream source and the fork's exact base are recorded in `config/orca-zcode-upstream.json` on the feature branch.
+Base all product development on [`orca-stackstone`](https://github.com/lt5227/orca/tree/orca-stackstone). The release planner reads its remote tip. The publisher advances that branch and tags the exact commit used for the DMG. The pinned upstream release is stored in `config/orca-zcode-upstream.json` on `orca-stackstone`.
+
+The default branch `main` of `lt5227/orca` runs the scheduled workflow and its controller in `.github/orca-zcode`. Keep both copies of the controller in sync when changing automation. For a fresh checkout, use `git clone --branch orca-stackstone https://github.com/lt5227/orca.git`.
 
 ## Release cycle
 
@@ -8,15 +10,17 @@ The workflow checks for stable desktop tags at 02:23 and 14:23 UTC and on change
 
 The planner skips drafts, prereleases and non-desktop tags. The macOS job applies the fork diff against its pinned base, checks types and version selection, builds desktop and mobile assets, compiles Bun and the arm64 remote service, and verifies the signed upstream image before copying other targets' native files. It validates the packaged template, ad-hoc signature, app version and disk image. The Ubuntu publisher reproduces the commit in a clean checkout and verifies the digest and original branch tip before pushing and publishing. Only that job can write to the fork. No Apple certificate or personal access token is needed.
 
-## Recovery
+## Notifications and recovery
 
-If GitHub cannot assign a macOS runner, use **Re-run failed jobs**. The first attempt uses macOS 26 on Apple Silicon and retries use macOS 15 on Apple Silicon.
+Enable email or web notifications for Actions in [GitHub notification settings](https://github.com/settings/notifications). Choose failed runs only to avoid success messages. GitHub sends scheduled workflow notifications to the account responsible for the schedule. A queued job has no failure result yet. Check the [release runs](https://github.com/lt5227/orca/actions/workflows/orca-zcode-release.yml) for the current stage.
 
-A conflict stops publication. Resolve the reported files against the exact new stable tag on a development branch, update the pin and package version together, and preserve the fork's workflow files. Validate the resolution before advancing the feature branch. If a run stopped after pushing a tag, check its SHA and any release draft before retrying. Never replace a public DMG in place. If GitHub pauses scheduled runs, re-enable the workflow in Actions.
+For a temporary runner or network failure, use **Re-run failed jobs** after the run fails. The first build attempt uses macOS 26 on Apple Silicon and retries use macOS 15 on Apple Silicon. For a source or build error, push the fix to `orca-stackstone` and start a fresh run on `main` so the planner picks up the new commit.
+
+A conflict stops publication. Open **build → Apply fork changes to the stable tag** to find the conflicting files. Resolve them against the exact new stable tag, update the pin and package version together, and preserve the fork's workflow files. Validate the resolution before advancing `orca-stackstone`. If a run stopped after pushing a tag, check its SHA and any release draft before retrying. Never replace a public DMG in place. If GitHub pauses scheduled runs, re-enable the workflow in Actions.
 
 ## Local builds
 
-On an Apple Silicon Mac with the repository toolchain installed, run these commands from the feature branch.
+On an Apple Silicon Mac with the repository toolchain installed, run these commands from `orca-stackstone`.
 
 ```bash
 export ORCA_BACKGROUND_LAUNCH=1
