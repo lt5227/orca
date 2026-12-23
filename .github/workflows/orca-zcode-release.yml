@@ -96,13 +96,13 @@ jobs:
         run: bash config/scripts/desktop-distribution/macos/build-orca-zcode.sh
       - uses: actions/upload-artifact@v7
         with:
-          name: orca-zcode-arm64
+          name: orca-stackstone-arm64
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
           path: |
-            source/dist/Orca-ZCode-${{ fromJSON(needs.check.outputs.plan).version }}-arm64.dmg
-            source/dist/Orca-ZCode-${{ fromJSON(needs.check.outputs.plan).version }}-arm64.dmg.sha256
+            source/dist/Orca-Stackstone-${{ fromJSON(needs.check.outputs.plan).version }}-arm64.dmg
+            source/dist/Orca-Stackstone-${{ fromJSON(needs.check.outputs.plan).version }}-arm64.dmg.sha256
 
   publish:
     needs: [check, build]
@@ -132,7 +132,7 @@ jobs:
           PLAN: ${{ needs.check.outputs.plan }}
       - uses: actions/download-artifact@v8
         with:
-          name: orca-zcode-arm64
+          name: orca-stackstone-arm64
           path: artifacts
       - name: Verify, advance the fork and publish the DMG
         working-directory: source

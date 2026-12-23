@@ -68,7 +68,7 @@ export function revisionFor(releases, tag, head, forced) {
   }
   if (!forced && published) {
     const { release } = published
-    const name = `Orca-ZCode-${release.tag_name.slice(1)}-arm64.dmg`
+    const name = `Orca-Stackstone-${release.tag_name.slice(1)}-arm64.dmg`
     const files = new Set(
       release.assets.filter((a) => a.state === 'uploaded' && a.size > 0).map((a) => a.name)
     )

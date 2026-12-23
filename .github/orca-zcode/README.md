@@ -31,6 +31,8 @@ bash config/scripts/desktop-distribution/macos/build-orca-zcode.sh
 
 Set `ORCA_LOCAL_BUILD_VERSION` to override the default revision. To reuse a downloaded official arm64 image, supply `ORCA_ZCODE_BASE_DMG` and its GitHub SHA-256 digest in `ORCA_ZCODE_BASE_SHA256`. The resulting DMG and checksum are in `dist/`.
 
-Clients with a `-zcode.N` version only recognize that suffix. Download the first `-stackstone.N` DMG manually from [Releases](https://github.com/lt5227/orca/releases/latest). Quit Orca-ZCode and replace only the same-named application. The app name and bundle identifier stay the same. Builds are ad-hoc signed and are not notarized.
+Download `Orca-Stackstone-<version>-arm64.dmg` from [Releases](https://github.com/lt5227/orca/releases/latest) and drag `Orca-Stackstone.app` into Applications. Builds are ad-hoc signed and are not notarized.
+
+For the first upgrade from `Orca-ZCode.app`, quit the old app and install manually. Both builds share the same bundle identifier and `~/Library/Application Support/Orca-ZCode` profile. Run only one at a time. After verifying the upgrade, you can remove the old app bundle. Keep the profile directory and any separate official `Orca.app`.
 
 The client checks this fork on startup and daily while automatic checks are enabled. Manual checks use the existing update menu. Clicking **Download DMG** opens the release asset in the system browser.
