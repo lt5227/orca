@@ -1,4 +1,4 @@
-name: Orca-ZCode macOS
+name: Orca Stackstone macOS
 
 on:
   schedule:
