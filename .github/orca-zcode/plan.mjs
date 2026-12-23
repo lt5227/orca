@@ -55,7 +55,7 @@ export function revisionFor(releases, tag, head, forced) {
   let revision = 0
   let published = null
   for (const release of releases) {
-    const match = /^(v\d+\.\d+\.\d+)-zcode\.([1-9]\d*)$/.exec(release.tag_name)
+    const match = /^(v\d+\.\d+\.\d+)-stackstone\.([1-9]\d*)$/.exec(release.tag_name)
     if (match?.[1] !== tag || release.prerelease) {
       continue
     }
@@ -97,7 +97,7 @@ async function plan() {
     return
   }
   const upstream = remoteCommit(source, `refs/tags/${tag}`)
-  const version = `${tag.slice(1)}-zcode.${revision}`
+  const version = `${tag.slice(1)}-stackstone.${revision}`
   const result = { version, head, upstream, digest, tag, timestamp: new Date().toISOString() }
   console.log(result)
   appendFileSync(process.env.GITHUB_OUTPUT, `plan=${JSON.stringify(result)}\n`)

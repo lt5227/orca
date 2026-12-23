@@ -6,7 +6,7 @@ The default branch `main` of `lt5227/orca` runs the scheduled workflow and its c
 
 ## Release cycle
 
-The workflow checks for stable desktop tags at 02:23 and 14:23 UTC and on changes to the controller on main. Use **Actions → Orca-ZCode macOS → Run workflow** on main to check immediately. Select **rebuild** to increment the revision even if the source is unchanged. A new upstream release starts at `X.Y.Z-zcode.1`. Each successful tag points to the checkout used for the build.
+The workflow checks for stable desktop tags at 02:23 and 14:23 UTC and on changes to the controller on main. Use **Actions → Orca-ZCode macOS → Run workflow** on main to check immediately. Select **rebuild** to increment the revision even if the source is unchanged. Each upstream release starts at `X.Y.Z-stackstone.1`. Further builds of the same release increment the numeric suffix. Each successful tag points to the checkout used for the build.
 
 The planner skips drafts, prereleases and non-desktop tags. The macOS job applies the fork diff against its pinned base, checks types and version selection, builds desktop and mobile assets, compiles Bun and the arm64 remote service, and verifies the signed upstream image before copying other targets' native files. It validates the packaged template, ad-hoc signature, app version and disk image. The Ubuntu publisher reproduces the commit in a clean checkout and verifies the digest and original branch tip before pushing and publishing. Only that job can write to the fork. No Apple certificate or personal access token is needed.
 
@@ -31,4 +31,6 @@ bash config/scripts/desktop-distribution/macos/build-orca-zcode.sh
 
 Set `ORCA_LOCAL_BUILD_VERSION` to override the default revision. To reuse a downloaded official arm64 image, supply `ORCA_ZCODE_BASE_DMG` and its GitHub SHA-256 digest in `ORCA_ZCODE_BASE_SHA256`. The resulting DMG and checksum are in `dist/`.
 
-The client checks this fork on startup and daily while automatic checks are enabled. Manual checks use the existing update menu. Clicking **Download DMG** opens the release asset in the system browser. Quit Orca-ZCode and replace only the same-named application. Builds are ad-hoc signed and are not notarized. Install a version with the fork updater once before expecting notifications.
+Clients with a `-zcode.N` version only recognize that suffix. Download the first `-stackstone.N` DMG manually from [Releases](https://github.com/lt5227/orca/releases/latest). Quit Orca-ZCode and replace only the same-named application. The app name and bundle identifier stay the same. Builds are ad-hoc signed and are not notarized.
+
+The client checks this fork on startup and daily while automatic checks are enabled. Manual checks use the existing update menu. Clicking **Download DMG** opens the release asset in the system browser.
