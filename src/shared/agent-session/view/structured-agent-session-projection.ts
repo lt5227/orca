@@ -58,7 +58,7 @@ import {
   agentSessionCurrentContextRows
 } from '../conversation-context/agent-session-context-clear'
 import { nativeChatStatusTurnOutcome } from '../../native-chat/transcript/continuation/native-chat-orca-stop-cut'
-import { withoutReminderBlocks } from '../../native-chat/transcript/messages/native-chat-noise'
+import { withoutLeadingReminders } from '../../native-chat/transcript/messages/native-chat-leading-reminders'
 
 /** Anchor truncation markers at the end so body lookalikes remain content. */
 const BOUNDED_TEXT_MARKERS = [
@@ -120,7 +120,7 @@ export function projectStructuredItemToNativeChat(
   const sentAs = item.body.kind === 'message' ? item.body.sentAs : undefined
   const lifecycle = item.body.kind === 'message' ? messageLifecycle(item.body) : {}
   const message: NativeChatMessage | null = projected
-    ? withoutReminderBlocks({
+    ? withoutLeadingReminders({
         ...agentJournalItemRowOrigin(item),
         ...agentJournalLinkageFields(item),
         role: projected.role,

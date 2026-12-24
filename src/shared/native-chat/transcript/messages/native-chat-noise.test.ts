@@ -26,6 +26,12 @@ it('keeps what the user typed beside the reminder the Claude desktop app adds', 
   expect(shown('<system-reminder>\nThis conv [output truncated]', 'hello')).toEqual(['hello'])
 })
 
+it('keeps a pasted log that looks like a reminder', () => {
+  const log = reminder('2026-01-01 log line')
+  expect(shown('explain this log', log)).toEqual(['explain this log', log])
+  expect(shown(reminder('Guidance.'), 'explain this log', log)).toEqual(['explain this log', log])
+})
+
 it('still hides a message nobody typed', () => {
   expect(shown(reminder('Guidance.'))).toEqual([])
   expect(shown(reminder('Guidance.'), '')).toEqual([])
