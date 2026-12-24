@@ -81,9 +81,6 @@ on:
         description: Disable all GitHub Actions cache restores and saves (for isolated PR-source signing runs)
         type: boolean
         default: false
-  # Requalify fresh builds daily; publish missing immutable Windows cache keys.
-  schedule:
-    - cron: '30 11 * * *'
 
 permissions:
   contents: read
@@ -184,7 +181,7 @@ jobs:
     concurrency:
       group: node-server-persistence-${{ matrix.os }}-${{ github.event_name == 'push' && !inputs.build_template && inputs.ref == '' && github.ref || github.run_id }}
       cancel-in-progress: ${{ github.event_name == 'push' && !inputs.build_template && inputs.ref == '' }}
-    # Missing/failed detection runs the full matrix; scheduled and manual runs stay unconditional.
+    # Missing/failed detection runs the full matrix; manual runs stay unconditional.
     # Drafts re-trigger at readiness; inherited caller events must not depend on PR fields.
     if: >-
       ${{ !cancelled() && needs.changes.outputs.should_run != 'false' &&
