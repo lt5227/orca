@@ -1,8 +1,9 @@
 {
-  "fork/check.mjs": "2fd356bce2d6133ef7f349a7e4395009dbeacd15c45dab9e604b48ecc201d9e3",
+  "fork/check.mjs": "f275fcd9a44dd14821589c78e3623f055683b47ef24c349302899066e347907d",
   "workflows/fork-policy.yml": "c097122af14934e1caa2934a1fc8a4af8eec8a79b0270e46ca6cfa2a2f8e6c2c",
-  "workflows/orca-zcode-release.yml": "b45455948d2a7622095e8dd939ce35c0d0a9b8e26f4849d41abc74b8a54fb6b3",
-  "orca-zcode/plan.mjs": "7c506c873fa9193bede5069bb4447be5873522fc71f437f8e724ec675255e7e4",
-  "orca-zcode/integrate.mjs": "45c805c3f7ef53c352bb897769f1148feda0380b7c4771acec7c0f75a2906781",
-  "orca-zcode/publish.sh": "27872cf1797253cf67bd2818d3b304602eaff5bcb2affe1a320fdadb27a7a656"
+  "workflows/orca-zcode-release.yml": "559abecd76fe8329adafd55eda7852c722c90041e02d7aa5a27dd85c937a60ec",
+  "orca-zcode/plan.mjs": "6336d0cea176c5e91ff5c5f1ea369cc89fc70b8f50428d8ceac2ea25e1633e58",
+  "orca-zcode/integrate.mjs": "5fd0dbd6a1b6949bcece990b884dc240f47def88b267ce54ae590b166520faec",
+  "orca-zcode/publish.sh": "d7b86ba85f52fe108a6af6e221777eb4b02a073519cd490db7f8976c24ce14cb",
+  "workflows/orca-stackstone-sync.yml": "58544e3c9a4573220495661a1b4a9f5ef9d61d51ffe4719a89aebc9483ef7116"
 }

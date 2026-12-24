@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
+import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { parse } from 'yaml'
@@ -11,7 +11,8 @@ const protectedFiles = [
   'workflows/orca-zcode-release.yml',
   'orca-zcode/plan.mjs',
   'orca-zcode/integrate.mjs',
-  'orca-zcode/publish.sh'
+  'orca-zcode/publish.sh',
+  `workflows/${sync}`
 ]
 
 function read(root, file) {
@@ -26,12 +27,8 @@ function read(root, file) {
 }
 
 function fingerprints(root) {
-  const files = [...protectedFiles]
-  if (existsSync(join(root, '.github', 'workflows', sync))) {
-    files.push(`workflows/${sync}`)
-  }
   return Object.fromEntries(
-    files.map((file) => {
+    protectedFiles.map((file) => {
       const text = read(root, file).replaceAll('\r\n', '\n')
       return [file, createHash('sha256').update(text).digest('hex')]
     })

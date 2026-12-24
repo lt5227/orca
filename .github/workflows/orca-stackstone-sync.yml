@@ -1,0 +1,137 @@
+name: Orca Stackstone stable sync
+
+on:
+  schedule:
+    - cron: '23 2,14 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Merge and test without updating orca-stackstone
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orca-stackstone-sync
+  cancel-in-progress: false
+
+env:
+  ORCA_BACKGROUND_LAUNCH: '1'
+
+jobs:
+  plan:
+    if: github.repository == 'lt5227/orca' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      plan: ${{ steps.check.outputs.plan }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/orca-zcode
+            config/scripts/release/versioning
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Find the newest published stable desktop tag
+        id: check
+        run: node .github/orca-zcode/plan.mjs sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  verify:
+    needs: plan
+    if: needs.plan.outputs.plan != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      commit: ${{ steps.merge.outputs.commit }}
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: control
+          sparse-checkout: .github/orca-zcode
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          path: source
+          ref: ${{ fromJSON(needs.plan.outputs.plan).head }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Merge the pinned stable tag and preserve fork workflows
+        id: merge
+        run: node ../control/.github/orca-zcode/integrate.mjs
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+      - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b
+        with:
+          install: false
+          working-directory: source
+      - name: Install locked dependencies
+        run: |
+          bash .github/scripts/install-desktop-dependencies.sh
+          (cd mobile && pnpm install --frozen-lockfile)
+      - name: Check desktop and CLI types
+        run: |
+          pnpm tc:node
+          pnpm tc:web
+          pnpm tc:cli
+      - name: Test Stackstone features and update discovery
+        run: |
+          tests=(
+            zcode-release.test.ts zcode-login.test.ts session-groups.test.ts
+            followed-conversation.test.ts google-follow.test.ts
+            transcript-opencode-sqlite-query.test.ts orca-chat-delete.test.ts
+            acp-structured-handshake-session-open.test.ts
+            structured-agent-session-launch-identity.test.ts
+            use-native-chat-live-session.test.tsx
+          )
+          for test in "${tests[@]}"; do
+            git ls-files --error-unmatch "*/$test" >/dev/null
+          done
+          pnpm test "${tests[@]}" --maxWorkers=2
+      - name: Validate upstream changes against the original branch
+        env:
+          BASE: ${{ fromJSON(needs.plan.outputs.plan).head }}
+        run: pnpm check:changed --base="$BASE" --maxWorkers=2
+
+  advance:
+    needs: [plan, verify]
+    if: >-
+      needs.verify.result == 'success' && needs.verify.outputs.commit != '' &&
+      (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: control
+          sparse-checkout: .github/orca-zcode
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          path: source
+          ref: ${{ fromJSON(needs.plan.outputs.plan).head }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Reproduce and push only the tested commit
+        working-directory: source
+        run: node ../control/.github/orca-zcode/integrate.mjs advance
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+          TESTED_COMMIT: ${{ needs.verify.outputs.commit }}
