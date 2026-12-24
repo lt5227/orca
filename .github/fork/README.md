@@ -19,8 +19,8 @@
 ### 检查内容
 
 - [fork-policy.yml](../workflows/fork-policy.yml) 对所有以 Fork `main` 为目标的 PR 运行，使用目标分支的检查脚本验证候选合并结果。推送到 `main` 时与推送前版本复核，手动运行时与当前 `main` 比较。不要为必需检查加路径过滤。
-- [check.mjs](check.mjs) 解析全部工作流。只允许 `orca-zcode-release.yml` 有 `schedule`。保留原文件的 PR、手动运行入口与已有手动参数名。分支过滤、任务条件、权限和参数含义仍需人工审查。
-- [protected-files.json](protected-files.json) 记录发布工作流、三个发布脚本、保护工作流和检查脚本的 SHA-256。若同步意外修改这些文件，恢复原文件。确需修改时，逐项审查后再生成清单，并在同一个 PR 中列明原因。清单用于发现意外覆盖，不能替代代码审查。
+- [check.mjs](check.mjs) 解析全部工作流。只允许 Linux 正式版同步工作流 `orca-stackstone-sync.yml` 有 `schedule`。macOS 仅保留手动入口。保留原文件的 PR、手动运行入口与已有手动参数名。分支过滤、任务条件、权限和参数含义仍需人工审查。
+- [protected-files.json](protected-files.json) 记录同步和发布工作流、三个控制脚本、保护工作流和检查脚本的 SHA-256。若同步意外修改这些文件，恢复原文件。确需修改时，逐项审查后再生成清单，并在同一个 PR 中列明原因。清单用于发现意外覆盖，不能替代代码审查。
 
 ### 本地验证
 
@@ -40,7 +40,7 @@ git -C ../orca-maintenance diff --stat origin/main...HEAD
 [Orca Stackstone macOS](https://github.com/lt5227/orca/actions/workflows/orca-zcode-release.yml) 默认保持手动停用。只有仓库所有者明确要求时才启用。停用期间不会自动合并、打包或发布，手动运行也需要先启用。检查脚本只检查 Git 文件，GitHub 后台开关需单独核对。
 
 1. 启用前先检查 `git fetch origin orca-stackstone` 和 `git rev-list --left-right --count origin/orca-stackstone...orca-stackstone` 的结果。左侧为仅远端存在的提交数，右侧为仅本地存在的提交数。先处理分叉，确认需要发布的自用改动已获准推送且在远端。云端读取远端分支，不包含本地提交。
-2. 启用后，控制器每天北京时间 10:23、22:23 在 GitHub 上检查最新官方桌面稳定版，也可从 `main` 手动运行。跳过草稿和预发布版。版本、自用提交和已发布产物均未变化时跳过，手动强制重建除外。启用还会恢复发布控制器变更时的推送触发。
+2. 启用后只能从 `main` 手动运行。跳过草稿和预发布版。版本、自用提交和已发布产物均未变化时跳过，手动强制重建除外。
 3. [整合脚本](../orca-zcode/integrate.mjs) 根据自用分支的 `config/orca-zcode-upstream.json` 和新稳定标签合并，保留自用增强及原有工作流和控制器。发生冲突就停止，按精确标签人工解决并核对版本和基线，不用重置覆盖自用分支。
 4. 构建、测试或发布前校验失败时停止。成功后[发布脚本](../orca-zcode/publish.sh) 复核远端分支未前进，原子推送自用分支与标签，再发布 DMG。若推送成功后发布失败，先核对远端标签、草稿和已有资产。不要覆盖公开产物。
 

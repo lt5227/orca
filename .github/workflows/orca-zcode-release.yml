@@ -1,13 +1,6 @@
 name: Orca Stackstone macOS
 
 on:
-  schedule:
-    - cron: '23 2,14 * * *'
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/orca-zcode-release.yml
-      - .github/orca-zcode/**
   workflow_dispatch:
     inputs:
       rebuild:
