@@ -119,8 +119,12 @@ export function useAiVaultPanelSessions(
           ? []
           : // The results bar above the list carries the count, so this group only holds rows.
             [{ key: 'search-results', label: null, sessions: [...filteredSessions] }]
-        : groupAiVaultSessions(filteredSessions, group, { sessionProjectById, projectLabelByKey }),
-    [mode, filteredSessions, group, projectLabelByKey, sessionProjectById]
+        : groupAiVaultSessions(filteredSessions, group, {
+            scopeProjectKey: scope === 'all' ? null : activeProjectKey,
+            sessionProjectById,
+            projectLabelByKey
+          }),
+    [mode, filteredSessions, group, scope, activeProjectKey, projectLabelByKey, sessionProjectById]
   )
   return { filteredSessions, groups }
 }

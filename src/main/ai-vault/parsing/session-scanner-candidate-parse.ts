@@ -19,7 +19,10 @@ import { aiVaultScanIssueText } from '../../../shared/ai-vault/scanning/ai-vault
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { ScannedSessionCollection } from './session-root-dedup'
 import type { AntigravityWorkspaceResolver } from '../scanners/antigravity/session-scanner-antigravity-history'
-import { activeAntigravityScanTitle } from '../scanners/antigravity/antigravity-workspace-scan'
+import {
+  activeAntigravityScanTitle,
+  withAntigravityScanFolders
+} from '../scanners/antigravity/antigravity-workspace-scan'
 import {
   parseAgentSessionFileCachedWithKey,
   type SessionParseStats
@@ -221,6 +224,7 @@ export async function parseSessionCandidate(
     let session = cached
     if (session && candidate.antigravityHistoryPath && antigravityWorkspaceResolver) {
       session = await antigravityWorkspaceResolver.enrich(session, candidate.antigravityHistoryPath)
+      session = await withAntigravityScanFolders(session, candidate.antigravityHistoryPath)
       const admitted =
         !context.admitSession ||
         context.admitSession(withSessionExecutionHost(session, executionHostId))

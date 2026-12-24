@@ -20,14 +20,15 @@ export function createAiVaultScopeCwdMatcher(
     cwd ? matches(normalizeRuntimePathForComparison(cwd), filePath) : false
 }
 
-/** The recorded cwd, or a host-resolved alias of it, is inside the scope. */
+/** The recorded cwd, a host-resolved alias of it, or another workspace folder is inside the scope. */
 export function aiVaultSessionInScope(
   inScope: (cwd: string | null | undefined, filePath?: string) => boolean,
-  session: Pick<AiVaultSession, 'cwd' | 'cwdAliases' | 'filePath'>
+  session: Pick<AiVaultSession, 'cwd' | 'cwdAliases' | 'workspaceFolders' | 'filePath'>
 ): boolean {
   return (
     inScope(session.cwd, session.filePath) ||
-    (session.cwdAliases?.some((alias) => inScope(alias, session.filePath)) ?? false)
+    (session.cwdAliases?.some((alias) => inScope(alias, session.filePath)) ?? false) ||
+    (session.workspaceFolders?.some((folder) => inScope(folder, session.filePath)) ?? false)
   )
 }
 

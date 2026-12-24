@@ -1,3 +1,4 @@
+import { queryAntigravitySummaryFolders } from './session-scanner-antigravity-summaries-db-folder-query'
 import { queryAntigravitySummaryTitles } from './session-scanner-antigravity-summaries-db-title-query'
 import {
   openAntigravitySummaryDb,
@@ -62,6 +63,18 @@ export function queryCachedAntigravitySummaryTitles(
   }
   return withCachedSummaryDb(dbPath, (opened) =>
     queryAntigravitySummaryTitles(opened, conversationIds)
+  )
+}
+
+export function queryCachedAntigravitySummaryFolders(
+  dbPath: string,
+  conversationIds: readonly string[]
+): [string, string][] | null {
+  if (conversationIds.length === 0) {
+    return []
+  }
+  return withCachedSummaryDb(dbPath, (opened) =>
+    queryAntigravitySummaryFolders(opened, conversationIds)
   )
 }
 

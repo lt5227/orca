@@ -72,7 +72,7 @@ function validRequest(value: unknown): value is OpenCodeSqliteWorkerRequest {
   if (value.kind === 'antigravity-summary-workspaces-close') {
     return 'dbPath' in value && typeof value.dbPath === 'string'
   }
-  if (value.kind === 'antigravity-summary-titles') {
+  if (value.kind === 'antigravity-summary-titles' || value.kind === 'antigravity-summary-folders') {
     return (
       'dbPath' in value &&
       typeof value.dbPath === 'string' &&

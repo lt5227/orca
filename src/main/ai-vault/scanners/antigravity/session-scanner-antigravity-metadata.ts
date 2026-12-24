@@ -160,14 +160,11 @@ function normalizedHostTempRoots(): readonly string[] {
   return [scratch]
 }
 
-/** Reuse normalized home/temp roots across rows; single-URI inputs skip classification entirely. */
-export function createAntigravityWorkspaceSelector(
-  homePaths: readonly string[] = []
-): AntigravityWorkspaceSelector {
+function createScratchOrHomeMatcher(homePaths: readonly string[]): (path: string) => boolean {
   let normalizedHomes: ReadonlySet<string> | null = null
   let hostTempRoots: readonly string[] | null = null
 
-  const isScratchOrHome = (path: string): boolean => {
+  return (path) => {
     if (normalizedHomes === null) {
       const homes = new Set<string>([normalizeRuntimePathForComparison(homedir())])
       for (const home of homePaths) {
@@ -184,6 +181,36 @@ export function createAntigravityWorkspaceSelector(
       (scratch) => normalized === scratch || normalized.startsWith(`${scratch}/`)
     )
   }
+}
+
+/** Joins a folder list into one reader value; no platform allows it in a path. */
+export const ANTIGRAVITY_FOLDER_SEPARATOR = '\0'
+
+/** Every folder of a multi-folder workspace, without the scratch and home folders launchers add. */
+export function createAntigravityWorkspaceFolderLister(
+  homePaths: readonly string[] = []
+): (uris: unknown) => string[] {
+  const isScratchOrHome = createScratchOrHomeMatcher(homePaths)
+  return (uris) => {
+    if (!Array.isArray(uris) || uris.length < 2) {
+      return []
+    }
+    const folders = new Set<string>()
+    for (const uri of uris.slice(0, MAX_WORKSPACE_URI_ENTRIES)) {
+      const path = workspaceUriPath(uri)
+      if (path && !path.includes(ANTIGRAVITY_FOLDER_SEPARATOR) && !isScratchOrHome(path)) {
+        folders.add(path)
+      }
+    }
+    return folders.size > 1 ? [...folders] : []
+  }
+}
+
+/** Reuse normalized home/temp roots across rows; single-URI inputs skip classification entirely. */
+export function createAntigravityWorkspaceSelector(
+  homePaths: readonly string[] = []
+): AntigravityWorkspaceSelector {
+  const isScratchOrHome = createScratchOrHomeMatcher(homePaths)
 
   return (uris) => {
     if (!Array.isArray(uris) || uris.length === 0) {

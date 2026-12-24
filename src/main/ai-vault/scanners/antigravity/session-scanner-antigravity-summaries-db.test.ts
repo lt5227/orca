@@ -211,6 +211,56 @@ describe('Antigravity conversation_summaries.db workspace resolution', () => {
     )
   })
 
+  it('lists a multi-folder session under every folder but not under scratch or home extras', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'orca-antigravity-summaries-folders-'))
+    tempRoots.push(root)
+    const agHome = join(root, '.gemini', 'antigravity')
+    const brainDir = join(agHome, 'brain')
+    await mkdir(brainDir, { recursive: true })
+    const docs = join(homedir(), 'antigravity-docs')
+    const project = join(homedir(), 'antigravity-project')
+    const uris = (...paths: string[]): string =>
+      JSON.stringify(paths.map((path) => pathToFileURL(path).href))
+    const sharedId = 'aaaaaaaa-0000-4000-8000-000000000001'
+    const extrasId = 'aaaaaaaa-0000-4000-8000-000000000002'
+    const elsewhereId = 'aaaaaaaa-0000-4000-8000-000000000003'
+    for (const id of [sharedId, extrasId, elsewhereId]) {
+      await writeAntigravityTranscript(brainDir, id, [
+        {
+          source: 'USER_EXPLICIT',
+          type: 'USER_INPUT',
+          content: `<USER_REQUEST>${id}</USER_REQUEST>`,
+          created_at: '2026-12-01T08:00:00.000Z'
+        }
+      ])
+    }
+    writeSummariesDb(join(agHome, 'conversation_summaries.db'), [
+      { conversation_id: sharedId, workspace_uris: uris(docs, project) },
+      { conversation_id: extrasId, workspace_uris: uris(docs, homedir(), join(tmpdir(), 'agy')) },
+      { conversation_id: elsewhereId, workspace_uris: uris(docs) }
+    ])
+    const scan = (scopePath: string) =>
+      scanAiVaultSessions({
+        ...isolatedScanRoots(root),
+        antigravityBrainDir: brainDir,
+        scopePaths: [scopePath],
+        scopeOnly: true
+      })
+
+    const inProject = await scan(project)
+    expect(inProject.sessions.map((session) => session.sessionId)).toEqual([sharedId])
+    expect(inProject.sessions[0]).toMatchObject({ cwd: docs, workspaceFolders: [docs, project] })
+
+    const inDocs = await scan(docs)
+    expect(
+      Object.fromEntries(inDocs.sessions.map((row) => [row.sessionId, row.workspaceFolders]))
+    ).toEqual({
+      [sharedId]: [docs, project],
+      [extrasId]: undefined,
+      [elsewhereId]: undefined
+    })
+  })
+
   it('prefers history.jsonl, skips DB when resolved, and preserves sessions on fallback failures', async () => {
     const root = await mkdtemp(join(tmpdir(), 'orca-antigravity-summaries-precedence-'))
     tempRoots.push(root)

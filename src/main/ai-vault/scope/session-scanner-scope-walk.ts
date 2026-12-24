@@ -172,7 +172,7 @@ async function walkInScopeSessions(
       listed: false,
       settled: (choice, parsed) => settleWalkChoice(workload, choice, parsed),
       selectCandidate: (candidate) => mayBeInScope(candidate, inScope, args.platform, signal),
-      admitSession: (session) => inScope(session.cwd, session.filePath),
+      admitSession: (session) => aiVaultSessionInScope(inScope, session),
       onSessionFound: args.onSessionFound
     })
     clearSessionScopeCwdKnowledge({ clearReadCache: true })

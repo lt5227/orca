@@ -1,5 +1,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
-import type { AiVaultScanIssue } from '../../../../shared/ai-vault/contracts/ai-vault-types'
+import type {
+  AiVaultScanIssue,
+  AiVaultSession
+} from '../../../../shared/ai-vault/contracts/ai-vault-types'
 import type { SessionFileChoice, SessionFileDiscovery } from '../../session-scanner-types'
 import { ANTIGRAVITY_WORKSPACE_INDEX_BUDGET_BYTES } from './antigravity-history-prompt'
 import {
@@ -16,7 +19,10 @@ import {
   isAntigravitySessionSlotHistoryPath
 } from './session-scanner-antigravity-paths'
 import { readAntigravityOpeningPrompt } from './session-scanner-antigravity-parser'
-import { antigravitySummariesDbPath } from './session-scanner-antigravity-metadata'
+import {
+  ANTIGRAVITY_FOLDER_SEPARATOR,
+  antigravitySummariesDbPath
+} from './session-scanner-antigravity-metadata'
 import {
   createAntigravitySummaryWorkspaceLookup,
   createAntigravitySummaryWorkspaceSession
@@ -25,6 +31,7 @@ import {
 type ActiveAntigravityScan = {
   resolver: AntigravityWorkspaceResolver
   title: (sessionId: string, historyPath: string) => Promise<string | null>
+  folders: (sessionId: string, historyPath: string) => Promise<string[] | null>
 }
 
 const activeWorkspaceResolver = new AsyncLocalStorage<ActiveAntigravityScan>()
@@ -36,6 +43,17 @@ export function activeAntigravityWorkspaceResolver(): AntigravityWorkspaceResolv
 /** A `/resume` rename rewrites only the summaries DB, so each scanned row re-reads its name. */
 export function activeAntigravityScanTitle(): ActiveAntigravityScan['title'] | undefined {
   return activeWorkspaceResolver.getStore()?.title
+}
+
+/** Every folder of a multi-folder workspace, for listing the row under each of their projects. */
+export async function withAntigravityScanFolders(
+  session: AiVaultSession,
+  historyPath: string
+): Promise<AiVaultSession> {
+  const workspaceFolders = await activeWorkspaceResolver
+    .getStore()
+    ?.folders(session.sessionId, historyPath)
+  return workspaceFolders ? { ...session, workspaceFolders } : session
 }
 
 /** Group interleaved Antigravity candidates contiguously by root in their original slots. */
@@ -245,7 +263,24 @@ export async function withAntigravityWorkspaceScan<T>(
       }
     }
     const title = buildTitleLookup(resolver, getTitleCandidateIds)
-    return await activeWorkspaceResolver.run({ resolver, title }, () =>
+    const lookupFolders = createAntigravitySummaryWorkspaceLookup(
+      summarySession.readFolders,
+      getCandidateIds
+    )
+    const folders: ActiveAntigravityScan['folders'] = async (sessionId, historyPath) => {
+      // An Orca chat runs in one workspace, so its slot database is not worth opening.
+      if (isAntigravitySessionSlotHistoryPath(historyPath)) {
+        return null
+      }
+      const joined = await lookupFolders(
+        antigravitySummariesDbPath(historyPath),
+        sessionId,
+        EMPTY_ALREADY_RESOLVED,
+        historyPath
+      )
+      return joined?.split(ANTIGRAVITY_FOLDER_SEPARATOR) ?? null
+    }
+    return await activeWorkspaceResolver.run({ resolver, title, folders }, () =>
       fn({
         resolver,
         createFreshResolver: (overrideIds) => buildResolver(overrideIds, true),

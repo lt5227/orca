@@ -1,6 +1,7 @@
 import { wslGatedStat } from '../../../native-chat/transcript-filesystem/wsl-transcript-fs-access'
 import { DIRECTORY_MTIME_GRANULARITY_MS } from '../../discovery/session-discovery-stat-cache'
 import { throwIfAiVaultScanCancelled } from '../../scan-lifecycle/ai-vault-scan-cancellation'
+import type { AntigravitySummaryColumn } from './session-scanner-antigravity-summaries-column-reader'
 
 const MAX_CACHED_SUMMARY_DBS = 512
 const MAX_CACHED_IDS_PER_DB = 2_048
@@ -21,7 +22,7 @@ export type CachedSummaryDbEntry = {
 // Cross-scan stat-fingerprinted cache so warm uncached scans skip worker SQLite opens on quiet DBs.
 const summaryCrossScanCache = new Map<string, CachedSummaryDbEntry>()
 
-export function summaryCrossScanCacheKey(which: 'workspaces' | 'titles', dbPath: string): string {
+export function summaryCrossScanCacheKey(which: AntigravitySummaryColumn, dbPath: string): string {
   return `${which}\0${dbPath}`
 }
 

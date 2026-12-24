@@ -71,6 +71,11 @@ const aiVaultSessionSchema = lazyZodSchema(() =>
       .max(AI_VAULT_SCOPE_PATHS_MAX_COUNT)
       .optional()
       .catch(undefined),
+    workspaceFolders: z
+      .array(z.string().min(1).max(4096))
+      .max(AI_VAULT_SCOPE_PATHS_MAX_COUNT)
+      .optional()
+      .catch(undefined),
     branch: z.string().nullable(),
     model: z.string().nullable(),
     filePath: z.string(),

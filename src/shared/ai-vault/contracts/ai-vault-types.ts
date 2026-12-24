@@ -130,6 +130,8 @@ export type AiVaultSession = {
   cwd: string | null
   /** Host-proven spellings of `cwd` for matching scopes and resume targets; launch paths remain separate. */
   cwdAliases?: string[]
+  /** Every folder of a multi-folder workspace, for scope and project filters; `cwd` stays the one it opens in. */
+  workspaceFolders?: string[]
   branch: string | null
   model: string | null
   filePath: string

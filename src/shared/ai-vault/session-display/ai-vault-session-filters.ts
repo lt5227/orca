@@ -41,6 +41,8 @@ export type AiVaultSessionProject = {
   projectId?: string
   repoId?: string
   hostKey?: ExecutionHostId
+  /** Projects that own another folder of a multi-folder session. */
+  otherFolderProjectKeys?: readonly string[]
 }
 
 export type AiVaultSessionFilterState = {
@@ -106,7 +108,8 @@ export function filterAiVaultSessions(
       if (!filters.activeProjectKey) {
         return false
       }
-      if (filters.sessionProjectById?.get(session.id)?.key !== filters.activeProjectKey) {
+      const project = filters.sessionProjectById?.get(session.id)
+      if (!project || !isInAiVaultProject(project, filters.activeProjectKey)) {
         return false
       }
     }
@@ -121,10 +124,16 @@ export function filterAiVaultSessions(
     .map(({ session }) => session)
 }
 
+function isInAiVaultProject(project: AiVaultSessionProject, projectKey: string): boolean {
+  return project.key === projectKey || project.otherFolderProjectKeys?.includes(projectKey) === true
+}
+
 export function groupAiVaultSessions(
   sessions: readonly AiVaultSession[],
   group: AiVaultGroup,
   options: {
+    /** The scoped project: multi-folder sessions it shares list under it, not their first folder. */
+    scopeProjectKey?: string | null
     sessionProjectById?: ReadonlyMap<string, AiVaultSessionProject>
     projectLabelByKey?: ReadonlyMap<string, string>
   } = {}
@@ -288,6 +297,7 @@ function getGroupIdentity(
   session: AiVaultSession,
   group: AiVaultGroup,
   options: {
+    scopeProjectKey?: string | null
     sessionProjectById?: ReadonlyMap<string, AiVaultSessionProject>
     projectLabelByKey?: ReadonlyMap<string, string>
   }
@@ -297,6 +307,10 @@ function getGroupIdentity(
   }
   if (group === 'project') {
     const sessionProject = options.sessionProjectById?.get(session.id)
+    const scopeKey = options.scopeProjectKey
+    if (scopeKey && sessionProject?.otherFolderProjectKeys?.includes(scopeKey)) {
+      return { key: scopeKey, label: options.projectLabelByKey?.get(scopeKey) ?? scopeKey }
+    }
     if (sessionProject) {
       return {
         key: sessionProject.key,

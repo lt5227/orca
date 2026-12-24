@@ -1,5 +1,6 @@
 import { createNormalizedAiVaultScopeCwdMatcher } from '../../../../../../shared/ai-vault/scanning/ai-vault-scope-cwd-match'
 import { resolveActiveProjectKey } from './ai-vault-project-key'
+import { resolveAiVaultSessionProjects } from './ai-vault-session-folder-projects'
 import { aiVaultPriorWorktreePaths } from '../../../../../../shared/ai-vault/scanning/ai-vault-prior-worktree-paths'
 import {
   compareAliasedProjectCandidates,
@@ -101,11 +102,7 @@ export function createAiVaultSessionProjectResolver({
     Map<string | null, AiVaultSessionProject>
   >()
   const bySession = new WeakMap<AiVaultSession, AiVaultSessionProject>()
-  const resolve = (session: AiVaultSession): AiVaultSessionProject => {
-    const cached = bySession.get(session)
-    if (cached) {
-      return cached
-    }
+  const projectForCwd = (session: AiVaultSession): AiVaultSessionProject => {
     const host = normalizeExecutionHostId(session.executionHostId)
     const projectsByCwd =
       projectsByHostAndCwd.get(host) ?? new Map<string | null, AiVaultSessionProject>()
@@ -114,7 +111,10 @@ export function createAiVaultSessionProjectResolver({
     const project =
       projectsByCwd.get(cwdKey) ?? resolveSessionProject(session, candidates, projectLabelByKey)
     projectsByCwd.set(cwdKey, project)
-    const resolved = { ...project }
+    return project
+  }
+  const resolve = (session: AiVaultSession): AiVaultSessionProject => {
+    const resolved = bySession.get(session) ?? resolveAiVaultSessionProjects(session, projectForCwd)
     bySession.set(session, resolved)
     return resolved
   }

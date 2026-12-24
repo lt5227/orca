@@ -18,6 +18,10 @@ import {
   summaryCrossScanCacheKey,
   type SummaryDbProbe
 } from './session-scanner-antigravity-summaries-cross-scan-cache'
+import {
+  readAntigravitySummaryColumn,
+  type AntigravitySummaryColumn
+} from './session-scanner-antigravity-summaries-column-reader'
 import type { AntigravitySummaryBatchReader } from './session-scanner-antigravity-summaries-lookup'
 
 export {
@@ -53,8 +57,6 @@ function isPermanentCorruptSqliteError(error: unknown): boolean {
   return PERMANENT_CORRUPT_SQLITE_RE.test(message)
 }
 
-export type AntigravitySummaryColumn = 'workspaces' | 'titles'
-
 /**
  * Scan-scoped reader that routes both local and WSL conversation_summaries.db queries off the
  * scanner service event loop (native worker thread / WSL guest reader) and closes cached handles on dispose.
@@ -65,6 +67,7 @@ export function createAntigravitySummaryWorkspaceSession(options?: {
 }): {
   readWorkspaces: AntigravitySummaryBatchReader
   readTitles: AntigravitySummaryBatchReader
+  readFolders: AntigravitySummaryBatchReader
   sawPreparingReader: () => boolean
   sawTransientFailure: (dbPath: string) => boolean
   sawTitleTransientFailure: (dbPath: string) => boolean
@@ -84,6 +87,10 @@ export function createAntigravitySummaryWorkspaceSession(options?: {
   const touchedWslDbs = new Map<string, { distro: string; linuxPath: string }>()
 
   function recordTransientFailure(which: AntigravitySummaryColumn, dbPath: string): void {
+    // Folders only widen where a row lists, so a failed read must not make its cwd look unresolved.
+    if (which === 'folders') {
+      return
+    }
     if (which === 'titles') {
       transientTitleFailureDbs.add(dbPath)
       return
@@ -191,6 +198,7 @@ export function createAntigravitySummaryWorkspaceSession(options?: {
   return {
     readWorkspaces: (dbPath, conversationIds) => readRows('workspaces', dbPath, conversationIds),
     readTitles: (dbPath, conversationIds) => readRows('titles', dbPath, conversationIds),
+    readFolders: (dbPath, conversationIds) => readRows('folders', dbPath, conversationIds),
     sawPreparingReader: () => preparingReader,
     sawTransientFailure: (dbPath: string) => transientFailureDbs.has(dbPath),
     sawTitleTransientFailure: (dbPath: string) => transientTitleFailureDbs.has(dbPath),
@@ -312,16 +320,4 @@ export async function readLocalAntigravitySummaryTitles(
   } finally {
     session.dispose()
   }
-}
-
-function readAntigravitySummaryColumn(
-  client: Awaited<ReturnType<typeof getNativeOpenCodeSqliteClient>>,
-  which: AntigravitySummaryColumn,
-  dbPath: string,
-  conversationIds: readonly string[],
-  signal?: AbortSignal
-): Promise<[string, string][] | null> {
-  return which === 'titles'
-    ? client.readAntigravitySummaryTitles({ dbPath, conversationIds }, signal)
-    : client.readAntigravitySummaryWorkspaces({ dbPath, conversationIds }, signal)
 }

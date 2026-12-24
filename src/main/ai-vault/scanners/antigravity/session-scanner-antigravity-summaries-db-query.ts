@@ -8,14 +8,15 @@ import {
 } from '../opencode/sqlite/session-scanner-opencode-sqlite-open'
 import {
   antigravityHomePathsForScanRoot,
+  createAntigravityWorkspaceFolderLister,
   createAntigravityWorkspaceSelector,
   type AntigravityWorkspaceSelector
 } from './session-scanner-antigravity-metadata'
 
 export const SUMMARY_TABLE = 'conversation_summaries'
 export const MAX_ID_LENGTH = 512
-const MAX_PATH_LENGTH = 4096
-const MAX_WORKSPACE_URIS_JSON_BYTES = 16_384
+export const MAX_PATH_LENGTH = 4096
+export const MAX_WORKSPACE_URIS_JSON_BYTES = 16_384
 export const ID_QUERY_CHUNK = 200
 const MAX_PARENT_HOPS = 32
 const MAX_CACHED_ANCESTORS = 4_096
@@ -28,6 +29,7 @@ export type OpenedAntigravitySummaryDb = {
   ancestorCache: Map<string, string | null>
   /** Pre-normalized selector for this install's home/temp roots. */
   selectWorkspace: AntigravityWorkspaceSelector
+  listWorkspaceFolders: (uris: unknown) => string[]
   close: () => void
 }
 
@@ -50,13 +52,15 @@ export function openAntigravitySummaryDb(dbPath: string): OpenedAntigravitySumma
       return null
     }
     const hasParent = columnExists(db, SUMMARY_TABLE, 'parent_conversation_id')
+    const homePaths = antigravityHomePathsForScanRoot(dbPath)
     return {
       db,
       hasParent,
       hasWorkspaceUris,
       hasTitle,
       ancestorCache: new Map(),
-      selectWorkspace: createAntigravityWorkspaceSelector(antigravityHomePathsForScanRoot(dbPath)),
+      selectWorkspace: createAntigravityWorkspaceSelector(homePaths),
+      listWorkspaceFolders: createAntigravityWorkspaceFolderLister(homePaths),
       close: () => {
         try {
           db.close()
