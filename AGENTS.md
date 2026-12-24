@@ -57,4 +57,6 @@ Every change must consider these areas:
 
 ## Git / GitHub
 
+For maintenance of `lt5227/orca`, read the [fork guide](.github/fork/README.md) before syncing or contributing. Keep `main` for fork automation, integrate stable releases into `orca-stackstone`, and start upstream PRs from the official target branch.
+
 If changing code around `git`, `gh`, source-control, or review behavior read [`docs/agents-md-refs/git-workflow.md`](./docs/agents-md-refs/git-workflow.md).

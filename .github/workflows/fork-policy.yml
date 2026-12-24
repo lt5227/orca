@@ -1,0 +1,42 @@
+name: Fork maintenance
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  policy:
+    name: Fork workflow policy
+    if: github.repository == 'lt5227/orca'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: baseline
+          ref: ${{ github.event.pull_request.base.sha || github.event.before || 'main' }}
+          sparse-checkout: .github
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          path: candidate
+          sparse-checkout: .github
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check workflows and release files
+        env:
+          # Never run the candidate's checker on a pull request.
+          POLICY_ROOT: ${{ github.event_name == 'push' && 'candidate' || 'baseline' }}
+        run: |
+          npm install --ignore-scripts --no-save --no-audit --no-fund --package-lock=false yaml@2.9.1
+          node "$POLICY_ROOT/.github/fork/check.mjs" baseline candidate
