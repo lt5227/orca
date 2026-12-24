@@ -10,6 +10,7 @@ import { asRecord } from '../../../ai-vault/parsing/session-record-fields'
 import { extractString } from '../../../../shared/text/trimmed-string'
 import { parseJsonObject } from '../../../ai-vault/parsing/session-json-object'
 import { blockText } from '../../transcript-decoding/transcript-record-blocks'
+import { zcodeCachedImagePath } from './zcode-cached-image-path'
 // Electron-free: imported by the OpenCode SQLite worker.
 
 export type OpenCodePartRow = {
@@ -23,9 +24,10 @@ export const OPENCODE_TRANSCRIPT_MAX_ROW_BYTES = 2 * 1024 * 1024
 export function opencodeMessages(
   message: Pick<NativeChatMessage, 'id' | 'role' | 'timestamp'>,
   partRows: OpenCodePartRow[],
-  additionalBlocks: NativeChatBlock[] = []
+  additionalBlocks: NativeChatBlock[] = [],
+  dbPath?: string
 ): NativeChatMessage[] {
-  const { blocks, reasoning, notices } = opencodeMessageContent(partRows)
+  const { blocks, reasoning, notices } = opencodeMessageContent(partRows, dbPath)
   blocks.push(...additionalBlocks)
   const messages: NativeChatMessage[] = []
   if (reasoning.length > 0) {
@@ -52,7 +54,10 @@ export function opencodeMessages(
   return messages
 }
 
-function opencodeMessageContent(partRows: OpenCodePartRow[]): {
+function opencodeMessageContent(
+  partRows: OpenCodePartRow[],
+  dbPath: string | undefined
+): {
   blocks: NativeChatBlock[]
   reasoning: NativeChatBlock[]
   notices: NativeChatTextBlock[]
@@ -105,7 +110,7 @@ function opencodeMessageContent(partRows: OpenCodePartRow[]): {
         break
       }
       case 'file': {
-        const block = opencodeFileBlock(part)
+        const block = opencodeFileBlock(part, dbPath)
         if (block) {
           blocks.push(block)
         }
@@ -118,7 +123,10 @@ function opencodeMessageContent(partRows: OpenCodePartRow[]): {
   return { blocks, reasoning, notices }
 }
 
-function opencodeFileBlock(part: Record<string, unknown>): NativeChatImageRefBlock | null {
+function opencodeFileBlock(
+  part: Record<string, unknown>,
+  dbPath: string | undefined
+): NativeChatImageRefBlock | null {
   const mime = extractString(part.mime)
   if (!mime?.startsWith('image/')) {
     return null
@@ -139,7 +147,8 @@ function opencodeFileBlock(part: Record<string, unknown>): NativeChatImageRefBlo
       return { type: 'image-ref', url, ...withAlt }
     }
   }
-  return { type: 'image-ref', path: url, ...withAlt }
+  const path = (dbPath && zcodeCachedImagePath(dbPath, url)) || url
+  return { type: 'image-ref', path, ...withAlt }
 }
 
 function opencodeToolBlocks(part: Record<string, unknown>): NativeChatBlock[] {

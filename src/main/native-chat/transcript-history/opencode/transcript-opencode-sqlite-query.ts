@@ -182,7 +182,7 @@ export function readOpenCodeTranscriptPage(args: {
       hasMore = rows.length > limit
       const selected = hasMore ? rows.slice(0, limit) : rows
       cursor = selected.at(-1)!.message_rowid
-      const mapped = mapMessageRows(db, args.sessionId, selected, rawBudget, forkTip, args.agent)
+      const mapped = mapMessageRows(db, args, selected, rawBudget, forkTip)
       pageBytes += Buffer.byteLength(JSON.stringify(mapped))
       if (pageBytes > 16 * 1024 * 1024) {
         throw new Error('OpenCode transcript page exceeds its byte limit')
@@ -231,11 +231,10 @@ type PartRow = {
 
 function mapMessageRows(
   db: SyncDatabase,
-  sessionId: string,
+  { dbPath, sessionId, agent }: { dbPath: string; sessionId: string; agent?: 'zcode' },
   rows: MessageRow[],
   rawBudget: { bytes: number },
-  forkTip: OpenCodeForkTipEvent[],
-  agent?: 'zcode'
+  forkTip: OpenCodeForkTipEvent[]
 ): OpenCodeTranscriptItem[] {
   if (rows.length === 0) {
     return []
@@ -288,7 +287,9 @@ function mapMessageRows(
       },
       row.data === null
         ? [{ message_id: row.id, time_updated: row.time_updated, data: null }]
-        : partList
+        : partList,
+      [],
+      dbPath
     )
     const updated = partList.reduce(
       (max, row) => (row.time_updated > max ? row.time_updated : max),

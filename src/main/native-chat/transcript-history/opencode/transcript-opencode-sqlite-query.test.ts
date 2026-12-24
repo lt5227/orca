@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -23,13 +23,14 @@ afterEach(() => {
   tempDirs = []
 })
 
-function createTempDb(): { db: Database.Database; path: string } {
+function createTempDb(folder = ''): { db: Database.Database; path: string; dir: string } {
   const dir = mkdtempSync(join(tmpdir(), 'orca-opencode-native-chat-'))
   tempDirs.push(dir)
-  const path = join(dir, 'opencode.db')
+  mkdirSync(join(dir, folder), { recursive: true })
+  const path = join(dir, folder, 'opencode.db')
   const db = new Database(path)
   openDbs.push(db)
-  return { db, path }
+  return { db, path, dir }
 }
 
 function applySchema(db: Database.Database): void {
@@ -134,6 +135,27 @@ describe('readOpenCodeTranscriptPage', () => {
     ])
     expect(page?.items[0]?.rowid).toBe(page?.items[1]?.rowid)
     expect(page?.items[0]?.message.transcriptOffset).toBe(page?.items[1]?.message.transcriptOffset)
+  })
+
+  it('reads a ZCode image from its cache and never from outside it', () => {
+    const { db, path, dir } = createTempDb('db')
+    applySchema(db)
+    insertMessage(db, { id: 'msg', time: 1 })
+    const uris = ['zcode-artifact://sess_1/tool-result-1', 'zcode-artifact://../tool-result-1']
+    for (const [index, url] of uris.entries()) {
+      const data = { type: 'file', mime: 'image/jpeg', url }
+      insertPart(db, { id: `image-${index}`, messageId: 'msg', time: 1, data })
+    }
+    const cached = join(dir, 'image-cache', 'sess_1', 'image-21cd4dc1652cdb586049ba962e8b0778.png')
+    mkdirSync(join(dir, 'image-cache', 'sess_1'), { recursive: true })
+    writeFileSync(cached, '')
+    writeFileSync(join(dir, 'image-fb1bdcf3dbf49f9eb07b404bcb833b74.png'), '')
+
+    const page = readOpenCodeTranscriptPage({ dbPath: path, sessionId: 'ses-1', limit: 1 })
+    expect(page?.items[0]?.message.blocks).toEqual([
+      { type: 'image-ref', path: cached },
+      { type: 'image-ref', path: 'zcode-artifact://../tool-result-1' }
+    ])
   })
 
   it('counts the limit in renderable messages, batching past non-renderable rows', () => {
