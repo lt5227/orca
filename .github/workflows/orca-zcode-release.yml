@@ -81,7 +81,7 @@ jobs:
           bash .github/scripts/install-desktop-dependencies.sh
           (cd mobile && pnpm install --frozen-lockfile)
       - name: Test update discovery
-        run: pnpm test src/main/updater/releases/zcode-release.test.ts --maxWorkers=2
+        run: pnpm test zcode-release.test.ts --maxWorkers=2
       - name: Build and verify the complete arm64 DMG
         env:
           ORCA_LOCAL_BUILD_VERSION: ${{ fromJSON(needs.check.outputs.plan).version }}
