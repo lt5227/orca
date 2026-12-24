@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto'
-import { lstatSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { parse } from 'yaml'
 
-const release = 'orca-zcode-release.yml'
+const sync = 'orca-stackstone-sync.yml'
 const protectedFiles = [
   'fork/check.mjs',
   'workflows/fork-policy.yml',
-  `workflows/${release}`,
+  'workflows/orca-zcode-release.yml',
   'orca-zcode/plan.mjs',
   'orca-zcode/integrate.mjs',
   'orca-zcode/publish.sh'
@@ -26,8 +26,12 @@ function read(root, file) {
 }
 
 function fingerprints(root) {
+  const files = [...protectedFiles]
+  if (existsSync(join(root, '.github', 'workflows', sync))) {
+    files.push(`workflows/${sync}`)
+  }
   return Object.fromEntries(
-    protectedFiles.map((file) => {
+    files.map((file) => {
       const text = read(root, file).replaceAll('\r\n', '\n')
       return [file, createHash('sha256').update(text).digest('hex')]
     })
@@ -57,7 +61,7 @@ function check(base, candidate) {
   const errors = []
   const current = workflows(candidate)
   for (const [file, events] of current) {
-    if (file !== release && Object.hasOwn(events, 'schedule')) {
+    if (file !== sync && Object.hasOwn(events, 'schedule')) {
       errors.push(`${file}: remove the scheduled trigger`)
     }
   }
@@ -78,7 +82,7 @@ function check(base, candidate) {
   const expected = JSON.parse(read(candidate, 'fork/protected-files.json'))
   const actual = fingerprints(candidate)
   if (!isDeepStrictEqual(expected, actual)) {
-    const changed = protectedFiles.filter((file) => expected[file] !== actual[file])
+    const changed = Object.keys(actual).filter((file) => expected[file] !== actual[file])
     errors.push(
       `Review protected file changes against .github/fork/README.md: ${changed.join(', ')}`
     )
@@ -86,7 +90,9 @@ function check(base, candidate) {
   if (errors.length) {
     throw new Error(errors.join('\n'))
   }
-  console.log(`Checked ${current.size} workflows and ${protectedFiles.length} protected files.`)
+  console.log(
+    `Checked ${current.size} workflows and ${Object.keys(actual).length} protected files.`
+  )
 }
 
 const [base, candidate] = process.argv.slice(2)
