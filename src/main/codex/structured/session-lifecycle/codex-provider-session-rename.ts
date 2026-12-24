@@ -8,7 +8,7 @@ import { stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { isDefinitiveAbsence } from '../../../../shared/errors/definitive-filesystem-absence'
 import { agentSessionPinnedLaunchDirectory } from '../../../runtime/agent-session/records/agent-session-record-launch-directory'
-import { resolveHiddenProbeCwd } from '../../../lib/hidden-probe-cwd'
+import { resolveHiddenProbeCwdAsync } from '../../../lib/hidden-probe-cwd'
 import { isNativeLocalLocation as supportsCodexStructuredLocation } from '../../../../shared/execution-host/execution-host'
 import { agentDrivesSession } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-provider-support'
 import { CODEX_STRUCTURED_AGENT } from '../launch/codex-structured-agent-definition'
@@ -31,7 +31,7 @@ export type CodexProviderInvocationDeps = CodexStructuredInvocationDeps & {
 
 /** The chat's pinned launch directory when it still exists, else the hidden probe directory. */
 export async function codexProviderProbeCwd(
-  record: AgentSessionRecord,
+  record: Pick<AgentSessionRecord, 'launchDirectory' | 'location'>,
   deps: CodexProviderInvocationDeps
 ): Promise<string> {
   const cwd = resolve(
@@ -47,7 +47,7 @@ export async function codexProviderProbeCwd(
       throw error
     }
   }
-  return resolveHiddenProbeCwd()
+  return resolveHiddenProbeCwdAsync()
 }
 
 const RENAME_TIMEOUT_MS = 15_000
@@ -120,7 +120,7 @@ export async function renameCodexProviderSession(input: {
 /** Runs one short-lived app-server for a chat at rest, launched as the chat is (configured
  *  command, arguments and environment, pinned home and directory) without resuming its thread. */
 export async function runCodexProviderAppServer<T>(
-  record: AgentSessionRecord,
+  record: Pick<AgentSessionRecord, 'accountHome' | 'launchDirectory' | 'location'>,
   invocation: CodexProviderInvocationDeps,
   options: {
     timeoutMs: number

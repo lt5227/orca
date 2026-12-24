@@ -1,4 +1,5 @@
 import { CodexStructuredSessionAdapter } from '../../../codex/structured/session-lifecycle/codex-structured-session-adapter'
+import { createCodexAtRestThreadSync } from '../../../codex/structured/threads/codex-at-rest-thread-sync'
 import { createCodexAtRestSkillCatalog } from '../../../codex/structured/catalog/codex-at-rest-skills-probe'
 import { CODEX_STRUCTURED_AGENT } from '../../../codex/structured/launch/codex-structured-agent-definition'
 import { codexStructuredLaunchPart } from '../../../codex/structured/launch/codex-structured-launch-resolution'
@@ -43,7 +44,7 @@ export function createCodexAdapter(
     refreshEnvironmentAfterMiss: context.environment.refreshAfterMissingProgram,
     ...(deps.resolveCodexCommand ? { resolveCommand: deps.resolveCodexCommand } : {})
   }
-  return new CodexStructuredSessionAdapter({
+  const adapter = new CodexStructuredSessionAdapter({
     providerInvocation,
     resolveAccountKind: deps.resolveCodexAccountKind,
     atRestCommands: createCodexAtRestSkillCatalog({
@@ -103,4 +104,5 @@ export function createCodexAdapter(
       }
     }
   })
+  return Object.assign(adapter, createCodexAtRestThreadSync(providerInvocation))
 }
