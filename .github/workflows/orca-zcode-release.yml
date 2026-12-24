@@ -37,7 +37,7 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - id: check
-        run: node .github/orca-zcode/plan.mjs
+        run: node .github/orca-zcode/plan.mjs package
         env:
           GH_TOKEN: ${{ github.token }}
           REBUILD: ${{ inputs.rebuild }}
@@ -48,16 +48,11 @@ jobs:
     runs-on: ${{ github.run_attempt > 1 && 'macos-15' || 'macos-26' }}
     timeout-minutes: 90
     outputs:
-      commit: ${{ steps.merge.outputs.commit }}
+      commit: ${{ steps.source.outputs.commit }}
     defaults:
       run:
         working-directory: source
     steps:
-      - uses: actions/checkout@v6
-        with:
-          path: control
-          sparse-checkout: .github/orca-zcode
-          persist-credentials: false
       - uses: actions/checkout@v6
         with:
           path: source
@@ -67,11 +62,9 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Apply fork changes to the stable tag
-        id: merge
-        run: node ../control/.github/orca-zcode/integrate.mjs
-        env:
-          PLAN: ${{ needs.check.outputs.plan }}
+      - name: Record the exact product commit
+        id: source
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b
         with:
           install: false
@@ -113,21 +106,11 @@ jobs:
         with:
           path: source
           ref: ${{ fromJSON(needs.check.outputs.plan).head }}
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - name: Reproduce the tested commit without running the build in a write-enabled job
-        id: merge
-        working-directory: source
-        run: node ../control/.github/orca-zcode/integrate.mjs
-        env:
-          PLAN: ${{ needs.check.outputs.plan }}
       - uses: actions/download-artifact@v8
         with:
           name: orca-stackstone-arm64
           path: artifacts
-      - name: Verify, advance the fork and publish the DMG
+      - name: Verify the pinned commit and publish the DMG
         working-directory: source
         run: bash ../control/.github/orca-zcode/publish.sh
         env:

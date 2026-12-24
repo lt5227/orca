@@ -1,4 +1,4 @@
-// Used in both a read-only build and a clean publisher. Neither checks out code with a signing key.
+// Reproduce the same candidate in the read-only test job and a clean writer.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
@@ -32,10 +32,7 @@ function merge() {
   assert.equal(git('rev-parse', 'HEAD'), head)
   assert.equal(git('status', '--porcelain'), '', 'Expected a clean checkout')
   assert.equal(JSON.parse(readFileSync('package.json', 'utf8')).version, previous.tag.slice(1))
-  if (tag === previous.tag) {
-    assert.equal(upstream, previous.commit, 'Refusing a moved stable tag')
-    return head
-  }
+  assert.notEqual(tag, previous.tag, 'No version change to integrate')
   const changed = next.findIndex((value, i) => value !== base[i])
   assert.ok(next[changed] > base[changed], 'Refusing an upstream downgrade')
   fetchTag(previous.tag, previous.commit)
@@ -82,7 +79,7 @@ function merge() {
     '-p',
     head,
     '-m',
-    `Sync Orca ${tag} (${upstream}) with ZCode enhancements`
+    `Sync Orca ${tag} (${upstream}) with Stackstone enhancements`
   )
   git('checkout', '--detach', commit)
   return commit
@@ -90,4 +87,23 @@ function merge() {
 
 const commit = merge()
 console.log(`Prepared ${tag} at ${commit}`)
-appendFileSync(process.env.GITHUB_OUTPUT, `commit=${commit}\n`)
+if (process.argv[2] === 'advance') {
+  const ref = 'refs/heads/orca-stackstone'
+  assert.equal(process.env.GITHUB_REPOSITORY, 'lt5227/orca')
+  assert.equal(process.env.GITHUB_REF, 'refs/heads/main')
+  assert.match(
+    git('remote', 'get-url', '--push', '--all', 'origin'),
+    /^https:\/\/github\.com\/lt5227\/orca(?:\.git)?$/
+  )
+  assert.equal(commit, process.env.TESTED_COMMIT, 'Candidate differs from the tested commit')
+  assert.equal(git('rev-parse', 'HEAD^'), head)
+  assert.equal(
+    git('ls-remote', '--exit-code', 'origin', ref).split('\t')[0],
+    head,
+    'Stackstone moved during testing'
+  )
+  git('push', 'origin', `${commit}:${ref}`)
+  console.log(`Advanced ${ref} to ${commit}`)
+} else {
+  appendFileSync(process.env.GITHUB_OUTPUT, `commit=${commit}\n`)
+}

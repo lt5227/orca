@@ -37,14 +37,16 @@ git -C ../orca-maintenance diff --stat origin/main...HEAD
 
 ## 升级 Orca Stackstone
 
-[Orca Stackstone macOS](https://github.com/lt5227/orca/actions/workflows/orca-zcode-release.yml) 默认保持手动停用。只有仓库所有者明确要求时才启用。停用期间不会自动合并、打包或发布，手动运行也需要先启用。检查脚本只检查 Git 文件，GitHub 后台开关需单独核对。
+[Linux 正式版同步](https://github.com/lt5227/orca/actions/workflows/orca-stackstone-sync.yml) 每天北京时间 10:23、22:23 从 Fork 的 `main` 检查官方桌面版发布记录。调度可能延迟。忽略草稿、预发布版和不符合 `vX.Y.Z` 的标签。只合入比当前基线更新的最高正式版，无新版时跳过合并和测试。
 
-1. 启用前先检查 `git fetch origin orca-stackstone` 和 `git rev-list --left-right --count origin/orca-stackstone...orca-stackstone` 的结果。左侧为仅远端存在的提交数，右侧为仅本地存在的提交数。先处理分叉，确认需要发布的自用改动已获准推送且在远端。云端读取远端分支，不包含本地提交。
-2. 启用后只能从 `main` 手动运行。跳过草稿和预发布版。版本、自用提交和已发布产物均未变化时跳过，手动强制重建除外。
-3. [整合脚本](../orca-zcode/integrate.mjs) 根据自用分支的 `config/orca-zcode-upstream.json` 和新稳定标签合并，保留自用增强及原有工作流和控制器。发生冲突就停止，按精确标签人工解决并核对版本和基线，不用重置覆盖自用分支。
-4. 构建、测试或发布前校验失败时停止。成功后[发布脚本](../orca-zcode/publish.sh) 复核远端分支未前进，原子推送自用分支与标签，再发布 DMG。若推送成功后发布失败，先核对远端标签、草稿和已有资产。不要覆盖公开产物。
+1. 手动运行请选择 `main`。默认勾选 `dry_run`，只合并和测试。取消勾选才会在验证通过后更新远端。云端只读取远端 `orca-stackstone`，不包含本地提交。
+2. [整合脚本](../orca-zcode/integrate.mjs) 用 `config/orca-zcode-upstream.json` 记录的精确标签和提交作三方合并基线，保留自用增强、工作流和控制脚本。只读任务在 Ubuntu 上安装锁定依赖，运行类型检查、Stackstone 回归测试和增量检查。
+3. 只有验证成功，独立的写入任务才会重新生成候选提交。提交号须与测试结果相同，远端分支须仍在原位置。仅以普通快进方式更新 `orca-stackstone`。遇到冲突、标签变动、检查失败或分支前进就停止。冲突需按精确标签人工解决，同步更新版本与基线，验证后再推送。分支已前进时从最新提交重新运行。
+4. 本地开发前运行 `git fetch origin orca-stackstone` 和 `git rev-list --left-right --count origin/orca-stackstone...orca-stackstone`。左侧是仅远端存在的提交数，右侧是仅本地存在的提交数。仅远端领先时，在干净的自用工作树中执行 `git merge --ff-only origin/orca-stackstone`。有分叉时先核对双方提交，禁止强推覆盖。
 
-修改发布控制器时，另行安排两份控制器的同步和验证，不把整个 `main` 合入自用分支。构建、签名及故障恢复见[发布说明](../orca-zcode/README.md)。
+[Orca Stackstone macOS](https://github.com/lt5227/orca/actions/workflows/orca-zcode-release.yml) 保持手动停用。只有仓库所有者明确要求才启用，并从 `main` 手动打包远端自用分支已固定的版本。发布只推送新标签和产物，不更新分支。后台停用状态需在 GitHub 单独核对。
+
+两个任务都使用 Fork `main` 的控制脚本。在 `main` 通过内部 PR 维护自动化，不把整个 `main` 合入自用分支。构建、签名及故障恢复见[发布说明](../orca-zcode/README.md)。
 
 ## 向官方贡献
 

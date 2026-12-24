@@ -18,7 +18,7 @@ digest="$(sha256sum "$artifact" | cut -d' ' -f1)"
 }
 
 # Do not force a ref or overwrite an existing public asset.
-git push --atomic origin "HEAD:$branch" "HEAD:refs/tags/$tag"
+git push origin "HEAD:refs/tags/$tag"
 gh release create "$tag" "$artifact" "$artifact.sha256" --repo "$repo" --verify-tag --latest \
   --title "Orca-Stackstone $VERSION" \
   --notes "Apple Silicon 增强版，基于 [Orca $STABLE_TAG](https://github.com/stablyai/orca/releases/tag/$STABLE_TAG)。

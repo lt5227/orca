@@ -41,9 +41,14 @@ function remoteCommit(repo, ref) {
   return sha
 }
 
-export function stableRelease(releases) {
+export function stableTag(releases) {
   const tag = latestStableDesktopReleaseTag(releases.filter((item) => !item.prerelease))
   assert.ok(tag, 'No published stable desktop release found')
+  return tag
+}
+
+export function stableRelease(releases) {
+  const tag = stableTag(releases)
   const release = releases.find((item) => item.tag_name === tag)
   const dmg = release.assets.find((asset) => asset.name === 'orca-macos-arm64.dmg')
   assert.ok(dmg?.state === 'uploaded' && dmg.size > 0, `Missing arm64 DMG on ${tag}`)
@@ -79,13 +84,33 @@ export function revisionFor(releases, tag, head, forced) {
   return revision + 1
 }
 
+export function nextStableTag(releases, pin) {
+  const tag = stableTag(releases)
+  const latest = latestStableDesktopReleaseTag([{ tag_name: tag }, { tag_name: pin.tag }])
+  return latest === tag && tag !== pin.tag ? tag : null
+}
+
 async function plan() {
-  const [official, releases] = await Promise.all([
-    github(`${source}/releases?per_page=100`),
-    github(`${fork}/releases?per_page=100`)
-  ])
-  const { tag, digest } = stableRelease(official)
   const head = remoteCommit(fork, `refs/heads/${branch}`)
+  const file = await github(`${fork}/contents/config/orca-zcode-upstream.json?ref=${head}`)
+  const pin = JSON.parse(Buffer.from(file.content, 'base64').toString('utf8'))
+  assert.match(pin.tag, /^v\d+\.\d+\.\d+$/)
+  assert.match(pin.commit, /^[a-f0-9]{40}$/)
+  assert.equal(remoteCommit(source, `refs/tags/${pin.tag}`), pin.commit, 'Stable tag moved')
+  if (process.argv[2] === 'sync') {
+    const tag = nextStableTag(await github(`${source}/releases?per_page=100`), pin)
+    if (!tag) {
+      console.log(`No newer stable desktop release than ${pin.tag}.`)
+      return
+    }
+    const upstream = remoteCommit(source, `refs/tags/${tag}`)
+    output({ head, upstream, tag, timestamp: new Date().toISOString() })
+    return
+  }
+  assert.equal(process.argv[2], 'package')
+  const { tag, digest } = stableRelease([await github(`${source}/releases/tags/${pin.tag}`)])
+  assert.equal(tag, pin.tag)
+  const releases = await github(`${fork}/releases?per_page=100`)
   const revision = revisionFor(
     releases,
     tag,
@@ -96,9 +121,11 @@ async function plan() {
     console.log(`${tag} is already published with the current enhancements.`)
     return
   }
-  const upstream = remoteCommit(source, `refs/tags/${tag}`)
   const version = `${tag.slice(1)}-stackstone.${revision}`
-  const result = { version, head, upstream, digest, tag, timestamp: new Date().toISOString() }
+  output({ version, head, digest, tag })
+}
+
+function output(result) {
   console.log(result)
   appendFileSync(process.env.GITHUB_OUTPUT, `plan=${JSON.stringify(result)}\n`)
 }
