@@ -21,7 +21,8 @@ function validRequest(value: unknown): value is OpenCodeSqliteWorkerRequest {
       value.agent !== 'opencode2' &&
       value.agent !== 'zcode' &&
       value.agent !== 'hermes' &&
-      value.agent !== 'devin') ||
+      value.agent !== 'devin' &&
+      value.agent !== 'openclaw') ||
     ('timeoutMs' in value &&
       (typeof value.timeoutMs !== 'number' ||
         !Number.isFinite(value.timeoutMs) ||

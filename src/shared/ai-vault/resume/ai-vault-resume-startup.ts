@@ -48,6 +48,7 @@ export type AiVaultResumeCommandSession = Pick<
       | 'resumeCommand'
       | 'filePath'
       | 'workspaceFolders'
+      | 'openclawSessionKey'
     >
   >
 
@@ -214,6 +215,7 @@ export function buildAiVaultLocalResumeStartup(
       sessionId: session.sessionId,
       // Forward OMP transcript paths during local rebuilds so custom/WSL stores cannot fall back to default-store ID lookup.
       resumeFilePath,
+      openclawSessionKey: session.openclawSessionKey,
       cwd,
       platform,
       commandOverride: args.commandOverride,

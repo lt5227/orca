@@ -10,16 +10,16 @@ export function isAiVaultDatabaseAgent(
   return resolveNativeChatTranscriptAgent(agent) === 'opencode' || agent === 'hermes'
 }
 
-/** True for database-backed agents and SQLite-backed Devin rows (unlike exported Devin JSON files). */
+/** True for database-backed agents and SQLite-backed Devin and OpenClaw rows (unlike their session files). */
 export function isAiVaultDatabaseSession(session: {
   agent: AiVaultAgent
   filePath?: string
 }): boolean {
   return (
     isAiVaultDatabaseAgent(session.agent) ||
-    (session.agent === 'devin' &&
+    ((session.agent === 'devin' || session.agent === 'openclaw') &&
       typeof session.filePath === 'string' &&
-      splitOpenCodeSqliteCandidate(session.filePath, 'devin') !== null)
+      splitOpenCodeSqliteCandidate(session.filePath, session.agent) !== null)
   )
 }
 

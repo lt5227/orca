@@ -40,7 +40,7 @@ async function readOpenCodeHandoffText(
 
 async function readCapturedSqliteHandoffText(
   row: DatabaseRow,
-  agent: 'hermes' | 'devin',
+  agent: 'hermes' | 'devin' | 'openclaw',
   signal: AbortSignal
 ): Promise<string> {
   const { messages, incomplete } = await captureForHost({
@@ -60,7 +60,7 @@ async function readCapturedSqliteHandoffText(
 export async function writeAiVaultSessionHandoffSnapshot(
   args: Pick<AiVaultSessionHandoffArgs, 'agent' | 'filePath' | 'sessionId'>
 ): Promise<AiVaultSessionHandoffResult> {
-  if (!isAiVaultDatabaseAgent(args.agent) && args.agent !== 'devin') {
+  if (!isAiVaultDatabaseAgent(args.agent) && args.agent !== 'devin' && args.agent !== 'openclaw') {
     return {}
   }
   // Rows carry `<db>#<session id>` or the bare database plus sessionId; both must name a database file.
@@ -83,7 +83,7 @@ export async function writeAiVaultSessionHandoffSnapshot(
       await configureOpenCodeTranscriptWslReaders([...homes, row.dbPath], signal)
     }
     const text =
-      args.agent === 'hermes' || args.agent === 'devin'
+      args.agent === 'hermes' || args.agent === 'devin' || args.agent === 'openclaw'
         ? await readCapturedSqliteHandoffText(row, args.agent, signal)
         : await readOpenCodeHandoffText(row, args.agent, signal)
     if (!text.trim()) {

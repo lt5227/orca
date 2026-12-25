@@ -157,6 +157,8 @@ export type AiVaultSession = {
   // Task transcript count doubles as zero-turn recovery evidence; zero for agents without child transcripts.
   subagentTranscriptCount: number
   resumeCommand: string
+  /** OpenClaw opens an older session by this key only, not by its id. */
+  openclawSessionKey?: string
   subagent: AiVaultSessionSubagentInfo | null
   /** Present only when the negotiated client can open the native structured owner. */
   structuredSession?: {

@@ -28,6 +28,7 @@ export function buildAiVaultResumeCommand(args: {
   commandOverride?: string | null
   codexHome?: string | null
   resumeFilePath?: string | null
+  openclawSessionKey?: string
   shell?: AgentStartupShell
   clearEnvNames?: readonly string[]
 }): string {
@@ -41,7 +42,7 @@ export function buildAiVaultResumeCommand(args: {
   const resumeTarget =
     (agent === 'omp' || agent === 'prime-agent') && resumeFilePath?.trim()
       ? resumeFilePath.trim()
-      : sessionId
+      : (args.openclawSessionKey ?? sessionId)
   const sessionArg =
     shell === 'cmd'
       ? quoteCmdDoubleQuoted(resumeTarget)
@@ -59,7 +60,9 @@ export function buildAiVaultResumeCommand(args: {
   const resumeCommand =
     isAntigravityReferenceSession({ agent, filePath: referencePath }) && referencePath
       ? `${baseCommand} --prompt-interactive ${quoteResumeArg(antigravityTranscriptReferencePrompt(referencePath), platform, shell)}`
-      : buildAgentResumeInvocation(agent, [baseCommand, ...profileArgs].join(' '), sessionArg)
+      : agent === 'openclaw' && args.openclawSessionKey
+        ? `${baseCommand} tui --session ${sessionArg}`
+        : buildAgentResumeInvocation(agent, [baseCommand, ...profileArgs].join(' '), sessionArg)
 
   const kiroHome = agent === 'kiro' ? kiroHomeFromSessionFilePath(referencePath) : null
   const dshHome = agent === 'dsh' ? dshHomeFromSessionFilePath(referencePath) : null
@@ -235,6 +238,9 @@ function buildAgentResumeInvocation(
       return `${baseCommand} --resume=${sessionArg}`
     // Muse resume is workspace-scoped; retain the cwd prefix.
     case 'muse':
+    // OpenClaw's looks only at the last 7 days, so it serves sessions of unknown key.
+    // falls through
+    case 'openclaw':
       return `${baseCommand} resume ${sessionArg}`
     case 'cline':
       return `${baseCommand} --id ${sessionArg}`
@@ -247,7 +253,6 @@ function buildAgentResumeInvocation(
     case 'grok':
     case 'hermes':
     case 'devin':
-    case 'openclaw':
     case 'droid':
     case 'jcode':
     // OMP/Prime use the same --resume form with absolute transcript paths.

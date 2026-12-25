@@ -217,7 +217,7 @@ export async function captureForHost(
 }
 
 function wslResultPath(args: Parameters<OpenCodeSqliteWorkerClient['parse']>[0]): string {
-  return args.agent === 'devin'
+  return args.agent === 'devin' || args.agent === 'openclaw'
     ? buildOpenCodeSqliteCandidatePath(args.dbPath, args.sessionId)
     : args.dbPath
 }

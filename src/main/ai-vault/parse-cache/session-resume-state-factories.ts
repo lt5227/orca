@@ -11,6 +11,7 @@ import { createCopilotSessionResumeState } from '../scanners/copilot/session-sca
 import { createCursorSessionResumeState } from '../scanners/cursor/session-scanner-cursor-parser'
 import { grokAgentHostMetadataPath } from '../scanners/grok/session-scanner-grok-agent-host-paths'
 import { isCursorAcpSessionStorePath } from '../../../shared/ai-vault/session-display/cursor-acp-session-path'
+import { splitOpenCodeSqliteCandidate } from '../../../shared/agent-session/lifecycle/provider-handles/opencode-sqlite-session-path'
 import { isOrcaJournalSessionPath } from '../../../shared/ai-vault/session-display/orca-journal-session-path'
 import type { ResumableSessionParseState, SessionFileCandidate } from '../session-scanner-types'
 import type { TranscriptMessageSink } from '../transcripts/session-transcript-consumers'
@@ -41,6 +42,9 @@ export function resumableStateFactoryFor(
     case 'droid':
       return (messages) => createDroidSessionResumeState(candidate.file, messages)
     case 'openclaw':
+      return splitOpenCodeSqliteCandidate(candidate.file.path, 'openclaw')
+        ? null
+        : (messages) => createMessageGraphSessionResumeState('openclaw', candidate.file, messages)
     case 'pi':
     case 'omp':
     case 'prime-agent': {

@@ -154,8 +154,12 @@ export async function parseAgentSessionFile(
     }
     case 'rovo':
       return parseRovoSessionFile(candidate.file, platform, messages, signal)
-    case 'openclaw':
-      return parseMessageGraphSessionFile('openclaw', candidate.file, platform, messages)
+    case 'openclaw': {
+      const sqliteCandidate = splitOpenCodeSqliteCandidate(candidate.file.path, 'openclaw')
+      return sqliteCandidate
+        ? readOpenCodeSqliteCandidate(sqliteCandidate, platform, messages, signal, 'openclaw')
+        : parseMessageGraphSessionFile('openclaw', candidate.file, platform, messages)
+    }
     case 'pi':
       return parseMessageGraphSessionFile('pi', candidate.file, platform, messages)
     case 'omp':

@@ -92,6 +92,7 @@ const aiVaultSessionSchema = lazyZodSchema(() =>
     queuedMessageCount: z.number().default(0),
     subagentTranscriptCount: z.number().default(0),
     resumeCommand: z.string(),
+    openclawSessionKey: z.string().min(1).max(4096).optional().catch(undefined),
     structuredSession: z
       .object({
         sessionId: z.string().min(1).max(512),
