@@ -22,6 +22,12 @@ import type { AiVaultResumeStartup } from '../../../../../../shared/ai-vault/res
 import { useTranslate } from '@/i18n/use-translate'
 import { SessionInlineDetails } from './AiVaultSessionDetails'
 import { latestSessionConversationTurn } from '../../../../../../shared/ai-vault/session-display/ai-vault-session-display'
+import {
+  HistoryRowCheckbox,
+  selectHistoryRow,
+  SessionGroupHistoryMenuItems
+} from '@/components/session-groups/SessionGroupHistoryTools'
+import { useSelectingHistory } from '@/components/session-groups/session-group-selection'
 import { SessionActionMenuItems } from './AiVaultSessionActionMenuItems'
 import { SessionRowTrailingActions } from './SessionRowTrailingActions'
 import { aiVaultSessionDeleteBlockedReason } from '../session-actions/ai-vault-session-deletability'
@@ -141,6 +147,7 @@ export function VaultSessionRow({
         )
   const requestDelete = (): void => onRequestDelete?.(session)
   const draggable = !resumeDisabled && !onPick
+  const selecting = useSelectingHistory()
   const detailsTooltip = detailsExpanded
     ? t('auto.components.right.sidebar.AiVaultSessionRow.hideDetails', 'Hide Details')
     : t('auto.components.right.sidebar.AiVaultSessionRow.showDetails', 'Show Details')
@@ -194,7 +201,7 @@ export function VaultSessionRow({
         }
         if (onPick) {
           onPick()
-        } else {
+        } else if (!selectHistoryRow(event, session, selecting)) {
           onToggleDetails()
         }
       }}
@@ -221,6 +228,7 @@ export function VaultSessionRow({
             window.dispatchEvent(new Event(AI_VAULT_SESSION_DRAG_END_EVENT))
           }}
         >
+          {onPick ? null : <HistoryRowCheckbox session={session} />}
           {forked ? <ForkMarkedName name={title} /> : title}
         </div>
         <SessionRowTrailingActions
@@ -307,6 +315,7 @@ export function VaultSessionRow({
         {body}
       </ContextMenuTrigger>
       <ContextMenuContent>
+        <SessionGroupHistoryMenuItems menuKind="context" session={session} />
         <SessionActionMenuItems
           menuKind="context"
           resumeDisabled={resumeDisabled}

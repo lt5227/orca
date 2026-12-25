@@ -70,6 +70,7 @@ import type { BotChangesApi } from './api/bot-changes-api'
 import type { GoogleSetupApi } from './api/google-setup-api'
 import type { OauthLoopbackApi } from '../shared/oauth-loopback-ipc'
 import type { SlackHandOffApi } from './api/slack-hand-off-api'
+import type { SessionGroupsApi } from './api/session-groups-api'
 import type { SharedBotHostsApi } from './api/shared-bot-hosts-api'
 import type { AvatarGenerationApi } from '../shared/avatar-generation/avatar-generation-contract'
 import type { SpeechApi } from './api/speech/speech-api'
@@ -163,6 +164,8 @@ export type PreloadApi = {
   /** Desktop only: catches local loopback OAuth redirects and relays them to remote hosts. */
   oauthLoopback?: OauthLoopbackApi
   slackHandOff: SlackHandOffApi
+  /** Absent in the web client. */
+  sessionGroups?: SessionGroupsApi
   sharedBotHosts: SharedBotHostsApi
   avatarGeneration: AvatarGenerationApi
   skills: SkillsApi

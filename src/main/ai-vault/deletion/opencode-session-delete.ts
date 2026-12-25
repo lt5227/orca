@@ -109,7 +109,7 @@ type OpenCodeDeleteTarget =
   | { missing: true }
   | { error: string }
 
-async function resolveOpenCodeDeleteTarget(
+export async function resolveOpenCodeDeleteTarget(
   dbPath: string,
   wslHomeDirs: readonly string[]
 ): Promise<OpenCodeDeleteTarget | null> {

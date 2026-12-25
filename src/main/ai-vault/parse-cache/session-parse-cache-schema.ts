@@ -92,6 +92,11 @@ const ROWS_REPAIR_ENTRIES: readonly [versionKey: string, rowFilter: string][] = 
   [
     'antigravity_subagent_rows_version',
     `instr(rows.session, '"agent":"antigravity"') > 0 AND instr(rows.session, '"title":"Antigravity ') > 0`
+  ],
+  // Rows titled before the names given in these agents were read.
+  [
+    'given_name_rows_version',
+    `instr(rows.session, '"agent":"cline"') > 0 OR instr(rows.session, '"agent":"codebuddy"') > 0`
   ]
 ]
 

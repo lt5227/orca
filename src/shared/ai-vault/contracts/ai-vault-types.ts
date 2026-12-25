@@ -125,7 +125,7 @@ export type AiVaultSession = {
   agent: AiVaultAgent
   sessionId: string
   title: string
-  /** Claude and Codex only: whether `title` is the session's own name or a stand-in; absent means unclassified. */
+  /** Whether `title` is the session's own name or a stand-in; absent means unclassified, as for most agents. */
   titleKind?: AiVaultSessionTitleKind
   cwd: string | null
   /** Host-proven spellings of `cwd` for matching scopes and resume targets; launch paths remain separate. */

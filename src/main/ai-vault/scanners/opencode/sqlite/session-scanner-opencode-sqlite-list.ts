@@ -22,6 +22,7 @@ type SessionRow = {
   id: string
   time_created: number
   time_updated: number
+  time_title_updated?: unknown
   directory?: unknown
 }
 
@@ -52,7 +53,11 @@ function buildSessionListQuery(
 
   // Discovery needs identity and recency; defer message blobs and unused metadata until parsing.
   const directory = scoped && columnExists(db, 'session', 'directory') ? ', directory' : ''
-  return `SELECT id, time_created, time_updated${directory}
+  const titleTime =
+    agent === 'zcode' && columnExists(db, 'session', 'time_title_updated')
+      ? ', time_title_updated'
+      : ''
+  return `SELECT id, time_created, time_updated${titleTime}${directory}
           FROM session
           WHERE 1=1 ${parentIdPredicate} ${archivedPredicate} ${migratedToV2Predicate}
             ${importedIntoV2 ? 'AND (time_created > ? OR time_updated > ?)' : ''}
@@ -130,10 +135,15 @@ function rowToCandidate(
   dbPath: string,
   agent: 'opencode' | 'zcode'
 ): SessionFileCandidate {
-  const mtimeMs =
+  const updatedAt =
     typeof row.time_updated === 'number' && row.time_updated > 0
       ? row.time_updated
       : row.time_created
+  // ZCode renames a session without touching time_updated.
+  const mtimeMs =
+    typeof row.time_title_updated === 'number'
+      ? Math.max(updatedAt, row.time_title_updated)
+      : updatedAt
   return {
     agent,
     file: {

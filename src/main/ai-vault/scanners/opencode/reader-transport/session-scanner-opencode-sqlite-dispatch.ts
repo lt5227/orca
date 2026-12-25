@@ -15,6 +15,7 @@ import {
   readOpenCodeTranscriptPage,
   readOpenCodeTranscriptSignal
 } from '../../../../native-chat/transcript-history/opencode/transcript-opencode-sqlite-query'
+import { readTitleSource } from '../../../../session-names/title-source-query'
 import type { AiVaultScanIssue } from '../../../../../shared/ai-vault/contracts/ai-vault-types'
 import { captureOpenCodeSqliteSession } from '../sqlite/session-scanner-opencode-sqlite-capture'
 import {
@@ -112,6 +113,9 @@ export async function handleOpenCodeSqliteRequest(
     }
     if (request.kind === 'hermes-exists') {
       return { id: request.id, ok: true, value: { exists: hasHermesSession(request) } }
+    }
+    if (request.kind === 'title-source') {
+      return { id: request.id, ok: true, value: { titleSource: readTitleSource(request) } }
     }
     if (request.kind === 'native-page' || request.kind === 'native-signal') {
       const value =

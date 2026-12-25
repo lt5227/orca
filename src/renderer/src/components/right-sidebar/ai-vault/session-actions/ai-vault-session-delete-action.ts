@@ -1,3 +1,4 @@
+import { noteGroupedSessionDeleted } from '@/components/session-groups/session-group-history-events'
 import { useCallback, useRef } from 'react'
 import { toast } from 'sonner'
 import type { AiVaultSession } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
@@ -107,6 +108,7 @@ export function useAiVaultSessionDeleteAction({
         ) {
           closeAiVaultSessionTabs(session)
           forgetAiVaultSessionResult(session.id)
+          noteGroupedSessionDeleted(session)
           onDeleted?.(session)
           void refresh({ force: true })
         }
@@ -192,6 +194,7 @@ export function useAiVaultSessionDeleteAction({
           throw new Error(result.outcome)
         }
         forgetAiVaultSessionResult(session.id)
+        noteGroupedSessionDeleted(session)
         onDeleted?.(session)
         toast.success(
           archives

@@ -21,6 +21,8 @@ import { useAiVaultSessionLaunchActions } from '../session-actions/ai-vault-sess
 import { useAiVaultOriginalPaneActions } from '../session-actions/ai-vault-original-pane-actions'
 import { useAiVaultSessionRowHandlers } from '../session-actions/use-ai-vault-session-row-handlers'
 import { useTranslate } from '@/i18n/use-translate'
+import { refreshGroupedHistory } from '@/components/session-groups/session-group-history-events'
+import { SessionGroupHistoryTools } from '@/components/session-groups/SessionGroupHistoryTools'
 import { AiVaultPanelHeader } from './AiVaultPanelHeader'
 import {
   aiVaultResultCountLabel,
@@ -307,9 +309,19 @@ export default function AiVaultPanel({
         onHideEmptySessionsChange={alwaysHideEmptySessions ? undefined : setHideEmptySessions}
         onSessionLimitChange={setSessionLimit}
         onReset={resetViewOptions}
-        onRefresh={() => (searching ? search.retry() : void refresh({ force: true }))}
+        onRefresh={() => {
+          refreshGroupedHistory()
+          return searching ? search.retry() : void refresh({ force: true })
+        }}
       />
 
+      <SessionGroupHistoryTools
+        refresh={refresh}
+        onDeletedInGroups={(session) => {
+          search.onDeleted(session)
+          void refresh({ background: true, force: true })
+        }}
+      />
       {stripProgress ? <AiVaultScanProgressStrip {...stripProgress} /> : null}
 
       {!searching && error ? (

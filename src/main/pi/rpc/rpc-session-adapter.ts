@@ -24,6 +24,7 @@ import { supportsSupervisedProviderChildLocation } from '../../provider-process/
 import { createPiAtRestHistory } from './history/rpc-at-rest-history'
 import * as piHistory from './history/rpc-history-capture'
 import * as piRelay from './relay/pi-relay-launch'
+import { AgentNotRunningError } from '../../session-names/agent-not-running-error'
 import { piSessionKeptOutgrown, piSessionRelayOpenWork } from './relay/pi-relay-reattach'
 
 export type PiRpcSessionAdapterDeps = PiRpcSessionDeps & {
@@ -223,12 +224,13 @@ export class PiRpcSessionAdapter implements StructuredAgentSessionAdapter {
   renameProviderSession: NonNullable<StructuredAgentSessionAdapter['renameProviderSession']> =
     async ({ record, providerSessionId, name }) => {
       const session = this.sessions.get(record.sessionId)
-      if (session?.connection.closed !== false) {
-        return
+      if (
+        session?.connection.closed !== false ||
+        session.openedLink?.handle.nativeId !== providerSessionId
+      ) {
+        throw new AgentNotRunningError('Pi')
       }
-      if (session.openedLink?.handle.nativeId === providerSessionId) {
-        await session.connection.request('set_session_name', { name }, { timeoutMs: 5_000 })
-      }
+      await session.connection.request('set_session_name', { name }, { timeoutMs: 5_000 })
     }
   holdsDispatch = (id: string): boolean => this.sessions.get(id)?.turns.holdsDispatch ?? false
   confirmIdle = (id: string) => this.sessions.get(id)?.dialogs.backgroundWork.confirmIdle()

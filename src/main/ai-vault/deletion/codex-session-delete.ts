@@ -94,7 +94,7 @@ export function codexThreadIdFromRolloutPath(filePath: string): string | null {
   return codexRolloutThreadId(filePath.split(/[\\/]/).at(-1) ?? '')
 }
 
-async function resolveCodexDeleteTarget(
+export async function resolveCodexDeleteTarget(
   filePath: string,
   wslHomeDirs: readonly string[]
 ): Promise<{ homePath: string; wslDistro?: string; wslHomePath?: string } | null> {

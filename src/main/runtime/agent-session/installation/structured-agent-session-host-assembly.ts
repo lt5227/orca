@@ -43,6 +43,7 @@ import type { CatalogOwner } from '../model-catalog/structured-agent-model-catal
 import type { StructuredAgentSessionRuntimeDeps } from './structured-agent-session-runtime-contract'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import { observePRWatchCommittedRows } from '../lifecycle/pr-watch-runtime'
+import { withAgentStoreRenames } from '../../../session-names/chat-agent-rename'
 
 export async function installOnJournal(
   deps: StructuredAgentSessionRuntimeDeps,
@@ -82,7 +83,7 @@ export async function installOnJournal(
     await Promise.all(registrations.map((registration) => registration.adapter.closeAll()))
   })
   const providerNaming = createStructuredAgentSessionProviderNaming({
-    adapter,
+    adapter: withAgentStoreRenames(adapter, context.environment, deps.resolveAgentCommandSettings),
     logger: deps.logger
   })
   const isReadOnly = (sessionId: string): boolean =>

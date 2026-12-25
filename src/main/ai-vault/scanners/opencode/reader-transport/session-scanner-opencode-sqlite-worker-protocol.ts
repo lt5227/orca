@@ -47,8 +47,9 @@ export type OpenCodeSqliteCaptureRequest = {
 export type OpenCodeNativeChatReadRequest = {
   id: number
   /** `hermes-history`: a Hermes conversation as chat messages, for a chat that takes it over;
-   *  `hermes-exists`: whether the store holds the session. */
-  kind: 'native-page' | 'native-signal' | 'hermes-history' | 'hermes-exists'
+   *  `hermes-exists`: whether the store holds the session;
+   *  `title-source`: who named a ZCode or Hermes session. */
+  kind: 'native-page' | 'native-signal' | 'hermes-history' | 'hermes-exists' | 'title-source'
   dbPath: string
   sessionId: string
   limit?: number
@@ -104,6 +105,7 @@ export type OpenCodeNativeChatReadValue =
   | OpenCodeTranscriptSignal
   | NativeChatMessage[]
   | { exists: boolean }
+  | { titleSource: string | null }
   | null
 
 export type OpenCodeSqliteWorkerRequest = (

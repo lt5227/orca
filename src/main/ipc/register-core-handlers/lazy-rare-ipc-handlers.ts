@@ -35,6 +35,13 @@ export const BITBUCKET_IPC_CHANNELS = [
 export const EXPORT_IPC_CHANNELS = ['export:html-to-pdf'] as const
 export const FEEDBACK_IPC_CHANNELS = ['feedback:submit'] as const
 export const LINK_PREVIEW_IPC_CHANNELS = ['linkPreview:get'] as const
+export const SESSION_GROUP_IPC_CHANNELS = [
+  'sessionGroups:get',
+  'sessionGroups:apply',
+  'sessionGroups:checkMissing',
+  'sessionGroups:renameInAgent',
+  'sessionGroups:chatRenameOutcome'
+] as const
 
 export function registerLazyRareIpcHandlers(store: Store): void {
   registerLazyIpcHandleGroup(ORCA_UNINSTALL_IPC_CHANNELS, async (ipc) => {
@@ -64,5 +71,9 @@ export function registerLazyRareIpcHandlers(store: Store): void {
   registerLazyIpcHandleGroup(LINK_PREVIEW_IPC_CHANNELS, async (ipc) => {
     const { registerLinkPreviewHandlers } = await import('../link-preview')
     registerLinkPreviewHandlers(ipc)
+  })
+  registerLazyIpcHandleGroup(SESSION_GROUP_IPC_CHANNELS, async (ipc) => {
+    const { registerSessionGroupHandlers } = await import('../../session-groups/session-group-ipc')
+    registerSessionGroupHandlers(ipc, () => store.getSettings())
   })
 }

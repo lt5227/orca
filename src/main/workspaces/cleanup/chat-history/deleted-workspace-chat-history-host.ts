@@ -13,6 +13,7 @@ import {
 import { createCodexRolloutStateReconciler } from '../../../codex/history/cleanup/codex-rollout-state-reconciliation'
 import { createHostChatHistorySessionLister } from '../../../codex/history/cleanup/codex-archived-rollout-discovery'
 import { forgetHostNativeChats, listHostNativeChats } from './deleted-workspace-native-chats'
+import { loadGroupedSessionCheck } from '../../../session-groups/active-session-groups'
 import { buildSplitTranscriptResult } from './chat-history-cleanup-telemetry-builder'
 import type { ChatHistorySweepResult } from './gone-workspace-folder-groups'
 import {
@@ -23,18 +24,22 @@ import {
 } from './deleted-workspace-chat-history-sweep'
 
 /** The explicit backfill / sweep against this host's real session history. */
-export function deleteChatHistoryOfDeletedWorkspaces(
+export async function deleteChatHistoryOfDeletedWorkspaces(
   store: RuntimeStore,
   signal: AbortSignal,
   onlyOrcaChats?: ReadonlySet<string>,
   options?: ChatHistorySweepOptions
 ): Promise<ChatHistorySweepParts> {
+  const grouped = await loadGroupedSessionCheck()
   const references = createCodexRolloutHistoryReferencesClient(signal)
   const writerLocks = createCodexWriterLockSession()
   const reconciler = createCodexRolloutStateReconciler()
   const codexKept = createCodexRolloutDeleteKeptCounts()
   const listCodexHomes = () => listHostCodexRolloutHomes(store.getSettings())
   const now = Date.now()
+  const listSessions = createHostChatHistorySessionLister(listCodexHomes, now)
+  const listNativeChats = () =>
+    listHostNativeChats().filter((chat) => !grouped.holdsChat(chat.sessionId))
   return sweepDeletedWorkspaceChatHistory({
     store,
     now,
@@ -44,7 +49,10 @@ export function deleteChatHistoryOfDeletedWorkspaces(
     codexKept,
     prepareTargets: (targets) =>
       prepareCodexRolloutWriterLocks(writerLocks, targets, listCodexHomes, signal),
-    listSessions: createHostChatHistorySessionLister(listCodexHomes, now),
+    listSessions: async (scopePaths, scanSignal) =>
+      (await listSessions(scopePaths, scanSignal)).filter(
+        ({ filePath }) => !grouped.holdsTranscript(filePath)
+      ),
     deleteSessions: async (targets, shouldDelete, stillGone) => {
       const isCodex = (target: ChatHistoryTarget): boolean => target.agent === 'codex'
       const others = targets.filter((target) => !isCodex(target))
@@ -68,8 +76,8 @@ export function deleteChatHistoryOfDeletedWorkspaces(
       return buildSplitTranscriptResult(others.length, swept, codex.length, rollouts)
     },
     listNativeChats: onlyOrcaChats
-      ? () => listHostNativeChats().filter((chat) => onlyOrcaChats.has(chat.sessionId))
-      : listHostNativeChats,
+      ? () => listNativeChats().filter((chat) => onlyOrcaChats.has(chat.sessionId))
+      : listNativeChats,
     forgetNativeChats: (chats, shouldForget) =>
       forgetHostNativeChats(chats, shouldForget, options?.orcaChatDeletion),
     isEnabled: () =>

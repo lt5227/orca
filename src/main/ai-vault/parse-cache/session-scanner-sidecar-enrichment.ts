@@ -8,6 +8,7 @@ import {
 import { splitOpenCodeSqliteCandidate } from '../../../shared/agent-session/lifecycle/provider-handles/opencode-sqlite-session-path'
 import { isCursorAcpSessionStorePath } from '../../../shared/ai-vault/session-display/cursor-acp-session-path'
 import { isOrcaJournalSessionPath } from '../../../shared/ai-vault/session-display/orca-journal-session-path'
+import { nameCopilotSession } from '../scanners/copilot/session-scanner-copilot-workspace-name'
 import { devinSessionsIndexForSidecar } from '../scanners/devin/session-scanner-devin-db'
 import { enrichDroidSessionFromSettings } from '../scanners/droid/session-scanner-droid-settings'
 import { enrichGrokAgentHostSession } from '../scanners/grok/session-scanner-grok-agent-host-metadata'
@@ -33,6 +34,7 @@ export function reuseUnchangedSidecarSession(
   }
   if (
     previous.title === next.title &&
+    previous.titleKind === next.titleKind &&
     previous.cwd === next.cwd &&
     previous.createdAt === next.createdAt &&
     previous.updatedAt === next.updatedAt &&
@@ -45,6 +47,7 @@ export function reuseUnchangedSidecarSession(
   return {
     ...previous,
     title: next.title,
+    titleKind: next.titleKind,
     cwd: next.cwd,
     createdAt: next.createdAt,
     updatedAt: next.updatedAt,
@@ -63,7 +66,8 @@ export function sidecarEnrichesWithoutReparse(candidate: SessionFileCandidate): 
     (candidate.agent === 'grok' && grokAgentHostMetadataPath(candidate.file.path) !== undefined) ||
     (candidate.agent === 'devin' &&
       splitOpenCodeSqliteCandidate(candidate.file.path, 'devin') === null) ||
-    candidate.agent === 'droid'
+    candidate.agent === 'droid' ||
+    candidate.agent === 'copilot'
   )
 }
 
@@ -81,6 +85,9 @@ export async function enrichSessionFromSidecar(
       return { session: foldSession, refused: false }
     }
     return enrichDevinSessionFromDb(candidate.file.sidecar, foldSession, platform)
+  }
+  if (candidate.agent === 'copilot') {
+    return nameCopilotSession(foldSession, candidate.file.sidecar, signal)
   }
   if (candidate.agent === 'droid') {
     return enrichDroidSessionFromSettings(foldSession, candidate.file.path, signal)

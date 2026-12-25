@@ -28,6 +28,8 @@ export type CodebuddySessionParseState = {
   accumulator: ReturnType<typeof createAccumulator>
   aiTitle: string | null
   firstUserTitle: string | null
+  /** Set once the user renamed the session, which no later summary may undo. */
+  renamed: boolean
 }
 
 export function createCodebuddySessionParseState(
@@ -42,7 +44,8 @@ export function createCodebuddySessionParseState(
       messages
     }),
     aiTitle: null,
-    firstUserTitle: null
+    firstUserTitle: null,
+    renamed: false
   }
 }
 
@@ -55,7 +58,8 @@ export function cloneCodebuddySessionParseState(
       previewMessages: [...state.accumulator.previewMessages]
     },
     aiTitle: state.aiTitle,
-    firstUserTitle: state.firstUserTitle
+    firstUserTitle: state.firstUserTitle,
+    renamed: state.renamed
   }
 }
 
@@ -92,9 +96,18 @@ export function consumeCodebuddySessionLine(state: CodebuddySessionParseState, l
   updateTimeline(accumulator, record.timestamp)
   updateLatestLocation(accumulator, record)
 
+  if (record.type === 'custom-title') {
+    const title = normalizeTitleText(extractString(record.customTitle) ?? '')
+    if (title) {
+      accumulator.title = title
+      state.renamed = true
+    }
+    return
+  }
+
   if (record.type === 'summary') {
     const summary = normalizeTitleText(extractString(record.summary) ?? '')
-    if (summary) {
+    if (summary && !state.renamed) {
       accumulator.title = summary
     }
     return
@@ -147,9 +160,12 @@ export function finalizeCodebuddySessionParseState(
 ): AiVaultSession | null {
   // Detach previews so later appends cannot mutate a published session.
   const snapshot = cloneCodebuddySessionParseState(state)
-  // Prefer summary, then generated AI title, then the first user prompt.
+  // Prefer the user's name, then summary, then generated AI title, then the first user prompt.
   snapshot.accumulator.fallbackTitle = snapshot.aiTitle ?? snapshot.firstUserTitle
-  return finalizeSession(snapshot.accumulator, platform, options)
+  return finalizeSession(snapshot.accumulator, platform, {
+    ...options,
+    ...(state.renamed ? { titleKind: 'named' } : {})
+  })
 }
 
 function codebuddyResumeStateFromParseState(

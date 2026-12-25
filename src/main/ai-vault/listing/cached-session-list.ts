@@ -22,6 +22,7 @@ import {
   resolveLocalAiVaultScanRoots
 } from '../discovery/ai-vault-scan-roots'
 import { cursorChatAcpSessions } from '../structured-sessions/cursor-chat-acp-sessions'
+import { followAgentRenames } from '../../session-names/agent-rename-follow'
 import {
   attachAiVaultScopeCwdAliases,
   resolveAiVaultScopeRealPaths
@@ -106,6 +107,7 @@ export async function listAiVaultSessions(
       if (!scanProgress) {
         throw new Error('Local scan progress was not created.')
       }
+      const startedAt = Date.now()
       const scope = await resolveAiVaultScopeRealPaths(args?.scopePaths ?? [])
       const { roots, wslConfirmed } = await resolveLocalAiVaultScanRoots({
         includeAntigravitySummaryReaders: true,
@@ -172,7 +174,7 @@ export async function listAiVaultSessions(
           }
         }
       }
-      return result
+      return followAgentRenames(result, startedAt)
     }
   })
 }

@@ -37,6 +37,7 @@ const OPENCODE_REQUEST_KINDS: Record<OpenCodeSqliteWorkerRequest['kind'], true> 
   'native-signal': true,
   'hermes-history': true,
   'hermes-exists': true,
+  'title-source': true,
   'fork-coverage': true,
   'stored-session-ids': true,
   'antigravity-summary-workspaces': true,

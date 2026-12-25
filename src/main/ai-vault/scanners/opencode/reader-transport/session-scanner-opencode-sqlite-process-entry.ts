@@ -34,7 +34,8 @@ function validRequest(value: unknown): value is OpenCodeSqliteWorkerRequest {
     value.kind === 'native-page' ||
     value.kind === 'native-signal' ||
     value.kind === 'hermes-history' ||
-    value.kind === 'hermes-exists'
+    value.kind === 'hermes-exists' ||
+    value.kind === 'title-source'
   ) {
     return (
       'dbPath' in value &&

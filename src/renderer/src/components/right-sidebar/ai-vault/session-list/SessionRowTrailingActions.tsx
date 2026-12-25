@@ -21,6 +21,7 @@ import type { AiVaultSession } from '../../../../../../shared/ai-vault/contracts
 import './ai-vault-session-filters'
 import { agentLabel } from '../../../../../../shared/ai-vault/session-display/ai-vault-session-filters'
 import { useTranslate } from '@/i18n/use-translate'
+import { SessionGroupHistoryMenuItems } from '@/components/session-groups/SessionGroupHistoryTools'
 import { SessionActionMenuItems } from './AiVaultSessionActionMenuItems'
 import './ai-vault-session-worktree'
 import { aiVaultWorktreeJumpTooltip } from './ai-vault-session-worktree-affordances'
@@ -279,6 +280,7 @@ export function SessionRowTrailingActions({
             </TooltipContent>
           </Tooltip>
           <DropdownMenuContent align="end">
+            <SessionGroupHistoryMenuItems menuKind="dropdown" session={session} />
             <SessionActionMenuItems
               resumeDisabled={resumeDisabled}
               resumeHidden={resumeHidden}

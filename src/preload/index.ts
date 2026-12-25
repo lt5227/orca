@@ -60,6 +60,7 @@ import { botChangesApi } from './api/bot-changes-bridge'
 import { googleSetupApi } from './api/google-setup-bridge'
 import { oauthLoopbackApi } from './api/oauth-loopback-bridge'
 import { slackHandOffApi } from './api/slack-hand-off-bridge'
+import { sessionGroupsApi } from './api/session-groups-bridge'
 import { sharedBotHostsApi } from './api/shared-bot-hosts-bridge'
 import { avatarGenerationApi } from './api/avatar-generation-bridge'
 import { skillsApi } from './api/skills/skills-bridge'
@@ -182,6 +183,7 @@ const api = {
   googleSetup: googleSetupApi,
   oauthLoopback: oauthLoopbackApi,
   slackHandOff: slackHandOffApi,
+  sessionGroups: sessionGroupsApi,
   sharedBotHosts: sharedBotHostsApi,
   avatarGeneration: avatarGenerationApi,
   skills: skillsApi,

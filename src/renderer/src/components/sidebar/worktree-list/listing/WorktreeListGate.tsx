@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
+import { SessionGroupSwitch } from '@/components/session-groups/SessionGroupSwitch'
 import { SidebarLoadingStatus } from '@/components/sidebar/SidebarLoadingStatus'
 import {
   isSecondaryAppWindow,
@@ -102,6 +103,14 @@ function GateEmptyState({
  * state only; the full list (rows, drag, reveal, selection) loads once one exists.
  */
 export function WorktreeListGate(props: WorktreeListProps): React.JSX.Element {
+  return (
+    <SessionGroupSwitch visible={props.visible}>
+      {(visible) => <WorkspaceListGate {...props} visible={visible} />}
+    </SessionGroupSwitch>
+  )
+}
+
+function WorkspaceListGate(props: WorktreeListProps): React.JSX.Element {
   const { visible } = props
   const listed = useAppStoreFields(
     LISTED_KEYS,

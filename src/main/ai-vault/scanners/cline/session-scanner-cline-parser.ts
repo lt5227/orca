@@ -91,9 +91,31 @@ export function parseClineSessionContent(
       consumeClineSessionMessage(accumulator, value)
     }
   }
-  accumulator.fallbackTitle ??= normalizeTitleText(extractString(metadata.prompt) ?? '')
+  return finalizeClineSession(accumulator, metadata, platform, options)
+}
 
-  return finalizeSession(accumulator, platform, options)
+/** Cline titles a session with the start of a line of its first prompt; any other title is a rename. */
+function clineGivenName(metadata: Record<string, unknown>): string | null {
+  const title = extractString(asRecord(metadata.metadata)?.title)
+  const fromPrompt = (extractString(metadata.prompt) ?? '').split('\n').some((line) =>
+    // Cline drops the tags it wraps a prompt in, but keeps those the user typed.
+    [line, line.replace(/^(\s*<[^>]*>)+/, '')].some((text) => text.trim().startsWith(title ?? ''))
+  )
+  return title && !fromPrompt ? normalizeTitleText(title) : null
+}
+
+function finalizeClineSession(
+  accumulator: SessionAccumulator,
+  metadata: Record<string, unknown>,
+  platform: NodeJS.Platform,
+  options: ParserSessionOptions
+): AiVaultSession | null {
+  accumulator.title = clineGivenName(metadata)
+  accumulator.fallbackTitle ??= normalizeTitleText(extractString(metadata.prompt) ?? '')
+  return finalizeSession(accumulator, platform, {
+    ...options,
+    ...(accumulator.title ? { titleKind: 'named' } : {})
+  })
 }
 
 function parseJsonRecord(content: string): Record<string, unknown> | null {
@@ -138,6 +160,7 @@ export async function parseClineSessionDocuments(
       bytes: metadataBytes,
       arrayKey: '',
       fields: ['session_id', 'cwd', 'workspace_root', 'model', 'started_at', 'prompt'],
+      objectFields: { metadata: ['title'] },
       create: () => null,
       consume: () => {},
       signal,
@@ -193,6 +216,5 @@ export async function parseClineSessionDocuments(
     }
     messages?.reset?.()
   }
-  accumulator.fallbackTitle ??= normalizeTitleText(extractString(metadata.prompt) ?? '')
-  return finalizeSession(accumulator, platform, options)
+  return finalizeClineSession(accumulator, metadata, platform, options)
 }

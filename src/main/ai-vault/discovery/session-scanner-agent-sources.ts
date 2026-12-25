@@ -11,6 +11,7 @@ import {
 } from '../scanners/codex/session-scanner-codex-paths'
 import { codexSessionRootRank } from '../scanners/codex/codex-session-root-dedup'
 import { clineMessagesPathForMetadata } from '../../../shared/ai-vault/session-display/ai-vault-session-log-resource'
+import { copilotWorkspacePath } from '../scanners/copilot/session-scanner-copilot-workspace-name'
 import { isClineSessionMetadataPath } from '../scanners/cline/session-scanner-cline-parser'
 import { resolveClineSessionsDir } from '../scanners/cline/session-scanner-cline-paths'
 import { cursorChatMetaPath } from '../scanners/cursor/session-scanner-cursor-chat-meta'
@@ -161,7 +162,8 @@ export const AI_VAULT_AGENT_SOURCES: AiVaultAgentSourceTable = {
         '.copilot',
         'session-state'
       ]),
-    extensions: ['.jsonl']
+    extensions: ['.jsonl'],
+    contentDependencyPath: copilotWorkspacePath
   },
   cursor: {
     rootDirs: (options, wslHomeDirs) =>

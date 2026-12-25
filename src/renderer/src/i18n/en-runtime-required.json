@@ -3638,6 +3638,10 @@
       }
     }
   },
+  "sessionGroups": {
+    "sessionCount_one": "{{count}} session",
+    "sessionCount_other": "{{count}} sessions"
+  },
   "sessionHistory": {
     "status": {
       "roots_one": "{{count}} session folder could not be checked.",

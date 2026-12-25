@@ -1,5 +1,6 @@
 import { structuredChatDisplayName } from '../../../../../../shared/agent-session/view/structured-chat-row-name'
 import { useSyncExternalStore } from 'react'
+import { useSessionNameInOrca } from '@/components/session-groups/use-session-name-in-orca'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
@@ -47,6 +48,7 @@ export function useAiVaultSessionDisplayTitle(
         : getSavedTerminalSessionName(session.executionHostId, session.agent, session.sessionId),
     () => null
   )
+  const nameInOrca = useSessionNameInOrca(session)
   const naming = useStructuredChatNaming(session.executionHostId, owner?.sessionId)
   const room = botGroupRoomOfRow(useBotGroups(owner !== undefined), session)
   if (room) {
@@ -54,13 +56,18 @@ export function useAiVaultSessionDisplayTitle(
   }
   return owner
     ? {
-        title: structuredChatDisplayName(
-          customLabel,
-          naming.name,
-          session.title,
-          naming.userNamed ? 'user' : undefined
+        title: nameInOrca(
+          structuredChatDisplayName(
+            customLabel,
+            naming.name,
+            session.title,
+            naming.userNamed ? 'user' : undefined
+          )
         ),
         forked: naming.forkSourceId !== null
       }
-    : { title: terminalTabTitle || savedTerminalName || session.title, forked: false }
+    : {
+        title: nameInOrca(terminalTabTitle || savedTerminalName || session.title),
+        forked: false
+      }
 }
