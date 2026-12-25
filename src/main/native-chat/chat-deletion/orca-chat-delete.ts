@@ -1,7 +1,7 @@
 // The user's Delete chat: stop the chat, then one locked store commit forgets every session of its
-// /clear lineage and writes its tombstone. From then on nothing opens, sends to, lists or adopts it;
-// its journal rows page out in the background. Workers it started, memory, items, connector threads
-// and the agent's own transcript stay.
+// /clear lineage and writes its tombstone. From then on nothing opens, sends to, lists or adopts it,
+// until its agent uses the conversation again; its journal rows page out in the background. Workers it
+// started, memory, items, connector threads and the agent's own transcript stay, archived in Codex.
 import { dropMcpAppModelContext } from '../mcp-apps/mcp-app-model-context'
 import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
 import { isOrcaSessionId } from '../../../shared/agent-session/identity/orca-session-address'
@@ -17,6 +17,7 @@ import { handOverBotChatToHome } from '../../bots/bot-side-chat-handover'
 import type { Bot } from '../../../shared/bot-types'
 import { withoutBotHome } from '../../../shared/bots/bot-home-of'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
+import { archiveDeletedCodexChat } from './archive-deleted-codex-chat'
 import type { DeletedChatConversation } from './deleted-chats'
 import { getStructuredAgentSessionHost } from '../agent-session-wire/host/structured-agent-session-registry'
 import { forgetHostChatFiles } from '../chat-files/chat-file-cleanup'
@@ -83,7 +84,7 @@ function inLanes<T>(
   return first === undefined ? work() : host.serialize(first, () => inLanes(host, rest, work))
 }
 
-type Commit = 'forgotten' | 'reopened' | 'refused' | 'worker'
+type Commit = { forgotten: AgentSessionRecord[] } | 'reopened' | 'refused' | 'worker'
 
 /** Inside every lane nothing can load the chat or start a turn: forget the lineage in one commit. */
 function commitChatDeletion(
@@ -102,7 +103,12 @@ function commitChatDeletion(
       return 'worker'
     }
     const forgotten = await host.deps.store
-      .forgetChat({ chatId, sessionIds, conversations: chatConversations(current) })
+      .forgetChat({
+        chatId,
+        sessionIds,
+        conversations: chatConversations(current),
+        deletedAt: Date.now()
+      })
       .catch((error: unknown) => {
         console.warn('[chat-delete] the chat store refused the delete', error)
         return false
@@ -114,7 +120,7 @@ function commitChatDeletion(
     host.mutations.removeStatus(
       records.map(({ sessionId, provider }) => ({ sessionId, agent: provider }))
     )
-    return 'forgotten'
+    return { forgotten: current }
   })
 }
 
@@ -248,7 +254,7 @@ export async function deleteOrcaChat(
     }
     committed = await commitChatDeletion(host, chat.root, chat.records)
   }
-  if (committed !== 'forgotten') {
+  if (typeof committed === 'string') {
     return { outcome: 'refused', reason: committed === 'worker' ? 'workers' : 'unavailable' }
   }
   for (const record of chat.records) {
@@ -300,5 +306,6 @@ export async function deleteOrcaChat(
       await dropUnreadBotRequests(runtime, bot.id, 'chat-deleted', record.sessionId)
     }
   }
-  return { outcome: 'deleted' }
+  const archived = await archiveDeletedCodexChat(host.deps.store, committed.forgotten)
+  return archived ? { outcome: 'deleted' } : { outcome: 'deleted', notArchived: true }
 }

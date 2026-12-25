@@ -41,7 +41,7 @@ import {
   discardJournalDomainImportPage,
   type JournalDomainImportDiscard
 } from './journal-domain-import-discard'
-import { readDeletedChats } from './journal-deleted-chats'
+import { readDeletedChats, stampDeletedChats } from './journal-deleted-chats'
 import { discardForgottenJournalChatPage } from './journal-forgotten-chats'
 import { applyRewindCheckpointStorage } from '../checkpoints/rewind-checkpoint-sqlite'
 import { installAgentSessionStoreRows } from '../../runtime/agent-session/records/agent-session-record-rows'
@@ -207,6 +207,7 @@ export function applyJournalSqlMaintenance(
     case 'records-install': {
       const hasSavedChats = journalDatabaseHoldsAgentSessions(db)
       const records = installAgentSessionStoreRows(db)
+      stampDeletedChats(db, Date.now())
       return {
         kind: 'records',
         records: {

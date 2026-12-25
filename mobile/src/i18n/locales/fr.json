@@ -10244,6 +10244,8 @@
     "delete": {
       "title": "Supprimer ce chat ?",
       "descriptionHost": "Il est définitivement supprimé de {{host}}. Cette action est irréversible.",
+      "comesBack": "Il est supprimé de {{place}}. Son agent conserve sa propre copie, archivée s'il s'agit de Codex. Si vous le poursuivez là-bas, il réapparaît dans l'historique des sessions.",
+      "notArchived": "Le chat a été supprimé, mais n'a pas pu être archivé dans {{agent}}. Il y est peut-être ouvert.",
       "action": "Supprimer",
       "failed": "Impossible de supprimer le chat",
       "groupRoom": "Le chat d'un salon de groupe ne peut pas être supprimé",

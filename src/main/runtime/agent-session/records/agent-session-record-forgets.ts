@@ -218,7 +218,8 @@ export abstract class AgentSessionRecordForgets extends AgentSessionRecordTabs {
       this.deletedChats.add({
         chatId: forget.chatId,
         sessionIds: [...forget.sessionIds],
-        conversations: [...forget.conversations]
+        conversations: [...forget.conversations],
+        deletedAt: forget.deletedAt
       })
     }
     return forgotten

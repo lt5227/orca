@@ -15,11 +15,17 @@ import { pairingEnvironmentId } from '../../../../../shared/remote-runtime/relay
 import { useRuntimeHostStatusSelector } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useAppStore } from '@/store'
 import {
+  aiVaultAgentLabel,
+  type AiVaultAgent
+} from '../../../../../shared/ai-vault/contracts/ai-vault-types'
+import {
   parseRoutableExecutionHostId,
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
 import {
+  AGENT_SESSION_DELETE_COMES_BACK_RUNTIME_CAPABILITY,
   AGENT_SESSION_DELETE_RUNTIME_CAPABILITY,
+  orcaChatDeleteDescription,
   orcaChatDeleteRefusalText,
   type OrcaChatDeleteResult
 } from '../../../../../shared/agent-session/chat-deletion/orca-chat-delete'
@@ -28,6 +34,8 @@ export type OrcaChatDeleteTarget = {
   /** The host that owns the chat's store. */
   hostId: ExecutionHostId
   sessionId: string
+  /** The agent whose own app keeps the conversation too; null when only Orca does, absent when unknown. */
+  agent?: AiVaultAgent | null
   /** The pairing that listed the chat (Session History's row); else the current one when asked. */
   pairingRevision?: number
 }
@@ -35,6 +43,38 @@ export type OrcaChatDeleteTarget = {
 function runtimeEnvironmentOf(hostId: ExecutionHostId): string | null {
   const host = parseRoutableExecutionHostId(hostId)
   return host?.kind === 'runtime' ? host.environmentId : null
+}
+
+/** Whether the host archives a deleted Codex session and lists it again once used; older ones don't. */
+export async function deletedSessionsComeBack(environmentId: string | null): Promise<boolean> {
+  return (
+    !environmentId ||
+    (await runtimeEnvironmentSupportsCapability(
+      environmentId,
+      AGENT_SESSION_DELETE_COMES_BACK_RUNTIME_CAPABILITY
+    ).catch(() => false))
+  )
+}
+
+function chatDeleteDescription(place: string, agent: OrcaChatDeleteTarget['agent']): string {
+  if (agent === null) {
+    return translate('chats.delete.undone', "This can't be undone.")
+  }
+  if (!agent) {
+    return orcaChatDeleteDescription(translate, place)
+  }
+  const values = { place, agent: aiVaultAgentLabel(agent) }
+  return agent === 'codex'
+    ? translate(
+        'chats.delete.archivesInAgent',
+        "It's removed from {{place}} and archived in {{agent}}. Unarchive or continue it there and it comes back to session history.",
+        values
+      )
+    : translate(
+        'chats.delete.keptByAgent',
+        "It's removed from {{place}}. {{agent}} keeps its own copy. Continue it there and it comes back to session history.",
+        values
+      )
 }
 
 function hostUpdateReason(hostLabel: string, t: Translate = translate): string {
@@ -95,13 +135,14 @@ export function useDeleteOrcaChat(): (target: OrcaChatDeleteTarget) => Promise<b
       if (!state.settings?.skipDeleteChatConfirm) {
         const confirmed = await confirm({
           title: translate('chats.delete.title', 'Delete this chat?'),
-          description: hostLabel
-            ? translate(
-                'chats.delete.descriptionHost',
-                "Removes this chat from {{host}}. This can't be undone.",
-                { host: hostLabel }
-              )
-            : translate('chats.delete.undone', "This can't be undone."),
+          description:
+            hostLabel && (target.agent === null || !(await deletedSessionsComeBack(environmentId)))
+              ? translate(
+                  'chats.delete.descriptionHost',
+                  "Removes this chat from {{host}}. This can't be undone.",
+                  { host: hostLabel }
+                )
+              : chatDeleteDescription(hostLabel ?? 'Orca', target.agent),
           confirmLabel: translate('chats.delete.action', 'Delete'),
           confirmVariant: 'destructive',
           dontAskAgain: {
@@ -123,6 +164,15 @@ export function useDeleteOrcaChat(): (target: OrcaChatDeleteTarget) => Promise<b
         )
         // Not found: another delete got there first, so the chat is gone all the same.
         if (result.outcome === 'deleted' || result.reason === 'not-found') {
+          if (result.outcome === 'deleted' && result.notArchived) {
+            toast.warning(
+              translate(
+                'chats.delete.notArchived',
+                "The chat was deleted, but it couldn't be archived in {{agent}}. It may be open there.",
+                { agent: aiVaultAgentLabel('codex') }
+              )
+            )
+          }
           return true
         }
         toast.error(orcaChatDeleteRefusalText(translate, result.reason))

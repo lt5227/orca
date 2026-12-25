@@ -17097,6 +17097,8 @@
             "sessionHostMismatchUnsupported": "このセッションは別のホストに属しています。再開するには同じホスト上のワークスペースを開いてください。",
             "prepareSessionResumeFailed": "このセッションを再開用に準備できませんでした。",
             "sessionDeleted": "セッションを削除しました",
+            "sessionArchived": "セッションを {{value0}} でアーカイブしました",
+            "sessionInUse": "このセッションは {{value0}} で開かれています。そちらで閉じてから削除してください。",
             "sessionDeleteFailed": "セッションを削除できませんでした",
             "sessionDeleteCheckingHost": "{{value0}} を確認しています…",
             "resumeInChatConflict": "別のチャットですでにこの会話が行われています。",
@@ -17214,6 +17216,7 @@
           },
           "AiVaultSessionDeleteDialog": {
             "description": "「{{value0}}」を削除します。削除すると、{{value1}} 自体のコマンドラインからも再開できなくなります。",
+            "archiveDescription": "「{{value0}}」は {{value2}} から削除され、{{value1}} でアーカイブされます。そちらでアーカイブを解除するか会話を続けると、セッション履歴に再び表示されます。",
             "remoteDescription": "「{{value0}}」は {{value2}} から削除されます。削除後は {{value1}} 自身のコマンドラインからも再開できなくなります。",
             "confirm": "削除"
           },
@@ -35564,6 +35567,10 @@
       "updateHost": "チャットを削除するには {{host}} を更新してください",
       "failed": "チャットを削除できませんでした",
       "undone": "この操作は元に戻せません。",
+      "comesBack": "{{place}} から削除されます。Agent 側の記録は残ります（Codex ではアーカイブされます）。そちらで会話を続けると、セッション履歴に再び表示されます。",
+      "archivesInAgent": "{{place}} から削除され、{{agent}} でアーカイブされます。そちらでアーカイブを解除するか会話を続けると、セッション履歴に再び表示されます。",
+      "keptByAgent": "{{place}} から削除されます。{{agent}} 側の記録は残ります。そちらで会話を続けると、セッション履歴に再び表示されます。",
+      "notArchived": "チャットは削除されましたが、{{agent}} でアーカイブできませんでした。そちらで開かれている可能性があります。",
       "title": "このチャットを削除しますか？",
       "descriptionHost": "{{host}} からこのチャットを削除します。この操作は元に戻せません。",
       "action": "削除",

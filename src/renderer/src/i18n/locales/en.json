@@ -18248,6 +18248,8 @@
             "sessionHostMismatchUnsupported": "This session belongs to a different host. Open a workspace on the same host to resume it.",
             "prepareSessionResumeFailed": "Could not prepare this session for resume.",
             "sessionDeleted": "Session deleted",
+            "sessionArchived": "Session archived in {{value0}}",
+            "sessionInUse": "{{value0}} has this session open. Close it there, then delete it.",
             "sessionDeleteFailed": "Couldn't delete the session",
             "sessionDeleteCheckingHost": "Checking {{value0}}…",
             "resumeInChatConflict": "Another chat is already holding this conversation.",
@@ -18365,6 +18367,7 @@
           },
           "AiVaultSessionDeleteDialog": {
             "description": "\"{{value0}}\" will be deleted. Once deleted, it will no longer be resumable from {{value1}}'s own command line either.",
+            "archiveDescription": "\"{{value0}}\" will be removed from {{value2}} and archived in {{value1}}. Unarchive or continue it there and it comes back to session history.",
             "remoteDescription": "\"{{value0}}\" will be deleted from {{value2}}. Once deleted, it will no longer be resumable from {{value1}}'s own command line either.",
             "confirm": "Delete"
           },
@@ -35701,6 +35704,10 @@
       "updateHost": "Update {{host}} to delete chats",
       "failed": "Couldn't delete the chat",
       "undone": "This can't be undone.",
+      "comesBack": "It's removed from {{place}}. Its agent keeps its own copy, archived if that's Codex. Continue it there and it comes back to session history.",
+      "archivesInAgent": "It's removed from {{place}} and archived in {{agent}}. Unarchive or continue it there and it comes back to session history.",
+      "keptByAgent": "It's removed from {{place}}. {{agent}} keeps its own copy. Continue it there and it comes back to session history.",
+      "notArchived": "The chat was deleted, but it couldn't be archived in {{agent}}. It may be open there.",
       "title": "Delete this chat?",
       "descriptionHost": "Removes this chat from {{host}}. This can't be undone.",
       "action": "Delete",

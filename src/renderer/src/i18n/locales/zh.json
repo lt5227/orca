@@ -17099,6 +17099,8 @@
             "sessionHostMismatchUnsupported": "此会话属于其他主机，请打开同一主机上的工作区以恢复它",
             "prepareSessionResumeFailed": "无法为恢复准备此会话",
             "sessionDeleted": "会话已删除",
+            "sessionArchived": "会话已在 {{value0}} 中归档",
+            "sessionInUse": "{{value0}} 正在使用此会话，请先在那里关闭它，再删除。",
             "sessionDeleteFailed": "无法删除会话",
             "sessionDeleteCheckingHost": "正在检查 {{value0}}…",
             "resumeInChatConflict": "另一个聊天已占用此对话",
@@ -17216,6 +17218,7 @@
           },
           "AiVaultSessionDeleteDialog": {
             "description": "“{{value0}}”将被删除，删除后，也将无法通过 {{value1}} 自身的命令行恢复",
+            "archiveDescription": "“{{value0}}”将从 {{value2}} 移除，并在 {{value1}} 中归档。在那里取消归档或继续聊天后，它会重新出现在会话历史中。",
             "remoteDescription": "“{{value0}}”将从 {{value2}} 删除。删除后，也无法再从 {{value1}} 自己的命令行恢复",
             "confirm": "删除"
           },
@@ -35578,6 +35581,10 @@
       "updateHost": "更新 {{host}} 后才能删除聊天",
       "failed": "无法删除聊天",
       "undone": "此操作无法撤销",
+      "comesBack": "将从 {{place}} 移除，智能体会保留自己的记录（Codex 会将其归档）。在智能体中继续聊天后，它会重新出现在会话历史中。",
+      "archivesInAgent": "将从 {{place}} 移除，并在 {{agent}} 中归档。在那里取消归档或继续聊天后，它会重新出现在会话历史中。",
+      "keptByAgent": "将从 {{place}} 移除，{{agent}} 会保留自己的记录。在那里继续聊天后，它会重新出现在会话历史中。",
+      "notArchived": "聊天已删除，但未能在 {{agent}} 中归档，可能正在那里打开。",
       "title": "要删除此聊天吗？",
       "descriptionHost": "将从 {{host}} 移除此聊天。此操作无法撤销。",
       "action": "删除",

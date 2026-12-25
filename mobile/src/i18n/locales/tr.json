@@ -9946,6 +9946,8 @@
     "delete": {
       "title": "Bu sohbet silinsin mi?",
       "descriptionHost": "Sohbet {{host}} üzerinden kalıcı olarak silinir. Bu işlem geri alınamaz.",
+      "comesBack": "{{place}} üzerinden kaldırılır. Ajan kendi kopyasını saklar (Codex arşivler). Orada devam ettirirseniz oturum geçmişinde yeniden görünür.",
+      "notArchived": "Sohbet silindi ancak {{agent}} içinde arşivlenemedi. Orada açık olabilir.",
       "action": "Sil",
       "failed": "Sohbet silinemedi",
       "groupRoom": "Grup odasının sohbeti silinemez",

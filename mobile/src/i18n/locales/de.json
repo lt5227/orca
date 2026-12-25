@@ -10036,6 +10036,8 @@
     "delete": {
       "title": "Diesen Chat löschen?",
       "descriptionHost": "Er wird dauerhaft von {{host}} gelöscht. Dies kann nicht rückgängig gemacht werden.",
+      "comesBack": "Er wird von {{place}} entfernt. Der Agent behält seine eigene Kopie, bei Codex archiviert. Wenn du ihn dort fortsetzt, erscheint er wieder im Sitzungsverlauf.",
+      "notArchived": "Der Chat wurde gelöscht, konnte aber nicht in {{agent}} archiviert werden. Möglicherweise ist er dort geöffnet.",
       "action": "Löschen",
       "failed": "Der Chat konnte nicht gelöscht werden",
       "groupRoom": "Der Chat eines Gruppenraums kann nicht gelöscht werden",

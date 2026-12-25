@@ -14427,6 +14427,8 @@
             "sessionHostMismatchUnsupported": "Esta sessão pertence a um host diferente. Abra um espaço de trabalho no mesmo host para retomá-la.",
             "prepareSessionResumeFailed": "Não foi possível preparar esta sessão para retomada.",
             "sessionDeleted": "Sessão excluída",
+            "sessionArchived": "Sessão arquivada no {{value0}}",
+            "sessionInUse": "Esta sessão está aberta no {{value0}}. Feche-a por lá e depois exclua.",
             "sessionDeleteFailed": "Não foi possível excluir a sessão",
             "sessionDeleteCheckingHost": "Verificando {{value0}}…",
             "resumeInChatConflict": "Outro chat já está mantendo esta conversa.",
@@ -14867,6 +14869,7 @@
           },
           "AiVaultSessionDeleteDialog": {
             "description": "\"{{value0}}\" será excluída. Depois de excluída, ela também não poderá mais ser retomada pela própria linha de comando de {{value1}}.",
+            "archiveDescription": "\"{{value0}}\" será removida de {{value2}} e arquivada no {{value1}}. Se você a desarquivar ou continuar por lá, ela volta ao histórico de sessões.",
             "remoteDescription": "\"{{value0}}\" será excluída de {{value2}}. Depois de excluída, também não poderá mais ser retomada pela linha de comando do {{value1}}.",
             "confirm": "Excluir"
           },
@@ -36230,6 +36233,10 @@
       "updateHost": "Atualize {{host}} para excluir chats",
       "failed": "Não foi possível excluir o chat",
       "undone": "Isso não pode ser desfeito.",
+      "comesBack": "Ele é removido de {{place}}. O agente mantém a própria cópia, arquivada no caso do Codex. Se você continuar por lá, ele volta ao histórico de sessões.",
+      "archivesInAgent": "Ele é removido de {{place}} e arquivado no {{agent}}. Se você desarquivar ou continuar por lá, ele volta ao histórico de sessões.",
+      "keptByAgent": "Ele é removido de {{place}}. {{agent}} mantém a própria cópia. Se você continuar por lá, ele volta ao histórico de sessões.",
+      "notArchived": "O chat foi excluído, mas não foi possível arquivá-lo no {{agent}}. Talvez esteja aberto por lá.",
       "title": "Excluir este chat?",
       "descriptionHost": "Esta conversa será removida de {{host}}. Isso não pode ser desfeito.",
       "action": "Excluir",

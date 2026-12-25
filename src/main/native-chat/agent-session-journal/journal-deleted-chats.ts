@@ -1,5 +1,6 @@
 // A deleted chat's tombstone, written in the commit that forgets its records and kept for good: Orca
-// never lists, resumes or adopts its agent conversations again. The transcripts stay the CLI's own.
+// lists, resumes or adopts its agent conversations again only once the agent used them after the
+// delete. The transcripts stay the CLI's own.
 import type Database from '../../sqlite/sync-database'
 import type { DeletedChat } from '../chat-deletion/deleted-chats'
 
@@ -32,7 +33,8 @@ function isDeletedChat(value: unknown): value is DeletedChat {
         typeof entry.provider === 'string' &&
         'providerSessionId' in entry &&
         typeof entry.providerSessionId === 'string'
-    )
+    ) &&
+    (chat.deletedAt === undefined || typeof chat.deletedAt === 'number')
   )
 }
 
@@ -57,4 +59,13 @@ export function readDeletedChats(db: Database.Database): DeletedChat[] {
         return []
       }
     })
+}
+
+/** Times the tombstones older builds left without one, so use from now on brings their chats back. */
+export function stampDeletedChats(db: Database.Database, now: number): void {
+  for (const chat of readDeletedChats(db)) {
+    if (chat.deletedAt === undefined) {
+      writeDeletedChat(db, { ...chat, deletedAt: now })
+    }
+  }
 }

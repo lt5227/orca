@@ -22,7 +22,7 @@ import type {
 } from '../../../shared/ai-vault/contracts/ai-vault-session-deletion'
 import { isAiVaultDatabaseRowAgent } from '../../../shared/ai-vault/contracts/ai-vault-session-deletion'
 import { buildOpenCodeSqliteCandidatePath } from '../../../shared/agent-session/lifecycle/provider-handles/opencode-sqlite-session-path'
-import { deleteHostCodexSession } from './codex-session-delete'
+import { archiveHostCodexSession } from './codex-session-delete'
 import { deleteHostOpenCodeSession, resolveOpenCodeSessionRow } from './opencode-session-delete'
 import {
   getRemoteAiVaultSessionDeleteDeps,
@@ -57,7 +57,7 @@ export async function deleteHostAiVaultSession(
   const filePath = args?.filePath ?? ''
   const result =
     agent === 'codex'
-      ? await deleteHostCodexSession({
+      ? await archiveHostCodexSession({
           filePath,
           sessionId: args?.sessionId,
           executionHostId: args?.executionHostId,

@@ -17097,6 +17097,8 @@
             "sessionHostMismatchUnsupported": "이 세션은 다른 호스트에 속합니다. 재개하려면 같은 호스트의 워크스페이스를 여세요.",
             "prepareSessionResumeFailed": "재개를 위해 이 세션을 준비할 수 없습니다.",
             "sessionDeleted": "세션이 삭제되었습니다",
+            "sessionArchived": "세션을 {{value0}}에 보관했습니다",
+            "sessionInUse": "{{value0}}에서 이 세션이 열려 있습니다. 그곳에서 닫은 다음 삭제하세요.",
             "sessionDeleteFailed": "세션을 삭제하지 못했습니다",
             "sessionDeleteCheckingHost": "{{value0}} 확인 중…",
             "resumeInChatConflict": "다른 채팅에서 이미 이 대화를 진행 중입니다.",
@@ -17214,6 +17216,7 @@
           },
           "AiVaultSessionDeleteDialog": {
             "description": "\"{{value0}}\"이(가) 삭제됩니다. 삭제하면 {{value1}}의 자체 명령줄에서도 더 이상 재개할 수 없습니다.",
+            "archiveDescription": "\"{{value0}}\"이(가) {{value2}}에서 제거되고 {{value1}}에 보관됩니다. 그곳에서 보관을 해제하거나 대화를 이어 가면 세션 기록에 다시 나타납니다.",
             "remoteDescription": "\"{{value0}}\"이(가) {{value2}}에서 삭제됩니다. 삭제하면 {{value1}}의 자체 명령줄에서도 더 이상 재개할 수 없습니다.",
             "confirm": "삭제"
           },
@@ -35572,6 +35575,10 @@
       "updateHost": "채팅을 삭제하려면 {{host}}을(를) 업데이트하세요",
       "failed": "채팅을 삭제하지 못했습니다",
       "undone": "이 작업은 되돌릴 수 없습니다.",
+      "comesBack": "{{place}}에서 제거됩니다. 에이전트 자체 기록은 유지되며 Codex에서는 보관됩니다. 그곳에서 대화를 이어 가면 세션 기록에 다시 나타납니다.",
+      "archivesInAgent": "{{place}}에서 제거되고 {{agent}}에 보관됩니다. 그곳에서 보관을 해제하거나 대화를 이어 가면 세션 기록에 다시 나타납니다.",
+      "keptByAgent": "{{place}}에서 제거됩니다. {{agent}} 자체 기록은 유지됩니다. 그곳에서 대화를 이어 가면 세션 기록에 다시 나타납니다.",
+      "notArchived": "채팅을 삭제했지만 {{agent}}에 보관하지 못했습니다. 그곳에서 열려 있을 수 있습니다.",
       "title": "이 채팅을 삭제할까요?",
       "descriptionHost": "{{host}}에서 이 채팅을 삭제합니다. 이 작업은 되돌릴 수 없습니다.",
       "action": "삭제",

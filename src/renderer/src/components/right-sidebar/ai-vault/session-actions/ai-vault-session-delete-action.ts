@@ -8,7 +8,12 @@ import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/executi
 import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
 import { lastVerifiedRuntimeStatus } from '../../../../../../shared/remote-runtime/host-status/runtime-host-status'
 import { useAppStore } from '@/store/index'
-import { useDeleteOrcaChat } from '@/lib/agent-session/chat-deletion/orca-chat-delete'
+import {
+  deletedSessionsComeBack,
+  useDeleteOrcaChat
+} from '@/lib/agent-session/chat-deletion/orca-chat-delete'
+import { isCursorAcpSessionRow } from '../../../../../../shared/ai-vault/session-display/cursor-acp-session-path'
+import { isOrcaJournalSessionPath } from '../../../../../../shared/ai-vault/session-display/orca-journal-session-path'
 import { useRuntimeHostStatusSelector } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { forgetAiVaultSessionResult } from '../scanning/ai-vault-session-result-cache'
 import '../session-list/ai-vault-session-filters'
@@ -93,6 +98,10 @@ export function useAiVaultSessionDeleteAction({
           await deleteChat({
             hostId: session.executionHostId,
             sessionId: chat.sessionId,
+            agent:
+              isOrcaJournalSessionPath(session.filePath) || isCursorAcpSessionRow(session)
+                ? null
+                : session.agent,
             pairingRevision: session.hostPairingRevision
           })
         ) {
@@ -112,19 +121,31 @@ export function useAiVaultSessionDeleteAction({
         toast.error(aiVaultSessionHostUpdateRequiredReason(hostLabel))
         return
       }
+      const agentName = agentLabel(session.agent)
+      const archives = session.agent === 'codex' && (await deletedSessionsComeBack(environmentId))
       const confirmed = await confirm({
         title: translate('common.delete', 'Delete'),
-        description: environmentId
+        description: archives
           ? translate(
-              'auto.components.right.sidebar.AiVaultSessionDeleteDialog.remoteDescription',
-              '"{{value0}}" will be deleted from {{value2}}. Once deleted, it will no longer be resumable from {{value1}}\'s own command line either.',
-              { value0: session.title, value1: agentLabel(session.agent), value2: hostLabel }
+              'auto.components.right.sidebar.AiVaultSessionDeleteDialog.archiveDescription',
+              '"{{value0}}" will be removed from {{value2}} and archived in {{value1}}. Unarchive or continue it there and it comes back to session history.',
+              {
+                value0: session.title,
+                value1: agentName,
+                value2: environmentId ? hostLabel : 'Orca'
+              }
             )
-          : translate(
-              'auto.components.right.sidebar.AiVaultSessionDeleteDialog.description',
-              '"{{value0}}" will be deleted. Once deleted, it will no longer be resumable from {{value1}}\'s own command line either.',
-              { value0: session.title, value1: agentLabel(session.agent) }
-            ),
+          : environmentId
+            ? translate(
+                'auto.components.right.sidebar.AiVaultSessionDeleteDialog.remoteDescription',
+                '"{{value0}}" will be deleted from {{value2}}. Once deleted, it will no longer be resumable from {{value1}}\'s own command line either.',
+                { value0: session.title, value1: agentName, value2: hostLabel }
+              )
+            : translate(
+                'auto.components.right.sidebar.AiVaultSessionDeleteDialog.description',
+                '"{{value0}}" will be deleted. Once deleted, it will no longer be resumable from {{value1}}\'s own command line either.',
+                { value0: session.title, value1: agentName }
+              ),
         confirmLabel: translate(
           'auto.components.right.sidebar.AiVaultSessionDeleteDialog.confirm',
           'Delete'
@@ -156,6 +177,16 @@ export function useAiVaultSessionDeleteAction({
           toast.error(aiVaultSessionHostUpdateRequiredReason(hostLabel))
           return
         }
+        if (result.outcome === 'rejected' && result.reason === 'session-in-use') {
+          toast.error(
+            translate(
+              'auto.components.right.sidebar.AiVaultPanel.sessionInUse',
+              '{{value0}} has this session open. Close it there, then delete it.',
+              { value0: agentName }
+            )
+          )
+          return
+        }
         if (result.outcome !== 'deleted') {
           // Use one failure message rather than exposing raw main-side reasons.
           throw new Error(result.outcome)
@@ -163,7 +194,16 @@ export function useAiVaultSessionDeleteAction({
         forgetAiVaultSessionResult(session.id)
         onDeleted?.(session)
         toast.success(
-          translate('auto.components.right.sidebar.AiVaultPanel.sessionDeleted', 'Session deleted')
+          archives
+            ? translate(
+                'auto.components.right.sidebar.AiVaultPanel.sessionArchived',
+                'Session archived in {{value0}}',
+                { value0: agentName }
+              )
+            : translate(
+                'auto.components.right.sidebar.AiVaultPanel.sessionDeleted',
+                'Session deleted'
+              )
         )
         // Main already invalidated its caches; this is only for immediate UX.
         void refresh({ force: true })

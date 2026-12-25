@@ -69,7 +69,7 @@ export async function findStructuredAgentSessionAdoptionTranscript(
     ...(source?.kind === 'absent' ? { exhaustionReason: 'transcriptUnreadable' as const } : {}),
     candidateAccountHomes: admitted ? [admitted.accountHome] : candidates,
     resolveTranscript: async (args) => {
-      // A deleted chat's conversation is never adopted again.
+      // Session History releases a deleted chat's conversation once its agent used it again.
       if (
         getStructuredAgentSessionHost()?.deps.store.deletedChats.hasConversation({
           provider: input.agent,

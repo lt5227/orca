@@ -6,19 +6,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import type * as SessionDeleteCommand from './session-delete-command'
 
-const { deleteCodexSessionWithCli } = vi.hoisted(() => ({
-  deleteCodexSessionWithCli: vi.fn()
+const { archiveCodexSessionWithCli } = vi.hoisted(() => ({
+  archiveCodexSessionWithCli: vi.fn()
 }))
 
 vi.mock('./session-delete-command', async (importOriginal) => {
   const actual = await importOriginal<typeof SessionDeleteCommand>()
-  return { ...actual, deleteCodexSessionWithCli }
+  return { ...actual, archiveCodexSessionWithCli }
 })
 
 const {
   codexHomeContainingFile,
   codexThreadIdFromRolloutPath,
-  deleteHostCodexSession,
+  archiveHostCodexSession,
   wslCodexDeleteTarget
 } = await import('./codex-session-delete')
 const { configureAiVaultSessionSources, resetAiVaultSessionSourcesForTests } =
@@ -30,7 +30,7 @@ const ROLLOUT = `sessions/2026/11/18/rollout-2026-11-18T10-00-00-${THREAD_ID}.js
 let tempDir: string | null = null
 
 afterEach(() => {
-  deleteCodexSessionWithCli.mockReset()
+  archiveCodexSessionWithCli.mockReset()
   resetAiVaultSessionSourcesForTests()
   if (tempDir) {
     rmSync(tempDir, { recursive: true, force: true })
@@ -84,7 +84,7 @@ describe('codex delete target and routing', () => {
     configureAiVaultSessionSources({ getAdditionalCodexHomePaths: () => [tempDir!] })
 
     expect(
-      await deleteHostCodexSession({
+      await archiveHostCodexSession({
         filePath,
         sessionId: '0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a99',
         executionHostId: LOCAL_EXECUTION_HOST_ID,
@@ -93,7 +93,7 @@ describe('codex delete target and routing', () => {
     ).toEqual({ outcome: 'rejected', agent: 'codex', reason: 'invalid-path' })
 
     expect(
-      await deleteHostCodexSession({
+      await archiveHostCodexSession({
         filePath: join(tempDir, 'sessions/2026/11/18/rollout-2026-11-18.jsonl'),
         sessionId: '--dangerously-bypass-approvals-and-sandbox',
         executionHostId: LOCAL_EXECUTION_HOST_ID,
@@ -101,7 +101,7 @@ describe('codex delete target and routing', () => {
       })
     ).toEqual({ outcome: 'rejected', agent: 'codex', reason: 'invalid-path' })
 
-    expect(deleteCodexSessionWithCli).not.toHaveBeenCalled()
+    expect(archiveCodexSessionWithCli).not.toHaveBeenCalled()
   })
 
   it('returns session-in-use only when a writer lock proves the thread is still open', async () => {
@@ -111,12 +111,12 @@ describe('codex delete target and routing', () => {
     writeFileSync(filePath, '{}\n')
     configureAiVaultSessionSources({ getAdditionalCodexHomePaths: () => [tempDir!] })
 
-    deleteCodexSessionWithCli.mockResolvedValueOnce({
+    archiveCodexSessionWithCli.mockResolvedValueOnce({
       outcome: 'failed',
       error: 'spawn codex ENOENT'
     })
     expect(
-      await deleteHostCodexSession({
+      await archiveHostCodexSession({
         filePath,
         sessionId: THREAD_ID,
         executionHostId: LOCAL_EXECUTION_HOST_ID,
@@ -127,12 +127,12 @@ describe('codex delete target and routing', () => {
     const locksDir = join(tempDir, 'thread-writer-locks')
     mkdirSync(locksDir, { recursive: true })
     writeFileSync(join(locksDir, `${THREAD_ID}.lock`), '')
-    deleteCodexSessionWithCli.mockResolvedValueOnce({
+    archiveCodexSessionWithCli.mockResolvedValueOnce({
       outcome: 'failed',
-      error: 'Error: failed to delete session'
+      error: 'Error: failed to archive session'
     })
     expect(
-      await deleteHostCodexSession({
+      await archiveHostCodexSession({
         filePath,
         sessionId: THREAD_ID,
         executionHostId: LOCAL_EXECUTION_HOST_ID,

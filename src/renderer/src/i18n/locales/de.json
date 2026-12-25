@@ -18189,6 +18189,8 @@
             "sessionHostMismatchUnsupported": "Diese Sitzung gehört zu einem anderen Host. Zum Fortsetzen einen Arbeitsbereich auf demselben Host öffnen.",
             "prepareSessionResumeFailed": "Diese Sitzung konnte nicht zum Fortsetzen vorbereitet werden.",
             "sessionDeleted": "Sitzung gelöscht",
+            "sessionArchived": "Sitzung in {{value0}} archiviert",
+            "sessionInUse": "Diese Sitzung ist in {{value0}} geöffnet. Schließe sie dort und lösche sie dann.",
             "sessionDeleteFailed": "Sitzung konnte nicht gelöscht werden",
             "sessionDeleteCheckingHost": "{{value0}} wird geprüft…",
             "resumeInChatConflict": "Diese Unterhaltung ist bereits in einem anderen Chat geöffnet.",
@@ -18306,6 +18308,7 @@
           },
           "AiVaultSessionDeleteDialog": {
             "description": "„{{value0}}“ wird gelöscht. Danach kann die Sitzung auch über die eigene Befehlszeile von {{value1}} nicht mehr fortgesetzt werden.",
+            "archiveDescription": "„{{value0}}“ wird von {{value2}} entfernt und in {{value1}} archiviert. Wenn du die Sitzung dort wiederherstellst oder fortsetzt, erscheint sie wieder im Sitzungsverlauf.",
             "remoteDescription": "„{{value0}}“ wird von {{value2}} gelöscht. Danach kann die Sitzung auch über die eigene Befehlszeile von {{value1}} nicht mehr fortgesetzt werden.",
             "confirm": "Löschen"
           },
@@ -35575,6 +35578,10 @@
       "updateHost": "Aktualisiere {{host}}, um Chats zu löschen",
       "failed": "Der Chat konnte nicht gelöscht werden",
       "undone": "Dies kann nicht rückgängig gemacht werden.",
+      "comesBack": "Er wird von {{place}} entfernt. Der Agent behält seine eigene Kopie, bei Codex archiviert. Wenn du ihn dort fortsetzt, erscheint er wieder im Sitzungsverlauf.",
+      "archivesInAgent": "Er wird von {{place}} entfernt und in {{agent}} archiviert. Wenn du ihn dort wiederherstellst oder fortsetzt, erscheint er wieder im Sitzungsverlauf.",
+      "keptByAgent": "Er wird von {{place}} entfernt. {{agent}} behält eine eigene Kopie. Wenn du ihn dort fortsetzt, erscheint er wieder im Sitzungsverlauf.",
+      "notArchived": "Der Chat wurde gelöscht, konnte aber nicht in {{agent}} archiviert werden. Möglicherweise ist er dort geöffnet.",
       "title": "Diesen Chat löschen?",
       "descriptionHost": "Dieser Chat wird von {{host}} entfernt. Das lässt sich nicht rückgängig machen.",
       "action": "Löschen",

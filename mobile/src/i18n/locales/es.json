@@ -10244,6 +10244,8 @@
     "delete": {
       "title": "¿Eliminar este chat?",
       "descriptionHost": "Se elimina permanentemente de {{host}}. Esta acción no se puede deshacer.",
+      "comesBack": "Se elimina de {{place}}. Su agente conserva su propia copia, archivada si es Codex. Si lo continúas allí, vuelve al historial de sesiones.",
+      "notArchived": "El chat se eliminó, pero no se pudo archivar en {{agent}}. Puede que esté abierto allí.",
       "action": "Eliminar",
       "failed": "No se pudo eliminar el chat",
       "groupRoom": "El chat de una sala de grupo no se puede eliminar",

@@ -4,7 +4,9 @@ import { useRef, useState, type ReactNode } from 'react'
 import { View, type HostInstance } from 'react-native'
 import { ArrowUpRight, Trash2 } from 'lucide-react-native'
 import {
+  AGENT_SESSION_DELETE_COMES_BACK_RUNTIME_CAPABILITY,
   AGENT_SESSION_PHONE_DELETE_RUNTIME_CAPABILITY,
+  orcaChatDeleteDescription,
   orcaChatDeleteRefusalText,
   type OrcaChatDeleteResult
 } from '../../../src/shared/agent-session/chat-deletion/orca-chat-delete'
@@ -33,6 +35,7 @@ export function useMobileBotChatDelete(
 ): ((chat: BotChatTreeChat) => void) | null {
   const t = useMobileTranslation()
   const offered = useRouteCapability(AGENT_SESSION_PHONE_DELETE_RUNTIME_CAPABILITY)
+  const comesBack = useRouteCapability(AGENT_SESSION_DELETE_COMES_BACK_RUNTIME_CAPABILITY)
   const { client } = panel
   if (!client || !panel.online || !offered) {
     return null
@@ -50,6 +53,15 @@ export function useMobileBotChatDelete(
       // Not found: another delete got there first, so the chat is gone all the same.
       if (result.outcome === 'deleted' || result.reason === 'not-found') {
         panel.routeBot.refresh()
+        if (result.outcome === 'deleted' && result.notArchived) {
+          showToast(
+            t(
+              'chats.delete.notArchived',
+              "The chat was deleted, but it couldn't be archived in {{agent}}. It may be open there.",
+              { agent: 'Codex' }
+            )
+          )
+        }
         return
       }
       showToast(orcaChatDeleteRefusalText(t, result.reason))
@@ -61,11 +73,13 @@ export function useMobileBotChatDelete(
     present({
       kind: 'confirm',
       title: t('chats.delete.title', 'Delete this chat?'),
-      message: t(
-        'chats.delete.descriptionHost',
-        "It's deleted permanently from {{host}}. This can't be undone.",
-        { host: panel.hostName }
-      ),
+      message: comesBack
+        ? orcaChatDeleteDescription(t, panel.hostName)
+        : t(
+            'chats.delete.descriptionHost',
+            "It's deleted permanently from {{host}}. This can't be undone.",
+            { host: panel.hostName }
+          ),
       confirmLabel: t('chats.delete.action', 'Delete'),
       destructive: true,
       onConfirm: () => void remove(chat)

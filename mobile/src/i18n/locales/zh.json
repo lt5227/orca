@@ -10154,6 +10154,8 @@
     "delete": {
       "title": "要删除此聊天吗？",
       "descriptionHost": "它将从 {{host}} 上永久删除。此操作无法撤销",
+      "comesBack": "将从 {{place}} 移除，智能体会保留自己的记录（Codex 会将其归档）。在智能体中继续聊天后，它会重新出现在会话历史中。",
+      "notArchived": "聊天已删除，但未能在 {{agent}} 中归档，可能正在那里打开。",
       "action": "删除",
       "failed": "无法删除聊天",
       "groupRoom": "群组聊天室的聊天无法删除",

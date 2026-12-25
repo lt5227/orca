@@ -24,18 +24,38 @@ export const CODEX_DELETE_SESSION_ID_PATTERN =
 // Reject leading dashes, whitespace, NUL, and shell/path characters to block flag injection.
 export const OPENCODE_DELETE_SESSION_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/
 
+type SessionDeleteCli = 'codex' | 'codex-archive' | 'opencode'
+
 export type SessionDeleteCliResult =
   | { outcome: 'deleted' }
   | { outcome: 'not-found' }
   | { outcome: 'failed'; error: string }
 
-/** Permanently delete a Codex rollout through its own CLI, on this host or inside a WSL distro. */
-export async function deleteCodexSessionWithCli(args: {
+type CodexSessionCliArgs = {
   homePath: string
   sessionId: string
   wslDistro?: string
   signal?: AbortSignal
-}): Promise<SessionDeleteCliResult> {
+}
+
+/** Permanently delete a Codex rollout through its own CLI, on this host or inside a WSL distro. */
+export function deleteCodexSessionWithCli(
+  args: CodexSessionCliArgs
+): Promise<SessionDeleteCliResult> {
+  return runCodexSessionCli('codex', args)
+}
+
+/** Move a Codex rollout to Codex's own archive, where the user can bring it back. */
+export function archiveCodexSessionWithCli(
+  args: CodexSessionCliArgs
+): Promise<SessionDeleteCliResult> {
+  return runCodexSessionCli('codex-archive', args)
+}
+
+async function runCodexSessionCli(
+  agent: 'codex' | 'codex-archive',
+  args: CodexSessionCliArgs
+): Promise<SessionDeleteCliResult> {
   args.signal?.throwIfAborted()
   if (!CODEX_DELETE_SESSION_ID_PATTERN.test(args.sessionId)) {
     return { outcome: 'failed', error: 'Invalid Codex session ID.' }
@@ -45,7 +65,7 @@ export async function deleteCodexSessionWithCli(args: {
     normalizeRuntimePathForLocalPlatform(resolve(args.homePath), process.platform) ===
       normalizeRuntimePathForLocalPlatform(resolve(join(homedir(), '.codex')), process.platform)
   return runDeleteCli({
-    agent: 'codex',
+    agent,
     sessionId: args.sessionId,
     nativeEnv: defaultStore ? {} : { CODEX_HOME: args.homePath },
     clearInheritedEnv: defaultStore ? ['CODEX_HOME'] : [],
@@ -88,7 +108,7 @@ export async function deleteOpenCodeSessionWithCli(args: {
 }
 
 async function runDeleteCli(args: {
-  agent: 'codex' | 'opencode'
+  agent: SessionDeleteCli
   sessionId: string
   nativeEnv: Record<string, string>
   clearInheritedEnv?: readonly string[]
@@ -112,7 +132,7 @@ async function runDeleteCli(args: {
 }
 
 async function runNativeDelete(
-  agent: 'codex' | 'opencode',
+  agent: SessionDeleteCli,
   sessionId: string,
   env: Record<string, string>,
   clearInheritedEnv: readonly string[] = [],
@@ -120,9 +140,9 @@ async function runNativeDelete(
   signal?: AbortSignal
 ): Promise<{ code: number | null; output: string; timedOut: boolean; spawnError?: string }> {
   const program =
-    agent === 'codex'
-      ? await resolveCodexCommandForDelete()
-      : await resolveOpenCodeCommandForDelete()
+    agent === 'opencode'
+      ? await resolveOpenCodeCommandForDelete()
+      : await resolveCodexCommandForDelete()
   signal?.throwIfAborted()
   const childEnv = buildNativeDeleteEnv(process.env, env, clearInheritedEnv)
   try {
@@ -154,13 +174,13 @@ async function runNativeDelete(
 }
 
 async function runWslDelete(args: {
-  agent: 'codex' | 'opencode'
+  agent: SessionDeleteCli
   sessionId: string
   signal?: AbortSignal
   wsl?: { distro: string; homePath?: string; dbPath?: string }
 }): Promise<{ code: number | null; output: string; timedOut: boolean; spawnError?: string }> {
   const wsl = args.wsl!
-  const target = args.agent === 'codex' ? wsl.homePath : wsl.dbPath
+  const target = args.agent === 'opencode' ? wsl.dbPath : wsl.homePath
   if (!target) {
     return { code: null, output: '', timedOut: false, spawnError: 'Missing WSL session store.' }
   }
@@ -196,12 +216,12 @@ async function runWslDelete(args: {
 }
 
 export function buildWslDeleteShellCommand(
-  agent: 'codex' | 'opencode',
+  agent: SessionDeleteCli,
   target: string,
   sessionId: string
 ): string {
   const quotedArgs = deleteArgs(agent, sessionId, true).map(quotePosixShell).join(' ')
-  if (agent === 'codex') {
+  if (agent !== 'opencode') {
     return `CODEX_HOME=${quotePosixShell(target)} codex ${quotedArgs}`
   }
   const xdgDataHome = dirnameOf(dirnameOf(target))
@@ -213,10 +233,13 @@ export function buildWslDeleteShellCommand(
 }
 
 export function deleteArgs(
-  agent: 'codex' | 'opencode',
+  agent: SessionDeleteCli,
   sessionId: string,
   standalone: boolean
 ): string[] {
+  if (agent === 'codex-archive') {
+    return ['--no-daemon', 'archive', sessionId]
+  }
   return agent === 'codex'
     ? ['--no-daemon', 'delete', '--force', sessionId]
     : ['session', 'delete', sessionId, ...(standalone ? ['--standalone'] : [])]

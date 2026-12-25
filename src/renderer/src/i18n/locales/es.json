@@ -17390,6 +17390,8 @@
             "sessionHostMismatchUnsupported": "Esta sesión pertenece a un host diferente. Abre un espacio de trabajo en el mismo host para reanudarla.",
             "prepareSessionResumeFailed": "No se pudo preparar esta sesión para reanudarla.",
             "sessionDeleted": "Sesión eliminada",
+            "sessionArchived": "Sesión archivada en {{value0}}",
+            "sessionInUse": "{{value0}} tiene abierta esta sesión. Ciérrala allí y luego elimínala.",
             "sessionDeleteFailed": "No se pudo eliminar la sesión",
             "sessionDeleteCheckingHost": "Comprobando {{value0}}…",
             "resumeInChatConflict": "Otro chat ya está manteniendo esta conversación.",
@@ -17511,6 +17513,7 @@
           },
           "AiVaultSessionDeleteDialog": {
             "description": "\"{{value0}}\" se eliminará. Una vez eliminada, tampoco podrá reanudarse desde la línea de comandos propia de {{value1}}.",
+            "archiveDescription": "\"{{value0}}\" se eliminará de {{value2}} y se archivará en {{value1}}. Si la desarchivas o la continúas allí, vuelve al historial de sesiones.",
             "remoteDescription": "\"{{value0}}\" se eliminará de {{value2}}. Una vez eliminada, tampoco se podrá reanudar desde la línea de comandos de {{value1}}.",
             "confirm": "Eliminar"
           },
@@ -36220,6 +36223,10 @@
       "updateHost": "Actualiza {{host}} para eliminar chats",
       "failed": "No se pudo eliminar el chat",
       "undone": "Esta acción no se puede deshacer.",
+      "comesBack": "Se elimina de {{place}}. Su agente conserva su propia copia, archivada si es Codex. Si lo continúas allí, vuelve al historial de sesiones.",
+      "archivesInAgent": "Se elimina de {{place}} y se archiva en {{agent}}. Si lo desarchivas o lo continúas allí, vuelve al historial de sesiones.",
+      "keptByAgent": "Se elimina de {{place}}. {{agent}} conserva su propia copia. Si lo continúas allí, vuelve al historial de sesiones.",
+      "notArchived": "El chat se eliminó, pero no se pudo archivar en {{agent}}. Puede que esté abierto allí.",
       "title": "¿Eliminar este chat?",
       "descriptionHost": "Se elimina este chat de {{host}}. Esta acción no se puede deshacer.",
       "action": "Eliminar",

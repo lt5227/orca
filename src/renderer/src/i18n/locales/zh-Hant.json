@@ -18221,6 +18221,8 @@
             "sessionHostMismatchUnsupported": "此工作階段屬於其他主機。請開啟同一主機上的工作區以恢復它。",
             "prepareSessionResumeFailed": "無法準備恢復此工作階段。",
             "sessionDeleted": "工作階段已刪除",
+            "sessionArchived": "工作階段已在 {{value0}} 中封存",
+            "sessionInUse": "{{value0}} 正在使用此工作階段，請先在那裡關閉它，再刪除。",
             "sessionDeleteFailed": "無法刪除工作階段",
             "sessionDeleteCheckingHost": "正在檢查 {{value0}}…",
             "resumeInChatConflict": "此對話已在另一個聊天中開啟。",
@@ -18338,6 +18340,7 @@
           },
           "AiVaultSessionDeleteDialog": {
             "description": "「{{value0}}」將被刪除。刪除後，也將無法透過 {{value1}} 自身的命令列恢復。",
+            "archiveDescription": "「{{value0}}」將從 {{value2}} 移除，並在 {{value1}} 中封存。在那裡取消封存或繼續聊天後，它會重新出現在工作階段歷史中。",
             "remoteDescription": "「{{value0}}」將從 {{value2}} 刪除。刪除後，也將無法透過 {{value1}} 自身的命令列恢復。",
             "confirm": "刪除"
           },
@@ -35602,6 +35605,10 @@
       "updateHost": "請更新 {{host}} 上的 Orca，才能刪除聊天",
       "failed": "無法刪除聊天",
       "undone": "此操作無法復原。",
+      "comesBack": "將從 {{place}} 移除，代理程式會保留自己的記錄（Codex 會將其封存）。在代理程式中繼續聊天後，它會重新出現在工作階段歷史中。",
+      "archivesInAgent": "將從 {{place}} 移除，並在 {{agent}} 中封存。在那裡取消封存或繼續聊天後，它會重新出現在工作階段歷史中。",
+      "keptByAgent": "將從 {{place}} 移除，{{agent}} 會保留自己的記錄。在那裡繼續聊天後，它會重新出現在工作階段歷史中。",
+      "notArchived": "聊天已刪除，但未能在 {{agent}} 中封存，可能正在那裡開啟。",
       "title": "要刪除此聊天嗎？",
       "descriptionHost": "將從 {{host}} 移除此聊天。此操作無法復原。",
       "action": "刪除",

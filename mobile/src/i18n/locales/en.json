@@ -10113,6 +10113,8 @@
     "delete": {
       "title": "Delete this chat?",
       "descriptionHost": "It's deleted permanently from {{host}}. This can't be undone.",
+      "comesBack": "It's removed from {{place}}. Its agent keeps its own copy, archived if that's Codex. Continue it there and it comes back to session history.",
+      "notArchived": "The chat was deleted, but it couldn't be archived in {{agent}}. It may be open there.",
       "action": "Delete",
       "failed": "Couldn't delete the chat",
       "groupRoom": "A group room's chat can't be deleted",

@@ -10244,6 +10244,8 @@
     "delete": {
       "title": "Excluir este chat?",
       "descriptionHost": "Ele é excluído permanentemente de {{host}}. Isso não pode ser desfeito.",
+      "comesBack": "Ele é removido de {{place}}. O agente mantém a própria cópia, arquivada no caso do Codex. Se você continuar por lá, ele volta ao histórico de sessões.",
+      "notArchived": "O chat foi excluído, mas não foi possível arquivá-lo no {{agent}}. Talvez esteja aberto por lá.",
       "action": "Excluir",
       "failed": "Não foi possível excluir o chat",
       "groupRoom": "O chat de uma sala de grupo não pode ser excluído",

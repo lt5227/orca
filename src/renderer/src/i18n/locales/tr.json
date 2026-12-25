@@ -18192,6 +18192,8 @@
             "sessionHostMismatchUnsupported": "Bu oturum farklı bir host'a ait. Devam ettirmek için aynı host'ta bir çalışma alanı açın.",
             "prepareSessionResumeFailed": "Bu oturum devam ettirme için hazırlanamadı.",
             "sessionDeleted": "Oturum silindi",
+            "sessionArchived": "Oturum {{value0}} içinde arşivlendi",
+            "sessionInUse": "Bu oturum {{value0}} içinde açık. Önce orada kapatın, sonra silin.",
             "sessionDeleteFailed": "Oturum silinemedi",
             "sessionDeleteCheckingHost": "{{value0}} kontrol ediliyor…",
             "resumeInChatConflict": "Bu konuşmayı başka bir sohbet zaten kullanıyor.",
@@ -18309,6 +18311,7 @@
           },
           "AiVaultSessionDeleteDialog": {
             "description": "\"{{value0}}\" silinecek. Silindikten sonra artık {{value1}} aracının kendi komut satırından da devam ettirilemez.",
+            "archiveDescription": "\"{{value0}}\" {{value2}} üzerinden kaldırılacak ve {{value1}} içinde arşivlenecek. Orada arşivden çıkarır veya devam ettirirseniz oturum geçmişinde yeniden görünür.",
             "remoteDescription": "\"{{value0}}\", {{value2}} konumundan silinecek. Silindikten sonra artık {{value1}} aracının kendi komut satırından da devam ettirilemeyecek.",
             "confirm": "Sil"
           },
@@ -35342,6 +35345,10 @@
       "updateHost": "Sohbetleri silmek için {{host}} üzerindeki Orca'yı güncelleyin",
       "failed": "Sohbet silinemedi",
       "undone": "Bu işlem geri alınamaz.",
+      "comesBack": "{{place}} üzerinden kaldırılır. Ajan kendi kopyasını saklar (Codex arşivler). Orada devam ettirirseniz oturum geçmişinde yeniden görünür.",
+      "archivesInAgent": "{{place}} üzerinden kaldırılır ve {{agent}} içinde arşivlenir. Orada arşivden çıkarır veya devam ettirirseniz oturum geçmişinde yeniden görünür.",
+      "keptByAgent": "{{place}} üzerinden kaldırılır. {{agent}} kendi kopyasını saklar. Orada devam ettirirseniz oturum geçmişinde yeniden görünür.",
+      "notArchived": "Sohbet silindi ancak {{agent}} içinde arşivlenemedi. Orada açık olabilir.",
       "title": "Bu sohbet silinsin mi?",
       "descriptionHost": "Bu sohbet {{host}} üzerinden kaldırılır. Bu işlem geri alınamaz.",
       "action": "Sil",

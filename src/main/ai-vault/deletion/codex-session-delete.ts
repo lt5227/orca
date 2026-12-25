@@ -24,8 +24,8 @@ import {
 import { getSystemCodexHomePath } from '../../codex/configuration/homes/codex-home-paths'
 import { WSL_CODEX_RUNTIME_HOME_SEGMENTS } from '../../pty/shell-startup/codex-home-wsl-env'
 import {
-  CODEX_DELETE_SESSION_ID_PATTERN,
-  deleteCodexSessionWithCli
+  archiveCodexSessionWithCli,
+  CODEX_DELETE_SESSION_ID_PATTERN
 } from './session-delete-command'
 
 const ROLLOUT_FILE = /^rollout-.+\.jsonl(?:\.zst)?$/i
@@ -36,10 +36,11 @@ export type CodexHostSessionDeleteArgs = {
   sessionId?: string
   executionHostId?: ExecutionHostId
   wslHomeDirs: readonly string[]
+  signal?: AbortSignal
 }
 
-/** Delete a Codex rollout through `codex delete`, in the home that owns this rollout. */
-export async function deleteHostCodexSession(
+/** The user's Delete archives a Codex rollout, in the home that owns it, so Codex can restore it. */
+export async function archiveHostCodexSession(
   args: CodexHostSessionDeleteArgs
 ): Promise<AiVaultDeleteSessionResult> {
   const agent = 'codex' as const
@@ -62,12 +63,17 @@ export async function deleteHostCodexSession(
     return { outcome: 'rejected', agent, reason: 'path-outside-known-roots' }
   }
 
-  const result = await deleteCodexSessionWithCli({
+  const result = await archiveCodexSessionWithCli({
     homePath: target.homePath,
     sessionId,
+    signal: args.signal,
     ...(target.wslDistro ? { wslDistro: target.wslDistro } : {})
   })
   if (result.outcome === 'deleted' || result.outcome === 'not-found') {
+    return { outcome: 'deleted' }
+  }
+  // Codex refuses an archived or deleted thread like any other failure; its rollout has left the store.
+  if (await isRolloutGone(filePath)) {
     return { outcome: 'deleted' }
   }
   // The CLI hides the reason; a writer lock proves the thread is still open somewhere.
@@ -75,8 +81,12 @@ export async function deleteHostCodexSession(
   if (await hasCodexWriterLock([lockHome], filePath)) {
     return { outcome: 'rejected', agent, reason: 'session-in-use' }
   }
-  console.warn('[ai-vault] Codex session delete failed:', result.error)
+  console.warn('[ai-vault] Codex session archive failed:', result.error)
   return { outcome: 'failed', agent, error: result.error }
+}
+
+function isRolloutGone(filePath: string): Promise<boolean> {
+  return lstat(filePath).then(() => false, isDefinitiveAbsence)
 }
 
 /** Reverted rollouts append a rollout id; the thread id is the UUID before it. */

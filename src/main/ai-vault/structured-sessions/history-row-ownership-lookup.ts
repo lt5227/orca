@@ -154,10 +154,23 @@ function journalConversationOwnership(
   }
 }
 
-/** Whether a deleted chat held the row's conversation: Orca never lists or resumes it again. */
-export function historyRowOfDeletedChat():
-  | ((row: { agent: string; sessionId: string }) => boolean)
-  | null {
+type DeletableHistoryRow = {
+  agent: string
+  sessionId: string
+  updatedAt: string | null
+  modifiedAt?: string
+  filePath?: string
+}
+
+/** When the agent last used the row's conversation. Unarchiving in Codex only touches its rollout. */
+function rowLastUsedAt({ agent, updatedAt, modifiedAt, filePath }: DeletableHistoryRow): number {
+  // Codex compresses an idle rollout to `.zst` on its own, which is no use of it.
+  const touchedAt = agent === 'codex' && filePath?.endsWith('.jsonl') ? modifiedAt : undefined
+  return Math.max(...[updatedAt, touchedAt].map((time) => Date.parse(time ?? '') || 0))
+}
+
+/** Whether the row's conversation is a deleted chat's, which Orca lists again only once it is used. */
+export function historyRowOfDeletedChat(): ((row: DeletableHistoryRow) => boolean) | null {
   // Absent on a store opened before any delete could be read.
   const deleted = getStructuredAgentSessionHost()?.deps.store.deletedChats
   if (!deleted) {
@@ -165,7 +178,7 @@ export function historyRowOfDeletedChat():
   }
   return (row) =>
     historyRowOwners(row.agent).some((provider) =>
-      deleted.hasConversation({ provider, providerSessionId: row.sessionId })
+      deleted.holdsConversation({ provider, providerSessionId: row.sessionId }, rowLastUsedAt(row))
     )
 }
 
