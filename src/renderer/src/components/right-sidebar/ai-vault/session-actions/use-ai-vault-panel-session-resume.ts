@@ -6,6 +6,7 @@ import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views
 import { selectAgentLaunchRouteView } from '@/lib/agent-session/launch/routing/agent-launch-route-input'
 import { useChatProgramFactsVersion } from '@/lib/agent-session/launch/inventory/host-chat-program-acquisition'
 import { recomputeOn } from '@/lib/recompute-on'
+import { useAntigravityDesktopSharingVersion } from '@/runtime/native-chat/antigravity-desktop/antigravity-desktop-sync'
 import {
   resolveAiVaultHistorySessionResumeState,
   resolveAiVaultSessionResumeActions,
@@ -88,16 +89,17 @@ export function useAiVaultPanelSessionResume(args: {
   // Chat resume must preserve the session’s workspace: Claude finds transcripts through launch-cwd-derived paths.
   const launchRoute = useAppStoreWithHostStatuses(selectAgentLaunchRouteView)
   const chatProgramFactsVersion = useChatProgramFactsVersion()
+  const desktopSharingVersion = useAntigravityDesktopSharingVersion()
   const getSessionResumeInChat = useCallback(
     (session: AiVaultSession): AiVaultResumeInChatEligibility =>
       // Eligibility reads the store and host agent caches outside its arguments; these track them.
-      recomputeOn([launchRoute, chatProgramFactsVersion], () =>
+      recomputeOn([launchRoute, chatProgramFactsVersion, desktopSharingVersion], () =>
         resolveAiVaultHistoryRowResume({
           ...getSessionRowResumeArgs(session),
           settings: launchRoute.settings
         })
       ).resumeInChat,
-    [getSessionRowResumeArgs, launchRoute, chatProgramFactsVersion]
+    [getSessionRowResumeArgs, launchRoute, chatProgramFactsVersion, desktopSharingVersion]
   )
   return {
     getSessionWorktreeInfo,

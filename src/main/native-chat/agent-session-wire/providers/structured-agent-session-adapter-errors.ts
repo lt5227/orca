@@ -49,6 +49,7 @@ export type AgentSessionPreSpawnReason = Extract<
   | 'cliMissing'
   | 'runtimeNotInstalled'
   | 'conversationOpenInTerminal'
+  | 'conversationOpenElsewhere'
   | 'launchPreparationFailed'
 >
 

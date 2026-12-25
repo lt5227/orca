@@ -18,6 +18,7 @@ import {
   antigravitySessionSlotDir,
   resolveAntigravitySessionSlot
 } from './antigravity-session-store'
+import { sharedAntigravityDesktopStores } from './desktop-sharing/desktop-store'
 
 const AGY_CLI_HOME = 'antigravity-cli'
 const FULL_TRANSCRIPT = 'transcript_full.jsonl'
@@ -203,6 +204,7 @@ export async function findAntigravityTranscriptSource(
     for (const appDataDir of [primary, fallback]) {
       addLogsDir(join(trimmed, appDataDir))
     }
+    sharedAntigravityDesktopStores(trimmed).forEach(addLogsDir)
   }
   addHome(record.launchedAccount?.accountHome)
   addHome(record.accountHome)

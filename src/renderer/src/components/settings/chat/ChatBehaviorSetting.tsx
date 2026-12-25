@@ -8,6 +8,7 @@ import {
   useStructuredAgentSessionHostQueuesMessages
 } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { AntigravityDesktopSharingSetting } from './AntigravityDesktopSharingSetting'
 import { ChatPermissionSetting } from './ChatPermissionSetting'
 import { NativeChatShellEnvironmentSetting } from './NativeChatShellEnvironmentSetting'
 import { NativeChatIdleStopSetting } from './NativeChatIdleStopSetting'
@@ -64,6 +65,7 @@ export function ChatBehaviorSetting({
     entries.resumeOnRestart,
     entries.idleStop,
     ...(hostContinuesUsageLimits ? [entries.autoContinueAfterUsageLimit] : []),
+    entries.antigravityDesktopSharing,
     entries.idleCompaction,
     entries.backgroundCompaction,
     entries.claudeArtifactTool,
@@ -165,6 +167,11 @@ export function ChatBehaviorSetting({
           )}
         </SearchableSetting>
       ) : null}
+      <AntigravityDesktopSharingSetting
+        settings={settings}
+        hostScope={hostScope}
+        forceVisible={forceVisible}
+      />
       <SearchableSetting
         {...entries.idleCompaction}
         id={entries.idleCompaction.targetSectionId}

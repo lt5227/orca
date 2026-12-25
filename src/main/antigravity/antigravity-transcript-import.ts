@@ -30,6 +30,7 @@ import {
   antigravitySessionSlotDir,
   resolveAntigravitySessionSlot
 } from './antigravity-session-store'
+import { antigravityDesktopStoresBeside } from './desktop-sharing/desktop-store'
 
 /** agy keeps terminal conversations here; the host's `agy acp` reads and writes the same store. */
 const AGY_CONVERSATION_FOLDER = 'antigravity-cli'
@@ -53,6 +54,11 @@ async function findTranscriptInStore(store: string, id: string): Promise<string 
     }
   }
   return null
+}
+
+async function findDesktopTranscript(agyStore: string, id: string): Promise<string | null> {
+  const [desktop] = antigravityDesktopStoresBeside(agyStore)
+  return desktop ? findTranscriptInStore(desktop, id) : null
 }
 
 async function findAntigravitySlotTranscript(dataDir: string, id: string): Promise<string | null> {
@@ -93,12 +99,16 @@ const directories = directoryTranscriptImport({
   findTranscript: async ({ providerSessionId, store }) =>
     (await findTranscriptInStore(store, providerSessionId)) ??
     (hasAppEnvironment()
-      ? findAntigravitySlotTranscript(getProfileUserDataPath(), providerSessionId)
-      : null)
+      ? await findAntigravitySlotTranscript(getProfileUserDataPath(), providerSessionId)
+      : null) ??
+    findDesktopTranscript(store, providerSessionId)
 })
 
 async function admitInStoreOrSlot(store: string, transcriptPath: string): Promise<string | null> {
-  const direct = await directories.admitTranscriptPath({ store, transcriptPath })
+  let direct = await directories.admitTranscriptPath({ store, transcriptPath })
+  for (const desktop of antigravityDesktopStoresBeside(store)) {
+    direct ??= await directories.admitTranscriptPath({ store: desktop, transcriptPath })
+  }
   const name = basename(transcriptPath)
   if (direct || !hasAppEnvironment() || (name !== FULL_TRANSCRIPT && name !== COMPACT_TRANSCRIPT)) {
     return direct
@@ -193,7 +203,7 @@ export async function findAntigravitySessionTranscript(input: {
       ...(geminiDir
         ? [resolveAntigravitySessionSlot(dataDir, input.sessionId, geminiDir).slotDir]
         : []),
-      ...(canonicalStore ? [canonicalStore] : [])
+      ...(canonicalStore ? [canonicalStore, ...antigravityDesktopStoresBeside(canonicalStore)] : [])
     ])
   ]
   for (const store of stores) {

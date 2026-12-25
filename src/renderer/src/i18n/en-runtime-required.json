@@ -2102,7 +2102,6 @@
         }
       }
     },
-    "upNext": {},
     "webhooks": {
       "card": {
         "starts": "Webhook · starts “{{automation}}”",
@@ -2711,6 +2710,7 @@
         "compactionFailedQuoted": "Compaction failed: {{detail}}.",
         "compactionUnconfirmed": "Compaction completion is unconfirmed.",
         "conversationOpenElsewhere": "Another Codex window, terminal or chat has this conversation open. Close it there and try again.",
+        "conversationOpenInAntigravity": "Antigravity has this conversation open or is still answering in it. Switch to another conversation there, then try again.",
         "conversationOpenInTerminal": "{{agent}} is already running this conversation in another terminal. Quit {{agent}} there or close that terminal to continue here.",
         "couldNotRestart": "{{agent}} couldn't restart.",
         "couldNotStart": "{{agent}} couldn't start.",

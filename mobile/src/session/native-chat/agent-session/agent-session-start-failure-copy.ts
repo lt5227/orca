@@ -4,6 +4,7 @@ import type {
   AgentSessionFailureCopyValues
 } from '../../../../../src/shared/agent-session/failures/agent-session-failure-copy'
 import type { Translate } from '../../../i18n/mobile-i18n'
+import { conversationOpenCopy } from './agent-session-conversation-open-copy'
 
 export function startFailureCopy(t: Translate) {
   return {
@@ -265,12 +266,7 @@ export function startFailureCopy(t: Translate) {
         "Orca couldn't prepare {{agent}} to start on the computer running this chat.",
         values
       ),
-    conversationOpenElsewhere: (values) =>
-      t(
-        'session.failure.conversationOpenElsewhere',
-        'Another Codex window, terminal or chat has this conversation open. Close it there and try again.',
-        values
-      ),
+    ...conversationOpenCopy(t),
     conversationOpenInTerminal: (values) =>
       t(
         'session.failure.conversationOpenInTerminal',

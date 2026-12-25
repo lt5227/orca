@@ -221,6 +221,8 @@ export function createStructuredAgentSessionConversationReads(context: () => Rea
       background: { subscribe: (input: AgentSessionSubscribeInput) => Promise<() => void> }
     ): Promise<() => void> =>
       atRestHistory.subscribe(input, (wrapped) => background.subscribe(wrapped)),
+    /** Opens the chat at rest and catches it up on turns its provider saved outside it. */
+    refreshAtRestHistory: openForReveal,
     revealSession: (id: string) => revealStructuredAgentSession(context().deps, id, openForReveal),
     sessionAgent: (id: string) => context().deps.store.getConversation(id)?.provider ?? null,
     /** After an out-of-turn options write, so an open tab re-reads the chat's options. */

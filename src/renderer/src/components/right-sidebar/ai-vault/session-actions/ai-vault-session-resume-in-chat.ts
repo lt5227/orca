@@ -1,4 +1,8 @@
-import { isAntigravityReferenceSession } from '../../../../../../shared/agent-session/lifecycle/provider-handles/antigravity-session-origin'
+import {
+  ANTIGRAVITY_DESKTOP_ORIGIN,
+  antigravitySessionOrigin,
+  isAntigravityReferenceSession
+} from '../../../../../../shared/agent-session/lifecycle/provider-handles/antigravity-session-origin'
 // Native resume requires provider conversation lookup, unlike terminal resume's PTY-hosting gate.
 
 import { isGrokLegacySummaryPath } from '../../../../../../shared/ai-vault/session-display/ai-vault-session-log-resource'
@@ -85,12 +89,18 @@ export function resolveAiVaultSessionResumeInChatEligibility(args: {
   > & { structuredSession?: AiVaultSession['structuredSession'] }
   targetWorkspaceId: string | null
   targetWorkspacePath: string | null
+  /** The recording host lets chats continue the Antigravity app's own conversations. */
+  sharesAntigravityDesktop?: boolean
   /** Reuse structured route capability/platform/WSL gates to prevent drift; the Chat | CLI choice does not apply. */
   structuredRouteAvailable: boolean
 }): AiVaultResumeInChatEligibility {
   const { session } = args
   if (
-    isAntigravityReferenceSession(session) ||
+    (isAntigravityReferenceSession(session) &&
+      !(
+        args.sharesAntigravityDesktop &&
+        antigravitySessionOrigin(session.filePath) === ANTIGRAVITY_DESKTOP_ORIGIN
+      )) ||
     !adoptsCliConversations(session.agent) ||
     // Grok adoption reads only the legacy sessions/ store.
     (session.agent === 'grok' && !isGrokLegacySummaryPath(session.filePath))

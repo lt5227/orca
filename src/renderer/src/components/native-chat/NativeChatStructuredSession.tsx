@@ -4,6 +4,7 @@ import { NativeChatPairedServerAskStack } from './paired-server-asks/NativeChatP
 import { NativeChatUsageLimitActionsProvider } from './usage/NativeChatUsageLimitActions'
 import { NativeChatStructuredDockFooter } from './pane/dock/NativeChatStructuredDockFooter'
 import { NativeChatOrcaStopContext } from './messages/notices/native-chat-orca-stop-context'
+import { useAntigravityDesktopChat } from './antigravity-desktop/use-antigravity-desktop-chat'
 import { useNativeChatHandOff } from './pane/actions/use-native-chat-hand-off'
 import { useNativeChatStructuredPaneNotices } from '@/components/native-chat/messages/notices/use-native-chat-structured-pane-notices'
 import { useNativeChatSessionSwapState } from './pane/ownership/use-native-chat-session-swap-state'
@@ -86,7 +87,8 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     useNativeChatSessionSwapState(props.sessionId, controller.epoch, controller.contextClear.clears)
   const historyPhase = structuredChatHistoryPhase(provisionalLaunch, controller)
   const hostOutage = useNativeChatHostOutage(props.target)
-  const hostNotice = useNativeChatHostOutageNotice(hostOutage)
+  const desktopChat = useAntigravityDesktopChat({ ...props, agent: activeAgent })
+  const hostNotice = useNativeChatHostOutageNotice(hostOutage) ?? desktopChat.notice
   const { composerError, reportComposerError } = useNativeChatComposerError(
     controller.commandRefusalCauses,
     props.sessionId,
@@ -101,7 +103,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   )
   const agentLabel = structuredAgentLabel(activeAgent)
   const hostSendGate = useNativeChatHostSendGate(props.target, activeAgent, hostOutage)
-  const hostHeld = hostSendGate.sendBlockedReason !== null
+  const hostHeld = hostSendGate.sendBlockedReason !== null || desktopChat.sendBlockedReason !== null
   const submits = useSubmitReveal(controller, provisionalLaunch.retry, hostHeld, focusComposer)
   const promptResponse = useStructuredPromptResponseHold(submits.respond)
   const needsFailureFacts =
@@ -198,7 +200,8 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     harnessSwitch,
     onError: reportComposerError,
     reveal: submits,
-    sendBlockedReason: hostSendGate.sendBlockedReason ?? install.sendBlockedReason
+    sendBlockedReason:
+      hostSendGate.sendBlockedReason ?? desktopChat.sendBlockedReason ?? install.sendBlockedReason
   })
   const continuation = useNativeChatInterruptedContinuation({
     ...controller,

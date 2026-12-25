@@ -22064,7 +22064,8 @@
         "agentSwitchDropsApprovals": "{{targetAgent}} 无法在执行前请求批准，因此在 {{agent}} 请求批准期间，此聊天将继续使用当前智能体。",
         "agentSwitchFailed": "无法切换智能体，此聊天将继续使用 {{agent}}。",
         "permissionCheckUnavailable": "{{agent}} 无法检查工具权限。部分操作未运行。你可以在此聊天中继续。",
-        "antigravityAuthUnreachable": "Antigravity 无法连接到 Google 以验证你的登录状态。"
+        "antigravityAuthUnreachable": "Antigravity 无法连接到 Google 以验证你的登录状态。",
+        "conversationOpenInAntigravity": "Antigravity 正打开着此对话，或仍在其中回答。请先在那边切换到别的对话，然后重试。"
       },
       "writeNotice": {
         "notDoneReadHistory": "无法加载此聊天的历史记录",
@@ -24323,6 +24324,12 @@
       },
       "groupMember": {
         "sendInRoom": "请在群聊中发送消息。"
+      },
+      "antigravityDesktop": {
+        "open": "Antigravity 正打开着此对话。请先在那边切换到别的对话，才能从这里发送。",
+        "answering": "Antigravity 仍在此对话中回答，等它完成后即可发送。",
+        "off": "此对话属于 Antigravity 应用。要在这里继续，请在“设置 → 聊天”中打开“继续 Antigravity 应用的对话”。",
+        "restart": "Antigravity 正在运行。从这里发送后，请先退出并重新打开它，再回到那边继续此对话；否则它的下一条消息会覆盖你在这里新增的内容。"
       }
     },
     "tab": {
@@ -24887,7 +24894,11 @@
         "backgroundCompactionCopy": "在 Codex、Claude、Pi 和 OpenCode 2.3.1+ 中，智能体工作时会预先生成上下文摘要。即使聊天在压缩前结束，生成摘要也会计入用量。",
         "backgroundCompactionSearchCompact": "压缩",
         "backgroundCompactionSearchBackground": "后台",
-        "backgroundCompactionSearchContext": "上下文"
+        "backgroundCompactionSearchContext": "上下文",
+        "antigravityDesktopSharingTitle": "继续 Antigravity 应用的对话",
+        "antigravityDesktopSharingCopy": "在 Mac 上，可从会话历史中把 Antigravity 应用的对话作为聊天打开并在原对话中继续；应用保存新对话后会自动列出。关闭后，只能在终端中以副本继续。",
+        "antigravityDesktopSharingSearchDesktop": "桌面",
+        "antigravityDesktopSharingSearchSync": "同步"
       },
       "voice": {
         "dictationLanguage": {

@@ -8,6 +8,7 @@ export function getDefaultNativeChatSettings() {
     nativeChatAutoContinueAfterUsageLimit: true,
     nativeChatAutoContinueAfterUsageLimitDefaultedOn: true,
     nativeChatIdleStopMinutes: DEFAULT_NATIVE_CHAT_IDLE_STOP_MINUTES,
+    antigravityDesktopSharing: true,
     nativeChatIdleCompaction: true,
     nativeChatBackgroundCompaction: false,
     nativeChatClaudeArtifactTool: false,

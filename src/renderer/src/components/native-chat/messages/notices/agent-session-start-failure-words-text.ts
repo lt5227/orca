@@ -6,6 +6,11 @@ import {
 } from '../../../../../../shared/agent-session/failures/agent-session-failure-copy'
 
 export const START_FAILURE_PIECES = {
+  conversationOpenInAntigravity: () =>
+    translate(
+      'components.native-chat.failureWords.conversationOpenInAntigravity',
+      COPY.conversationOpenInAntigravity
+    ),
   autoPermissionUnavailable: (values) =>
     translate(
       'components.native-chat.failureWords.autoPermissionUnavailable',

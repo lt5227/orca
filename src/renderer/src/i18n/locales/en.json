@@ -23318,7 +23318,8 @@
         "runCommandWhenDone": "Run /{{command}} when it's done.",
         "commandAfterAnswer": "Answer the agent's question or approval, then run /{{command}}.",
         "attachmentsExpired": "{{names}} expired.",
-        "permissionCheckUnavailable": "{{agent}} couldn't check tool permissions. Some actions did not run. You can continue in this chat."
+        "permissionCheckUnavailable": "{{agent}} couldn't check tool permissions. Some actions did not run. You can continue in this chat.",
+        "conversationOpenInAntigravity": "Antigravity has this conversation open or is still answering in it. Switch to another conversation there, then try again."
       },
       "writeNotice": {
         "notDoneReadHistory": "This chat's history couldn't be loaded.",
@@ -25601,6 +25602,12 @@
       },
       "groupMember": {
         "sendInRoom": "Send messages in the group chat."
+      },
+      "antigravityDesktop": {
+        "open": "Antigravity has this conversation open. Switch to another conversation there to send from here.",
+        "answering": "Antigravity is still answering in this conversation. You can send once it finishes.",
+        "off": "This conversation belongs to the Antigravity app. To continue it here, turn on “Continue Antigravity app conversations” in Settings → Chat.",
+        "restart": "Antigravity is running. After you send from here, quit and reopen it before you continue this conversation there, or its next message overwrites what you added here."
       }
     },
     "tab": {
@@ -26053,7 +26060,11 @@
         "backgroundCompactionCopy": "Prepare context summaries while the agent works in Codex, Claude, Pi, and OpenCode 2.3.1+. Precomputed summaries count toward usage even if the chat ends before compacting.",
         "backgroundCompactionSearchCompact": "compact",
         "backgroundCompactionSearchBackground": "background",
-        "backgroundCompactionSearchContext": "context"
+        "backgroundCompactionSearchContext": "context",
+        "antigravityDesktopSharingTitle": "Continue Antigravity app conversations",
+        "antigravityDesktopSharingCopy": "On a Mac, open the Antigravity app's conversations from Session History as chats, continue them in place, and list new ones as the app saves them. When off, they continue only as a copy in a terminal.",
+        "antigravityDesktopSharingSearchDesktop": "desktop",
+        "antigravityDesktopSharingSearchSync": "sync"
       },
       "voice": {
         "dictationLanguage": {

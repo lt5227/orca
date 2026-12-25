@@ -22176,7 +22176,8 @@
         "agentSwitchDropsApprovals": "{{targetAgent}} は実行前に承認を求められないため、承認待ちの間はこのチャットで引き続き {{agent}} を使用します。",
         "agentSwitchFailed": "Agent を切り替えられなかったため、このチャットでは引き続き {{agent}} を使用します。",
         "permissionCheckUnavailable": "{{agent}} はツール権限を確認できませんでした。一部の操作は実行されませんでした。このチャットで続行できます。",
-        "antigravityAuthUnreachable": "Antigravity が Google に接続できなかったため、サインインを確認できませんでした。"
+        "antigravityAuthUnreachable": "Antigravity が Google に接続できなかったため、サインインを確認できませんでした。",
+        "conversationOpenInAntigravity": "Antigravity でこの会話が開かれているか、まだ回答中です。そちらで別の会話に切り替えてから、もう一度お試しください。"
       },
       "writeNotice": {
         "notDoneReadHistory": "このチャットの履歴を読み込めませんでした。",
@@ -24435,6 +24436,12 @@
       },
       "groupMember": {
         "sendInRoom": "メッセージはグループチャットで送信してください。"
+      },
+      "antigravityDesktop": {
+        "open": "Antigravity でこの会話が開かれています。ここから送信するには、そちらで別の会話に切り替えてください。",
+        "answering": "Antigravity はこの会話でまだ回答中です。完了すると送信できます。",
+        "off": "この会話は Antigravity アプリのものです。ここで続けるには、「設定 → チャット」で「Antigravity アプリの会話を続ける」をオンにしてください。",
+        "restart": "Antigravity が実行中です。ここから送信した後は、いったん終了して開き直してから、そちらでこの会話を続けてください。そうしないと、次のメッセージがここで追加した内容を上書きします。"
       }
     },
     "tab": {
@@ -24883,7 +24890,11 @@
         "backgroundCompactionCopy": "Codex、Claude、Pi、OpenCode 2.3.1+ で Agent が作業している間に、コンテキストの要約をあらかじめ作成します。圧縮前にチャットが終了しても、要約の作成分は使用量に含まれます。",
         "backgroundCompactionSearchCompact": "圧縮",
         "backgroundCompactionSearchBackground": "バックグラウンド",
-        "backgroundCompactionSearchContext": "コンテキスト"
+        "backgroundCompactionSearchContext": "コンテキスト",
+        "antigravityDesktopSharingTitle": "Antigravity アプリの会話を続ける",
+        "antigravityDesktopSharingCopy": "Mac では、Antigravity アプリの会話をセッション履歴からチャットとして開いてそのまま続けられ、アプリが新しい会話を保存すると一覧に表示されます。オフの場合は、ターミナルでコピーとしてのみ続けられます。",
+        "antigravityDesktopSharingSearchDesktop": "デスクトップ",
+        "antigravityDesktopSharingSearchSync": "同期"
       },
       "voice": {
         "dictationLanguage": {

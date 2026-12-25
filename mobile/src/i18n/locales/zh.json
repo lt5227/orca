@@ -4274,7 +4274,8 @@
       "codexSystemHomeMissing": "启动此聊天时，找不到 Codex 的系统默认文件夹。请在运行此聊天的电脑上打开终端，确保 HOME 与此聊天一致，并使用同一个受支持的 Codex 安装运行 `cd \"$HOME\" && env -u CODEX_HOME -u CODEX_SQLITE_HOME codex app-server`。等 Codex 创建 ~/.codex 后，停止该命令并重试聊天。",
       "conversationOpenElsewhere": "另一个 Codex 窗口、终端或聊天正在打开此对话。请先在那里关闭后再重试。",
       "permissionCheckUnavailable": "{{agent}} 无法检查工具权限。部分操作未运行。你可以在此聊天中继续。",
-      "antigravityAuthUnreachable": "Antigravity 无法连接到 Google 以验证你的登录状态。"
+      "antigravityAuthUnreachable": "Antigravity 无法连接到 Google 以验证你的登录状态。",
+      "conversationOpenInAntigravity": "Antigravity 正打开着此对话，或仍在其中回答。请先在那边切换到别的对话，然后重试。"
     },
     "fileReader": {
       "copyReviewNotes": "复制评审备注",

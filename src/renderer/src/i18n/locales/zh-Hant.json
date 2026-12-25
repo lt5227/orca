@@ -23289,7 +23289,8 @@
         "agentSwitchDropsApprovals": "{{targetAgent}} 無法在執行前請求核准，因此此聊天在需要核准時會維持使用 {{agent}}。",
         "agentSwitchFailed": "無法切換代理程式，此聊天會維持使用 {{agent}}。",
         "permissionCheckUnavailable": "{{agent}} 無法檢查工具權限。部分操作未執行。你可以繼續在此聊天中對話。",
-        "antigravityAuthUnreachable": "Antigravity 無法連線至 Google 以驗證你的登入狀態。"
+        "antigravityAuthUnreachable": "Antigravity 無法連線至 Google 以驗證你的登入狀態。",
+        "conversationOpenInAntigravity": "Antigravity 正開啟此對話，或仍在其中回答。請先在那邊切換到其他對話，然後再試一次。"
       },
       "writeNotice": {
         "notDoneReadHistory": "無法載入此聊天的歷史記錄。",
@@ -25572,6 +25573,12 @@
       },
       "groupMember": {
         "sendInRoom": "請在群組聊天中傳送訊息。"
+      },
+      "antigravityDesktop": {
+        "open": "Antigravity 正開啟此對話。請先在那邊切換到其他對話，才能從這裡傳送。",
+        "answering": "Antigravity 仍在此對話中回答，等它完成後即可傳送。",
+        "off": "此對話屬於 Antigravity 應用程式。若要在這裡繼續，請在「設定 → 聊天」中開啟「繼續 Antigravity 應用程式的對話」。",
+        "restart": "Antigravity 正在執行。從這裡傳送後，請先結束並重新開啟它，再回到那邊繼續此對話；否則它的下一則訊息會覆蓋你在這裡新增的內容。"
       }
     },
     "tab": {
@@ -26020,7 +26027,11 @@
         "claudeArtifactToolSearchTokens": "權杖",
         "claudeArtifactToolTitle": "Claude Artifacts",
         "continueInTerminalButtonTitle": "顯示「在終端機中繼續」按鈕",
-        "continueInTerminalButtonSearchCli": "CLI"
+        "continueInTerminalButtonSearchCli": "CLI",
+        "antigravityDesktopSharingTitle": "繼續 Antigravity 應用程式的對話",
+        "antigravityDesktopSharingCopy": "在 Mac 上，可從工作階段歷史記錄將 Antigravity 應用程式的對話作為聊天開啟並在原對話中繼續；應用程式儲存新對話後會自動列出。關閉後，只能在終端機中以副本繼續。",
+        "antigravityDesktopSharingSearchDesktop": "桌面",
+        "antigravityDesktopSharingSearchSync": "同步"
       },
       "voice": {
         "dictationLanguage": {

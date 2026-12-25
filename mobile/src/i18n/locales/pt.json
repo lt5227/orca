@@ -4404,7 +4404,8 @@
       "codexSystemHomeMissing": "A pasta padrão do sistema do Codex estava ausente quando este chat tentou iniciar. No computador que executa este chat, use um terminal com o mesmo HOME deste chat e execute `cd \"$HOME\" && env -u CODEX_HOME -u CODEX_SQLITE_HOME codex app-server` com a mesma instalação compatível do Codex. Quando o Codex tiver criado ~/.codex, pare esse comando e tente o chat novamente.",
       "conversationOpenElsewhere": "Outra janela, terminal ou chat do Codex está com esta conversa aberta. Feche-a lá e tente novamente.",
       "permissionCheckUnavailable": "{{agent}} não conseguiu verificar as permissões de ferramentas. Algumas ações não foram executadas. Você pode continuar neste chat.",
-      "antigravityAuthUnreachable": "O Antigravity não conseguiu acessar o Google para verificar seu login."
+      "antigravityAuthUnreachable": "O Antigravity não conseguiu acessar o Google para verificar seu login.",
+      "conversationOpenInAntigravity": "O Antigravity está com esta conversa aberta ou ainda está respondendo nela. Mude para outra conversa lá e tente novamente."
     },
     "fileReader": {
       "copyReviewNotes": "Copiar notas de revisão",

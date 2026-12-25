@@ -25255,7 +25255,8 @@
         "agentSwitchDropsApprovals": "{{targetAgent}} não pode pedir aprovação antes de agir, então este chat continua com {{agent}} enquanto ele solicita aprovação.",
         "agentSwitchFailed": "Não foi possível trocar de agente, então este chat continua com {{agent}}.",
         "permissionCheckUnavailable": "{{agent}} não conseguiu verificar as permissões de ferramentas. Algumas ações não foram executadas. Você pode continuar neste chat.",
-        "antigravityAuthUnreachable": "O Antigravity não conseguiu acessar o Google para verificar seu login."
+        "antigravityAuthUnreachable": "O Antigravity não conseguiu acessar o Google para verificar seu login.",
+        "conversationOpenInAntigravity": "O Antigravity está com esta conversa aberta ou ainda está respondendo nela. Mude para outra conversa lá e tente novamente."
       },
       "writeNotice": {
         "notDoneReadHistory": "Não foi possível carregar o histórico deste chat.",
@@ -26831,6 +26832,12 @@
       },
       "groupMember": {
         "sendInRoom": "Envie mensagens no chat em grupo."
+      },
+      "antigravityDesktop": {
+        "open": "O Antigravity está com esta conversa aberta. Mude para outra conversa lá para enviar daqui.",
+        "answering": "O Antigravity ainda está respondendo nesta conversa. Você poderá enviar quando ele terminar.",
+        "off": "Esta conversa pertence ao app Antigravity. Para continuá-la aqui, ative “Continuar conversas do app Antigravity” em Configurações → Chat.",
+        "restart": "O Antigravity está em execução. Depois de enviar daqui, feche-o e abra-o novamente antes de continuar esta conversa lá; caso contrário, a próxima mensagem dele substituirá o que você adicionou aqui."
       }
     },
     "tab": {
@@ -27290,7 +27297,11 @@
         "backgroundCompactionCopy": "Prepara resumos do contexto enquanto o agente trabalha no Codex, Claude, Pi e OpenCode 2.3.1 ou posterior. Os resumos preparados com antecedência contam para o limite de uso mesmo que o chat termine antes da compactação do contexto.",
         "backgroundCompactionSearchCompact": "compactar",
         "backgroundCompactionSearchBackground": "segundo plano",
-        "backgroundCompactionSearchContext": "contexto"
+        "backgroundCompactionSearchContext": "contexto",
+        "antigravityDesktopSharingTitle": "Continuar conversas do app Antigravity",
+        "antigravityDesktopSharingCopy": "Em um Mac, abra as conversas do app Antigravity pelo histórico de sessões como chats, continue-as no mesmo lugar e veja as novas assim que o app as salvar. Quando desativado, elas só continuam como cópia em um terminal.",
+        "antigravityDesktopSharingSearchDesktop": "desktop",
+        "antigravityDesktopSharingSearchSync": "sincronizar"
       },
       "voice": {
         "dictationLanguage": {

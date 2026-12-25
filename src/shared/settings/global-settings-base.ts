@@ -146,6 +146,8 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
   } & WslDriveRuntimeAskSetting &
   WslBridgeRemovalNoticeSetting &
   WslRuntimeRetiredNoticeSetting & {
+    /** On by default: chats continue the Antigravity app's conversations in the app's own store. */
+    antigravityDesktopSharing?: boolean
     /** On by default: compact a long idle Claude chat before its prompt cache expires. */
     nativeChatIdleCompaction?: boolean
     /** Off by default: prepare context summaries while an agent works where supported. */

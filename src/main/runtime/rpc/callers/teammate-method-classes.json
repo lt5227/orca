@@ -739,6 +739,7 @@
     "aiVault.searchSessions",
     "aiVault.searchStatus",
     "aiVault.setSearchEnabled",
+    "antigravityDesktop.sync",
     "artifacts.delete",
     "artifacts.getPublishedLink",
     "artifacts.list",

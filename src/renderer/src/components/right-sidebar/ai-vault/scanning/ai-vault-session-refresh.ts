@@ -23,6 +23,7 @@ import {
   readLastAiVaultSessionList
 } from './ai-vault-session-list-request'
 import { useAiVaultNewSessionRescan } from './ai-vault-new-session-rescan'
+import { useAntigravityDesktopListSync } from './use-antigravity-desktop-list-sync'
 import { saveAiVaultSessionList } from './ai-vault-saved-session-lists'
 import { useAiVaultAssociationObservation } from './ai-vault-association-observation'
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
@@ -306,6 +307,7 @@ export function useAiVaultSessionRefresh(
   useAiVaultSessionHostRefreshEvents(error, refresh, shown?.runtimeHostIssueContacts)
 
   useAiVaultNewSessionRescan(refresh)
+  useAntigravityDesktopListSync(executionHostScope, refresh)
 
   // A stale list keeps the scope pending, so it shows as refreshing until the rescan answers.
   const scopePending =

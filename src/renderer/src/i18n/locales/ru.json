@@ -24058,7 +24058,8 @@
         "agentSwitchDropsApprovals": "Агент {{targetAgent}} не может запрашивать одобрение перед действием, поэтому чат остаётся с агентом {{agent}}, пока тот запрашивает одобрение.",
         "agentSwitchFailed": "Не удалось сменить агента, поэтому чат остаётся с агентом {{agent}}.",
         "permissionCheckUnavailable": "Агент {{agent}} не смог проверить разрешения для инструментов. Некоторые действия не выполнены. Вы можете продолжить в этом чате.",
-        "antigravityAuthUnreachable": "Antigravity не удалось связаться с Google, чтобы подтвердить ваш вход."
+        "antigravityAuthUnreachable": "Antigravity не удалось связаться с Google, чтобы подтвердить ваш вход.",
+        "conversationOpenInAntigravity": "Этот разговор открыт в Antigravity, или там ещё пишется ответ. Переключитесь там на другой разговор и повторите попытку."
       },
       "writeNotice": {
         "notDoneReadHistory": "Не удалось загрузить историю этого чата.",
@@ -26476,6 +26477,12 @@
       },
       "groupMember": {
         "sendInRoom": "Отправляйте сообщения в групповом чате."
+      },
+      "antigravityDesktop": {
+        "open": "Этот разговор открыт в Antigravity. Переключитесь там на другой разговор, чтобы отправлять отсюда.",
+        "answering": "Antigravity ещё отвечает в этом разговоре. Отправить можно будет, когда ответ завершится.",
+        "off": "Этот разговор принадлежит приложению Antigravity. Чтобы продолжить его здесь, включите «Продолжать разговоры приложения Antigravity» в разделе «Настройки → Чат».",
+        "restart": "Antigravity запущен. После отправки отсюда закройте и снова откройте его, прежде чем продолжать этот разговор там, иначе его следующее сообщение перезапишет добавленное здесь."
       }
     },
     "tab": {
@@ -26952,7 +26959,11 @@
         "backgroundCompactionCopy": "Пока агент работает в Codex, Claude, Pi или OpenCode версии 2.3.1 и новее, заранее создаются краткие сводки контекста. Их создание учитывается в расходе даже в том случае, если чат завершится до сжатия контекста.",
         "backgroundCompactionSearchCompact": "сжать",
         "backgroundCompactionSearchBackground": "фоновый режим",
-        "backgroundCompactionSearchContext": "контекст"
+        "backgroundCompactionSearchContext": "контекст",
+        "antigravityDesktopSharingTitle": "Продолжать разговоры приложения Antigravity",
+        "antigravityDesktopSharingCopy": "На Mac открывайте разговоры приложения Antigravity из истории сеансов как чаты, продолжайте их на месте и видьте новые, как только приложение их сохранит. Если выключено, их можно продолжить только как копию в терминале.",
+        "antigravityDesktopSharingSearchDesktop": "приложение",
+        "antigravityDesktopSharingSearchSync": "синхронизация"
       },
       "voice": {
         "dictationLanguage": {

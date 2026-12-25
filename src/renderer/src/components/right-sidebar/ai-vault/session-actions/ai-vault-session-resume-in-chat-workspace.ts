@@ -15,6 +15,8 @@ import {
 } from '@/lib/agent-session/launch/routing/agent-session-launch-plan'
 import { resolveStructuredAgentSessionOwner } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { useAppStore } from '@/store/index'
+import { antigravityDesktopSharedOn } from '@/runtime/native-chat/antigravity-desktop/antigravity-desktop-sync'
+import { ipcOrRuntimeTargetForHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import type { AiVaultSession } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
 import {
   normalizeExecutionHostId,
@@ -73,10 +75,12 @@ export function resolveAiVaultSessionResumeInChatForWorkspace(args: {
     aiVaultSessionCwdInWorkspace(args.session.cwd, targetWorkspacePath, args.session.cwdAliases) ===
       'inside'
   const capabilities = targetOwner ? hostCapabilitiesFrom(readRuntimeStatuses(), targetOwner) : null
+  const sessionTarget = ipcOrRuntimeTargetForHostId(args.session.executionHostId)
   const eligibility = resolveAiVaultSessionResumeInChatEligibility({
     session: args.session,
     targetWorkspaceId,
     targetWorkspacePath,
+    sharesAntigravityDesktop: sessionTarget !== null && antigravityDesktopSharedOn(sessionTarget),
     structuredRouteAvailable:
       targetOwner === normalizeExecutionHostId(args.session.executionHostId) &&
       (!aliasDependent ||

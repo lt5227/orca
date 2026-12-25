@@ -18,6 +18,7 @@ export function NativeChatHostSwitchSetting({
   hostScope: SettingsHostScope
   settingKey:
     | 'nativeChatAutoContinueAfterUsageLimit'
+    | 'antigravityDesktopSharing'
     | 'nativeChatIdleCompaction'
     | 'nativeChatBackgroundCompaction'
     | 'nativeChatClaudeArtifactTool'

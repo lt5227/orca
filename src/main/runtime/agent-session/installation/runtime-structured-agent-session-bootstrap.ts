@@ -34,6 +34,8 @@ import { workerDockSourceOfSession } from '../../orchestration/dock/worker-dock-
 import type { OrchestrationDb } from '../../orchestration/db/orchestration-db'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
+import { startAntigravityDesktopSharing } from '../../../antigravity/desktop-sharing/desktop-chat-lifecycle'
+import { installAntigravityDesktopSharing } from '../../../antigravity/desktop-sharing/desktop-sharing-switch'
 import { hostAntigravityChatCanSwitchAccount } from '../../../antigravity/antigravity-chat-can-switch-account'
 import { acpAutoVersionFallbackAllowed } from '../../../acp/launch/acp-launch-registry'
 import type { StructuredAgentSessionStatusSink } from '../../../native-chat/agent-session-wire/observations/structured-agent-session-status-ownership'
@@ -120,6 +122,7 @@ export async function ensureRuntimeStructuredAgentSessionHost(
   // Built only when this call installs: deps run install-time work such as each bot's tool-secret sweep.
   await installStructuredAgentSessionHost(() => {
     installs = true
+    installAntigravityDesktopSharing(() => context.requireStore().getSettings())
     const logger = createStructuredAgentSessionLogger()
     const nameChat = createStructuredChatNamingHandler(
       structuredChatNamingDeps(
@@ -251,6 +254,7 @@ export async function ensureRuntimeStructuredAgentSessionHost(
     }
   }, request).then(async () => {
     if (installs) {
+      startAntigravityDesktopSharing()
       context.redriveRestoredStructuredMail()
     }
     await context.backfillBotBackgroundChats()

@@ -22,7 +22,12 @@ export const SETUP_REFUSAL_SENTENCES = {
   botToolsNeedStatusHooks: namingAgent('botToolsNeedStatusHooks'),
   botToolsGatewayOutdated: namingAgent('botToolsGatewayOutdated'),
   conversationOpenInTerminal: namingAgent('conversationOpenInTerminal'),
-  conversationOpenElsewhere: (_context, _fact, _surface, say) => say('conversationOpenElsewhere'),
+  conversationOpenElsewhere: ({ agentName }, _fact, _surface, say) =>
+    say(
+      agentName === tuiAgentDisplayName('antigravity')
+        ? 'conversationOpenInAntigravity'
+        : 'conversationOpenElsewhere'
+    ),
   agentSwitchFailed: (context, fact, _surface, say) => {
     const from = agent(say, context)
     if (!fact.agentSwitch) {

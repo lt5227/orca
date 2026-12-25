@@ -23262,7 +23262,8 @@
         "agentSwitchDropsApprovals": "{{targetAgent}} işlem yapmadan önce onay isteyemiyor; bu nedenle onay istenirken sohbet {{agent}} ile devam ediyor.",
         "agentSwitchFailed": "Ajan değiştirilemediği için bu sohbet {{agent}} ile devam ediyor.",
         "permissionCheckUnavailable": "{{agent}} araç izinlerini kontrol edemedi. Bazı işlemler çalıştırılmadı. Bu sohbette devam edebilirsiniz.",
-        "antigravityAuthUnreachable": "Antigravity, oturumunuzu doğrulamak için Google'a ulaşamadı."
+        "antigravityAuthUnreachable": "Antigravity, oturumunuzu doğrulamak için Google'a ulaşamadı.",
+        "conversationOpenInAntigravity": "Bu konuşma Antigravity'de açık veya orada hâlâ yanıtlanıyor. Orada başka bir konuşmaya geçip yeniden deneyin."
       },
       "writeNotice": {
         "notDoneReadHistory": "Bu sohbetin geçmişi yüklenemedi.",
@@ -25528,6 +25529,12 @@
       },
       "groupMember": {
         "sendInRoom": "Mesajları grup sohbetinde gönderin."
+      },
+      "antigravityDesktop": {
+        "open": "Bu konuşma Antigravity'de açık. Buradan göndermek için orada başka bir konuşmaya geçin.",
+        "answering": "Antigravity bu konuşmada hâlâ yanıt veriyor. Bitirdiğinde gönderebilirsiniz.",
+        "off": "Bu konuşma Antigravity uygulamasına ait. Burada sürdürmek için Ayarlar → Sohbet bölümünde “Antigravity uygulaması konuşmalarını sürdür” seçeneğini açın.",
+        "restart": "Antigravity çalışıyor. Buradan gönderdikten sonra, bu konuşmayı orada sürdürmeden önce uygulamayı kapatıp yeniden açın; yoksa bir sonraki mesajı burada eklediklerinizin üzerine yazar."
       }
     },
     "tab": {
@@ -25970,7 +25977,11 @@
         "backgroundCompactionCopy": "Ajan Codex, Claude, Pi veya OpenCode 2.3.1 ve üzeri sürümlerde çalışırken bağlam özetleri hazırlanır. Sohbet, bağlam sıkıştırılmadan sona erse bile önceden hazırlanan özetler kullanıma dâhil edilir.",
         "backgroundCompactionSearchCompact": "sıkıştır",
         "backgroundCompactionSearchBackground": "arka plan",
-        "backgroundCompactionSearchContext": "bağlam"
+        "backgroundCompactionSearchContext": "bağlam",
+        "antigravityDesktopSharingTitle": "Antigravity uygulaması konuşmalarını sürdür",
+        "antigravityDesktopSharingCopy": "Mac'te Antigravity uygulamasının konuşmalarını Oturum Geçmişi'nden sohbet olarak açın, yerinde sürdürün ve uygulama yenilerini kaydettikçe listede görün. Kapalıyken yalnızca terminalde kopya olarak sürdürülürler.",
+        "antigravityDesktopSharingSearchDesktop": "masaüstü",
+        "antigravityDesktopSharingSearchSync": "eşitleme"
       },
       "voice": {
         "dictationLanguage": {

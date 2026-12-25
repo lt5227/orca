@@ -1,7 +1,9 @@
+/** The desktop app's own store. */
+export const ANTIGRAVITY_DESKTOP_ORIGIN = 'antigravity'
 export const ANTIGRAVITY_HISTORY_ROOTS = [
   'antigravity-cli',
   'antigravity-ide',
-  'antigravity'
+  ANTIGRAVITY_DESKTOP_ORIGIN
 ] as const
 /** The ACP server's home under GEMINI_HOME; Orca's managed chat runtime writes here. */
 export const ANTIGRAVITY_ACP_HOME = 'antigravity-acp'

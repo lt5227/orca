@@ -15,6 +15,8 @@ import { savedChatAuthOverridesAgyHost, savedChatAuthUsesAgyLogin } from './anti
 import { antigravityUserHome } from './antigravity-chat-user-skills'
 import { isSafeAntigravityConversationId } from './antigravity-brain-paths'
 import { stageAntigravitySessionMigration } from './antigravity-session-migration'
+import { antigravityDesktopLaunchDir } from './desktop-sharing/desktop-chat-launch'
+import { antigravityDesktopCopySource } from './desktop-sharing/desktop-store'
 import {
   antigravityCanonicalAppDataDir,
   prepareAntigravitySessionStore,
@@ -89,6 +91,11 @@ export async function prepareAntigravityCopySlot(input: {
       .lstat(join(parentSlot, 'conversations', `${input.providerSessionId}.db.migrating`))
       .then(() => true)
       .catch(() => false))
+  const desktopStore = await antigravityDesktopCopySource({
+    geminiDir: input.geminiDir,
+    conversationId: input.providerSessionId,
+    ownStores: [parentSlot, canonical]
+  })
   const slotSessionId = input.targetSessionId ?? `copy-${randomUUID()}`
   const { appDataArg, slotDir } = resolveAntigravitySessionSlot(
     input.dataDirectory,
@@ -160,7 +167,7 @@ export async function prepareAntigravityCopySlot(input: {
       isGoogleLogin: input.isGoogleLogin,
       clearOverrideAuthState: input.clearOverrideAuthState,
       resumeNativeId: input.providerSessionId,
-      sourceSlotDir: parentHasDb ? parentSlot : canonical,
+      sourceSlotDir: parentHasDb ? parentSlot : (desktopStore ?? canonical),
       moveSource: false,
       assertCurrent: input.assertCurrent,
       platform: plat
@@ -207,7 +214,20 @@ export const ANTIGRAVITY_SESSION_STORE_HOOKS: Pick<
     assertCurrent
   }) => {
     const ctx = resolveAgyStoreContext(accountHome, env, antigravityChatAuth)
-    const { appDataArg } = resolveAntigravitySessionSlot(dataDirectory, sessionId, ctx.geminiDir)
+    const { appDataArg, slotDir } = resolveAntigravitySessionSlot(
+      dataDirectory,
+      sessionId,
+      ctx.geminiDir
+    )
+    const desktopDir = await antigravityDesktopLaunchDir({
+      geminiDir: ctx.geminiDir,
+      conversationId: resumeNativeId,
+      ownStores: [slotDir, ctx.canonicalAppDataDir],
+      overridesLogin: !ctx.isGoogleLogin
+    })
+    if (desktopDir) {
+      return { args: sessionSlotArgs(ctx.geminiDir, desktopDir) }
+    }
     const { commitMigration, discardMigration } = await prepareAntigravitySessionStore({
       ...ctx,
       dataDirectory,
