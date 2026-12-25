@@ -115,7 +115,8 @@ export function useAgentHistoryHandoff(args: {
         const handoff = await prepareMobileHistoryHandoff({
           client,
           session,
-          worktreeId: prepared.target.worktreeId
+          worktreeId: prepared.target.worktreeId,
+          workspacePath: prepared.target.workspacePath
         })
         assertCurrentOwner()
         if (!handoff) {

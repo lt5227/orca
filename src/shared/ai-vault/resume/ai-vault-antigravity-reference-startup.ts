@@ -1,6 +1,10 @@
 import { resolveAgentStartupPlanInputs } from '../../agent-launch/startup/agent-startup-plan-inputs'
 import { buildAgentStartupPlan } from '../../agent-launch/startup/tui-agent-startup'
-import type { AgentStartupShell } from '../../agent-launch/startup/tui-agent-startup-shell'
+import { mergeParsedExtraAgentArgs } from '../../agent-launch/startup/automation-extra-agent-args'
+import {
+  resolveStartupShell,
+  type AgentStartupShell
+} from '../../agent-launch/startup/tui-agent-startup-shell'
 import { buildAiVaultResumeCommand } from './ai-vault-resume-command'
 import type { AiVaultResumeLaunchSettings, AiVaultResumeStartup } from './ai-vault-resume-startup'
 
@@ -8,25 +12,43 @@ import type { AiVaultResumeLaunchSettings, AiVaultResumeStartup } from './ai-vau
 export function buildAntigravityReferenceStartup(args: {
   session: { sessionId: string; filePath?: string }
   cwd: string | null
+  /** The session's other workspace folders; agy skips one that no longer exists. */
+  addedFolders: readonly string[]
   platform: NodeJS.Platform
   shell?: AgentStartupShell
   commandOverride?: string | null
   settings?: AiVaultResumeLaunchSettings | null
 }): AiVaultResumeStartup | null {
-  const plan = buildAgentStartupPlan({
-    ...resolveAgentStartupPlanInputs({
-      agent: 'antigravity',
-      platform: args.platform,
-      shell: args.shell,
-      isRemote: false,
-      settings: {
-        ...args.settings,
-        agentCmdOverrides: {
-          ...args.settings?.agentCmdOverrides,
-          ...(args.commandOverride?.trim() ? { antigravity: args.commandOverride } : {})
-        }
+  const inputs = resolveAgentStartupPlanInputs({
+    agent: 'antigravity',
+    platform: args.platform,
+    shell: args.shell,
+    isRemote: false,
+    settings: {
+      ...args.settings,
+      agentCmdOverrides: {
+        ...args.settings?.agentCmdOverrides,
+        ...(args.commandOverride?.trim() ? { antigravity: args.commandOverride } : {})
       }
-    }),
+    }
+  })
+  // As agent arguments the folders are saved with the launch, so a restored terminal keeps them.
+  const withFolders =
+    args.addedFolders.length > 0
+      ? mergeParsedExtraAgentArgs({
+          agent: 'antigravity',
+          defaultArgs: inputs.agentArgs,
+          extras: {
+            ok: true,
+            tokens: args.addedFolders.flatMap((folder) => ['--add-dir', folder]),
+            kinds: new Set(['repeatable'])
+          },
+          shell: resolveStartupShell(args.platform, inputs.shell)
+        })
+      : null
+  const plan = buildAgentStartupPlan({
+    ...inputs,
+    ...(withFolders?.ok ? { agentArgs: withFolders.agentArgs } : {}),
     prompt: '',
     allowEmptyPromptLaunch: true
   })

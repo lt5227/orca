@@ -34,13 +34,21 @@ import { CLI_CONVERSATION_ADOPTING_AGENTS } from '../../agent-session/view/struc
 import type { GlobalSettings } from '../../settings/global-settings-types'
 import { managedDataAccountResumeEnv } from '../../agent-launch/environment/managed-data-account-resume'
 import { buildAntigravityReferenceStartup } from './ai-vault-antigravity-reference-startup'
+import { aiVaultFoldersBesideStart } from './ai-vault-multi-folder-start'
 
 export type AiVaultResumeCommandSession = Pick<
   AiVaultSession,
   'agent' | 'sessionId' | 'cwd' | 'codexHome'
 > &
   Partial<
-    Pick<AiVaultSession, 'executionHostId' | 'executionHostPlatform' | 'resumeCommand' | 'filePath'>
+    Pick<
+      AiVaultSession,
+      | 'executionHostId'
+      | 'executionHostPlatform'
+      | 'resumeCommand'
+      | 'filePath'
+      | 'workspaceFolders'
+    >
   >
 
 export type AiVaultResumeStartup = {
@@ -131,6 +139,7 @@ export function buildAiVaultLocalResumeStartup(
     const reference = buildAntigravityReferenceStartup({
       session: { sessionId: session.sessionId, filePath: resumeFilePath },
       cwd,
+      addedFolders: aiVaultFoldersBesideStart(session),
       platform,
       shell: liveShell,
       commandOverride: args.commandOverride,

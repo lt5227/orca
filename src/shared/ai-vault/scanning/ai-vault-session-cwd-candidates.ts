@@ -2,7 +2,7 @@ import { sessionFileExecutionNamespace } from './ai-vault-scope-cwd-match'
 import type { AiVaultSession } from '../contracts/ai-vault-types'
 import { normalizeRuntimePathForComparison } from '../../file-access/cross-platform-path'
 
-type CwdCandidate = {
+export type AiVaultCwdCandidate = {
   normalizedPath: string
   ownsNormalizedCwd: (normalizedCwd: string, filePath?: string) => boolean
 }
@@ -19,7 +19,7 @@ export function aiVaultSessionProjectCwdKey(
 }
 
 /** Try cwd and host-reported symlink aliases, best match first. */
-export function matchAiVaultSessionCwdCandidates<T extends CwdCandidate>(
+export function matchAiVaultSessionCwdCandidates<T extends AiVaultCwdCandidate>(
   session: Pick<AiVaultSession, 'cwdAliases' | 'filePath'>,
   cwd: string,
   candidates: readonly T[],

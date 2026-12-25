@@ -18,6 +18,11 @@ import type { Worktree } from '../../worktree/types'
 import { matchAiVaultSessionCwdCandidates } from '../scanning/ai-vault-session-cwd-candidates'
 import { aiVaultPriorWorktreePaths } from '../scanning/ai-vault-prior-worktree-paths'
 import { aiVaultWorkspaceScopeRoot } from '../scanning/ai-vault-workspace-scope-root'
+import {
+  currentOtherFolderWorktree,
+  otherFolderOwners,
+  withOtherFolderWorktrees
+} from './ai-vault-multi-folder-worktrees'
 
 /** The workspace fields that decide ownership; folder workspaces pass their folder row. */
 export type AiVaultSessionOwnerWorkspace = Pick<
@@ -39,6 +44,8 @@ export type AiVaultSessionWorktreeInfo = {
   label: string
   path: string
   worktreeId?: string
+  /** Live workspaces that own another folder of a multi-folder session. */
+  otherFolderWorktrees?: readonly AiVaultSessionWorktreeInfo[]
 }
 
 type WorktreeCandidate = {
@@ -82,7 +89,7 @@ export function withAiVaultCurrentWorktreeStatus(
   activeWorktreeId: string | null
 ): AiVaultSessionWorktreeInfo | null {
   if (!worktreeInfo?.worktreeId || worktreeInfo.worktreeId !== activeWorktreeId) {
-    return worktreeInfo
+    return currentOtherFolderWorktree(worktreeInfo, activeWorktreeId) ?? worktreeInfo
   }
   return worktreeInfo.status === 'current' ? worktreeInfo : { ...worktreeInfo, status: 'current' }
 }
@@ -124,15 +131,12 @@ function resolveWorktreeInfoFromCandidates(
   )
 
   const best = matched[0]
-  if (!best) {
-    return {
-      status: 'unavailable',
-      label: aiVaultWorktreeCompactPath(session.cwd),
-      path: session.cwd
-    }
-  }
-
-  return worktreeInfoFromCandidate(best)
+  return withOtherFolderWorktrees(
+    best ? worktreeInfoFromCandidate(best) : unavailableWorktreeInfo(session.cwd),
+    otherFolderOwners(session, hostCandidates, compareWorktreeCandidates).map(
+      worktreeInfoFromCandidate
+    )
+  )
 }
 
 function worktreeInfoFromCandidate(candidate: WorktreeCandidate): AiVaultSessionWorktreeInfo {

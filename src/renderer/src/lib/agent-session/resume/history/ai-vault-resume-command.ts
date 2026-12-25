@@ -1,6 +1,9 @@
 import { assertAntigravityReferenceTarget } from './ai-vault-antigravity-reference-target'
 import type { AiVaultSessionDragPayload } from '@/lib/agent-session/resume/history/ai-vault-session-drag'
-import { resolveAiVaultResumeStartupShell } from '@/lib/agent-session/resume/history/ai-vault-resume-shell'
+import {
+  getAiVaultResumeWorkspacePath,
+  resolveAiVaultResumeStartupShell
+} from '@/lib/agent-session/resume/history/ai-vault-resume-shell'
 import {
   getAiVaultResumePlatform,
   type AiVaultResumePlatformState
@@ -15,6 +18,7 @@ import {
   buildAiVaultRemoteResumeStartup,
   resolveAiVaultResumeHostShell
 } from '../../../../../../shared/ai-vault/resume/ai-vault-resume-host-startup'
+import { withAiVaultResumeStartFolder } from '../../../../../../shared/ai-vault/resume/ai-vault-multi-folder-start'
 
 export type AiVaultResumeWorktreeArgs = {
   state: AiVaultResumePlatformState
@@ -80,7 +84,10 @@ function buildAiVaultResumeForWorktree(
   }
   const host = resolveAiVaultResumeHost(args)
   return buildAiVaultLocalResumeStartup({
-    session: args.session,
+    session: withAiVaultResumeStartFolder(
+      args.session,
+      getAiVaultResumeWorkspacePath(args.state, args.worktreeId ?? args.state.activeWorktreeId)
+    ),
     host,
     settings: args.state.settings,
     commandOverride: args.commandOverride,

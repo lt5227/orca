@@ -3,6 +3,7 @@ import type { AiVaultSession, AiVaultSessionPreviewMessage } from '../contracts/
 import { isAiVaultDatabaseSession } from '../contracts/ai-vault-session-handoff'
 import { isCursorAcpSessionRow } from '../session-display/cursor-acp-session-path'
 import { isOrcaJournalSessionPath } from '../session-display/orca-journal-session-path'
+import { aiVaultSessionStartFolder } from './ai-vault-multi-folder-start'
 
 export function canContinueAiVaultSessionInNewSession(
   session: AiVaultSession,
@@ -23,7 +24,10 @@ export function canContinueAiVaultSessionInNewSession(
 export type AiVaultContinuationSession = Pick<
   AiVaultSession,
   'agent' | 'title' | 'cwd' | 'filePath' | 'lastUserPrompt'
-> & { previewMessages: readonly Pick<AiVaultSessionPreviewMessage, 'role' | 'text'>[] }
+> &
+  Partial<Pick<AiVaultSession, 'workspaceFolders'>> & {
+    previewMessages: readonly Pick<AiVaultSessionPreviewMessage, 'role' | 'text'>[]
+  }
 
 export type AiVaultSessionContinuationTarget = {
   session: AiVaultContinuationSession
@@ -52,7 +56,7 @@ export function prepareAiVaultSessionContinuation(
     worktreeId: targetWorktreeId,
     workspacePath: targetWorkspacePath,
     // Preserve recorded cwd even when the original worktree selection is gone.
-    initialCwd: session.cwd || targetWorkspacePath,
+    initialCwd: aiVaultSessionStartFolder(session, targetWorkspacePath) || targetWorkspacePath,
     launchSource: 'sidebar'
   }
 }

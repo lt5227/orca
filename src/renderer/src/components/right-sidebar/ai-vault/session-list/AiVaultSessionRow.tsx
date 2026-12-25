@@ -169,7 +169,7 @@ export function VaultSessionRow({
         sessionExecutionHostId: session.executionHostId,
         codexHome: session.codexHome,
         // Send null for missing cwd so consumers can distinguish absence from older payloads without repinning support.
-        sessionCwd: session.cwd ?? null,
+        sessionCwd: resumeStartup.cwd ?? session.cwd ?? null,
         ...(resumeStartup.env ? { env: resumeStartup.env } : {}),
         ...(resumeStartup.envToDelete ? { envToDelete: resumeStartup.envToDelete } : {}),
         ...(resumeStartup.launchConfig ? { launchConfig: resumeStartup.launchConfig } : {}),

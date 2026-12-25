@@ -1,5 +1,6 @@
 import type { AiVaultSession } from '../../../src/shared/ai-vault/contracts/ai-vault-types'
 import type { AiVaultSessionHandoffPrompts } from '../../../src/shared/ai-vault/contracts/ai-vault-session-handoff'
+import { aiVaultSessionStartFolder } from '../../../src/shared/ai-vault/resume/ai-vault-multi-folder-start'
 import { AI_VAULT_SESSION_HANDOFF_TIMEOUT_MS } from '../../../src/shared/ai-vault/contracts/ai-vault-session-handoff'
 import type { AgentSessionContinuationContextMode } from '../../../src/shared/agent-session/conversation-context/agent-session-continuation'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
@@ -28,7 +29,7 @@ export function supportsMobileHistoryHandoff(capabilities: readonly string[] | u
 export type MobileHistoryHandoff = {
   prompts: AiVaultSessionHandoffPrompts
   worktreeId: string
-  /** Desktop's rule: the session's own directory, even when its workspace is gone. */
+  /** Desktop's rule: the session's folder in this workspace, else its own directory even when its workspace is gone. */
   cwd: string | null
 }
 
@@ -37,6 +38,7 @@ export async function prepareMobileHistoryHandoff(args: {
   client: RpcClient
   session: AiVaultSession
   worktreeId: string
+  workspacePath: string | null
 }): Promise<MobileHistoryHandoff | null> {
   const { session } = args
   const reply = await aiVaultSessionHandoffPromptRead.request(
@@ -57,7 +59,13 @@ export async function prepareMobileHistoryHandoff(args: {
     () => aiVaultSessionHandoffPromptRead.interpret(reply),
     translate('agentHistory.handoff.launchFailed', 'Could not start a new session.')
   )
-  return prompts.focused ? { prompts, worktreeId: args.worktreeId, cwd: session.cwd } : null
+  return prompts.focused
+    ? {
+        prompts,
+        worktreeId: args.worktreeId,
+        cwd: aiVaultSessionStartFolder(session, args.workspacePath)
+      }
+    : null
 }
 
 /** Starts the picked agent in the target workspace through the host's durable launch. */

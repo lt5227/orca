@@ -19,6 +19,7 @@ import {
 import { hostViewModeForNewAgentTab } from '../storage/session-view-preferences'
 import { triggerError, triggerSelection } from '../platform/haptics/haptics'
 import type * as AiVault from '../../../src/shared/ai-vault/contracts/ai-vault-types'
+import { withAiVaultResumeStartFolder } from '../../../src/shared/ai-vault/resume/ai-vault-multi-folder-start'
 import { agentHistoryHostStatusRead } from './mobile-agent-history-operations'
 import { interpretOrThrowRefusalMessage } from '../transport/rpc/rpc-refusal-message'
 import { useTransientToast } from '../components/feedback/TransientToast'
@@ -143,7 +144,7 @@ export function useAgentHistorySessionResume({
         const preparedSession = await prepareMobileAiVaultSessionResume(client, session)
         assertCurrentOwner()
         const launch = buildMobileAiVaultResumeLaunch({
-          session: preparedSession,
+          session: withAiVaultResumeStartFolder(preparedSession, target.workspacePath),
           workspacePlatform: platform,
           hostTerminalWindowsShell: readMobileRuntimeTerminalWindowsShell(hostStatus),
           settings
