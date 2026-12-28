@@ -1,9 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import type { ZcodeAppServerConnection } from '../../app-server/zcode-app-server-connection-types'
 import type { AgentChatPermissionChoice } from '#shared/agent-launch/permissions/agent-chat-permission-mode'
 import type { AgentJournalDispatchRejection } from '#shared/agent-session/failures/agent-session-failure-words'
 import type { AgentJournalItemIdentity } from '#shared/agent-session/journal/agent-session-journal-identity'
-import type { StructuredAgentSessionEventSink } from '../../../native-chat/agent-session-wire/journal-ingress/structured-agent-session-event-sink'
 import type { StructuredAgentSessionAtRestCommands } from '../../../native-chat/agent-session-wire/options/structured-agent-session-at-rest-commands'
 import type {
   StructuredAgentSessionAcquireInput,
@@ -115,19 +113,6 @@ export type ZcodeStructuredSessionAdapterDeps = {
       | ({ state: 'rejected' } & AgentJournalDispatchRejection)
     )
   ) => void | Promise<void>
-}
-
-export type ZcodeSession = {
-  events?: StructuredAgentSessionEventSink
-  connection: ZcodeAppServerConnection
-  ended: boolean
-  exitObservedAt?: number
-  fence: number
-  acquisitionGeneration: string
-  /** zcode's own session id (`sess_...`); also the provider handle's nativeId. */
-  providerSessionId: string
-  /** The command/env this child launched with. */
-  launch: ZcodeStructuredLaunch
 }
 
 export function mintZcodeAcquisitionGeneration(deps: ZcodeStructuredSessionAdapterDeps): string {
