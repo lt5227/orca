@@ -1,11 +1,10 @@
 // Reproduce the same candidate in the read-only test job and a clean writer.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 
-const { head, upstream, tag, timestamp } = JSON.parse(process.env.PLAN)
+const { head, previous, upstream, tag, timestamp } = JSON.parse(process.env.PLAN)
 const pin = 'config/orca-zcode-upstream.json'
-const previous = JSON.parse(readFileSync(pin, 'utf8'))
 const remote = 'https://github.com/stablyai/orca.git'
 function git(...args) {
   return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }).trim()
@@ -31,6 +30,9 @@ function merge() {
   const base = stable(previous.tag)
   assert.equal(git('rev-parse', 'HEAD'), head)
   assert.equal(git('status', '--porcelain'), '', 'Expected a clean checkout')
+  if (existsSync(pin)) {
+    assert.deepEqual(JSON.parse(readFileSync(pin, 'utf8')), previous, 'Baseline differs from plan')
+  }
   assert.equal(JSON.parse(readFileSync('package.json', 'utf8')).version, previous.tag.slice(1))
   assert.notEqual(tag, previous.tag, 'No version change to integrate')
   const changed = next.findIndex((value, i) => value !== base[i])
@@ -40,31 +42,45 @@ function merge() {
   // Stable cuts can be cherry-picks. Reapply only the fork delta, using the exact prior release.
   let merged
   try {
-    merged = git('merge-tree', '--write-tree', `--merge-base=${previous.commit}`, upstream, head)
-  } catch (error) {
-    console.error(
-      'Cannot combine upstream and fork. No branch or release was updated.',
-      error.stdout
+    merged = git(
+      'merge-tree',
+      '--write-tree',
+      '--name-only',
+      `--merge-base=${previous.commit}`,
+      upstream,
+      head
     )
-    throw error
+  } catch (error) {
+    if (error.status !== 1 || !error.stdout) {
+      throw error
+    }
+    const paths = error.stdout.split('\n\n')[0].trim().split('\n').slice(1)
+    const summary = [
+      `### ${previous.tag} → ${tag} stopped with ${paths.length} conflicting files`,
+      '',
+      `Stackstone ${head} was left unchanged. Resolve the conflicts before syncing.`,
+      '',
+      ...paths.map((path) => `    ${path}`),
+      ''
+    ].join('\n')
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary)
+    }
+    console.error(error.stdout)
+    throw new Error(`Cannot merge ${tag} into ${head}: ${paths.length} conflicting files`)
   }
   assert.match(merged, /^[a-f0-9]{40}$/)
   git('read-tree', '-m', '-u', merged)
   // Release automation is maintained in the fork. Upstream changes cannot install workflows.
-  git(
-    'restore',
-    '--source',
-    head,
-    '--staged',
-    '--worktree',
-    '--',
-    '.github/workflows',
-    '.github/orca-zcode'
-  )
+  const protectedPaths = ['.github/workflows', '.github/orca-zcode']
+  const tracked = protectedPaths.filter((path) => git('ls-tree', head, '--', path))
+  if (tracked.length) {
+    git('restore', '--source', head, '--staged', '--worktree', '--', ...tracked)
+  }
   writeFileSync(pin, `${JSON.stringify({ tag, commit: upstream }, null, 2)}\n`)
   git('add', '--', pin)
   assert.equal(JSON.parse(readFileSync('package.json', 'utf8')).version, tag.slice(1))
-  git('diff', '--cached', '--exit-code', head, '--', '.github/workflows', '.github/orca-zcode')
+  git('diff', '--cached', '--exit-code', head, '--', ...protectedPaths)
   Object.assign(process.env, {
     GIT_AUTHOR_NAME: 'github-actions[bot]',
     GIT_AUTHOR_EMAIL: '41898282+github-actions[bot]@users.noreply.github.com',

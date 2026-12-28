@@ -22,7 +22,10 @@ env:
 
 jobs:
   plan:
-    if: github.repository == 'lt5227/orca' && github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'lt5227/orca' &&
+      (github.ref == 'refs/heads/main' ||
+      (github.event_name == 'workflow_dispatch' && inputs.dry_run && startsWith(github.ref, 'refs/heads/chore/')))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -87,19 +90,24 @@ jobs:
           pnpm tc:node
           pnpm tc:web
           pnpm tc:cli
-      - name: Test Stackstone features and update discovery
+      - name: Test Stackstone enhancements against the merged release
+        env:
+          BASE: ${{ fromJSON(needs.plan.outputs.plan).previous.commit }}
+          PRODUCT: ${{ fromJSON(needs.plan.outputs.plan).head }}
         run: |
-          tests=(
-            zcode-release.test.ts zcode-login.test.ts session-groups.test.ts
-            followed-conversation.test.ts google-follow.test.ts
-            transcript-opencode-sqlite-query.test.ts orca-chat-delete.test.ts
-            acp-structured-handshake-session-open.test.ts
-            structured-agent-session-launch-identity.test.ts
-            use-native-chat-live-session.test.tsx
+          git diff --no-renames --name-only --diff-filter=AM -z "$BASE" "$PRODUCT" -- \
+            'src/**/*.test.ts' 'src/**/*.test.tsx' > "$RUNNER_TEMP/stackstone-tests"
+          mapfile -d '' -t tests < "$RUNNER_TEMP/stackstone-tests"
+          if (( ${#tests[@]} == 0 )); then
+            echo '::error::No Stackstone regression tests found in the product diff'
+            exit 1
+          fi
+          tests+=(
+            src/main/acp/session/start/acp-structured-handshake-session-open.test.ts
+            src/main/native-chat/chat-deletion/orca-chat-delete.test.ts
+            src/renderer/src/lib/agent-session/chat-deletion/orca-chat-delete.test.ts
           )
-          for test in "${tests[@]}"; do
-            git ls-files --error-unmatch "*/$test" >/dev/null
-          done
+          git --literal-pathspecs ls-files --error-unmatch -- "${tests[@]}"
           pnpm test "${tests[@]}" --maxWorkers=2
       - name: Validate upstream changes against the original branch
         env:
@@ -109,6 +117,7 @@ jobs:
   advance:
     needs: [plan, verify]
     if: >-
+      github.repository == 'lt5227/orca' && github.ref == 'refs/heads/main' &&
       needs.verify.result == 'success' && needs.verify.outputs.commit != '' &&
       (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false))
     runs-on: ubuntu-24.04

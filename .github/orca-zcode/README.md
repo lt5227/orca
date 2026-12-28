@@ -1,12 +1,14 @@
 # Orca Stackstone updates and macOS releases
 
-Develop on [orca-stackstone](https://github.com/lt5227/orca/tree/orca-stackstone). Both workflows use the controllers on the fork’s default branch `main`. They read the remote product tip and its upstream pin in `config/orca-zcode-upstream.json`. Local commits must be pushed separately. Follow the [fork guide](../fork/README.md) for maintenance and upstream PRs.
+Develop on [orca-stackstone](https://github.com/lt5227/orca/tree/orca-stackstone). Production runs use the controllers on the fork’s default branch `main`. They read the remote product tip and its upstream pin in `config/orca-zcode-upstream.json`. Local commits must be pushed separately. Follow the [fork guide](../fork/README.md) for maintenance and upstream PRs.
 
 ## Stable updates on Linux
 
 [Stable sync](https://github.com/lt5227/orca/actions/workflows/orca-stackstone-sync.yml) checks at 02:23 and 14:23 UTC. It picks the newest published stable desktop release matching `vX.Y.Z`, ignoring drafts and prereleases. Without a newer release it stops after planning. Manual runs on `main` default to a dry run. Clear `dry_run` to allow the same update as a scheduled run.
 
-A read-only Ubuntu job verifies both tag commits and merges with the pinned release as the base, preserving the fork’s workflows and controllers. It runs type checks, focused product tests and the changed-code checks. A separate writer recreates the commit without running product code, compares it with the tested SHA and checks the original remote tip before a fast-forward push to `orca-stackstone`. Sync creates no tags or packages.
+To preview controller changes on a `chore/*` branch, manually dispatch with `dry_run=true`. Only `main` can advance the product branch. If a rebuilt product lacks a pin, sync looks up the official tag matching its package version and requires the tag commit to be an ancestor of the exact product tip. The candidate records the new pin. Packaging still requires a pin.
+
+A read-only Ubuntu job verifies both tag commits and performs a three-way merge, preserving the fork’s workflows and controllers. Conflicts stop the run and appear in its summary. A clean merge proceeds to type checks, tests added or modified by the fork, session regressions and changed-code checks. A separate writer recreates the commit without running product code, compares it with the tested SHA and checks the original remote tip before a fast-forward push to `orca-stackstone`. Sync creates no tags or packages.
 
 ## Manual macOS releases
 
