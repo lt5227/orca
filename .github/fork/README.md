@@ -39,10 +39,11 @@ git -C ../orca-maintenance diff --stat origin/main...HEAD
 
 [Linux 正式版同步](https://github.com/lt5227/orca/actions/workflows/orca-stackstone-sync.yml) 每天北京时间 10:23、22:23 从 Fork 的 `main` 检查官方桌面版发布记录。调度可能延迟。忽略草稿、预发布版和不符合 `vX.Y.Z` 的标签。只合入比当前基线更新的最高正式版，无新版时跳过合并和测试。
 
-1. 手动运行请选择 `main`。默认勾选 `dry_run`，只合并和测试。取消勾选才会在验证通过后更新远端。云端只读取远端 `orca-stackstone`，不包含本地提交。
-2. [整合脚本](../orca-zcode/integrate.mjs) 用 `config/orca-zcode-upstream.json` 记录的精确标签和提交作三方合并基线，保留自用增强、工作流和控制脚本。只读任务在 Ubuntu 上安装锁定依赖，运行类型检查、Stackstone 回归测试和增量检查。
-3. 只有验证成功，独立的写入任务才会重新生成候选提交。提交号须与测试结果相同，远端分支须仍在原位置。仅以普通快进方式更新 `orca-stackstone`。遇到冲突、标签变动、检查失败或分支前进就停止。冲突需按精确标签人工解决，同步更新版本与基线，验证后再推送。分支已前进时从最新提交重新运行。
-4. 本地开发前运行 `git fetch origin orca-stackstone` 和 `git rev-list --left-right --count origin/orca-stackstone...orca-stackstone`。左侧是仅远端存在的提交数，右侧是仅本地存在的提交数。仅远端领先时，在干净的自用工作树中执行 `git merge --ff-only origin/orca-stackstone`。有分叉时先核对双方提交，禁止强推覆盖。
+1. 手动运行默认勾选 `dry_run`，只合并和测试。维护工作流时可在 `chore/*` 分支试跑，只有在 `main` 上取消勾选并通过验证才能手动更新远端。云端只读取远端 `orca-stackstone`，不包含本地提交。
+2. [规划脚本](../orca-zcode/plan.mjs) 优先校验 `config/orca-zcode-upstream.json` 的标签和提交。重建分支后若缺少该文件，只有同步任务可按 `package.json` 的版本寻找官方标签，并要求标签提交是当前产品提交的祖先。无法证明时停止。合并成功后在候选提交中写入新的基线。
+3. [整合脚本](../orca-zcode/integrate.mjs) 以核实的提交作三方合并基线，保留产品分支的工作流和控制脚本。冲突文件列在运行摘要中。只读任务在 Ubuntu 上安装锁定依赖，运行类型检查、产品相对原基线新增和修改的桌面测试、会话回归测试及增量检查。
+4. 只有验证成功，独立的写入任务才会重新生成候选提交。提交号须与测试结果相同，远端分支须仍在原位置。仅以普通快进方式更新 `orca-stackstone`。遇到冲突、标签变动、检查失败或分支前进就停止。冲突需按精确标签人工解决，同步更新版本与基线，验证后再推送。分支已前进时从最新提交重新运行。
+5. 本地开发前运行 `git fetch origin orca-stackstone` 和 `git rev-list --left-right --count origin/orca-stackstone...orca-stackstone`。左侧是仅远端存在的提交数，右侧是仅本地存在的提交数。仅远端领先时，在干净的自用工作树中执行 `git merge --ff-only origin/orca-stackstone`。有分叉时先核对双方提交，禁止强推覆盖。
 
 [Orca Stackstone macOS](https://github.com/lt5227/orca/actions/workflows/orca-zcode-release.yml) 保持手动停用。只有仓库所有者明确要求才启用，并从 `main` 手动打包远端自用分支已固定的版本。发布只推送新标签和产物，不更新分支。后台停用状态需在 GitHub 单独核对。
 

@@ -8,7 +8,7 @@ const fork = 'lt5227/orca'
 const source = 'stablyai/orca'
 const branch = 'orca-stackstone'
 
-async function github(path) {
+async function github(path, { allowMissing = false } = {}) {
   const response = await fetch(`https://api.github.com/repos/${path}`, {
     headers: {
       Accept: 'application/vnd.github+json',
@@ -17,6 +17,9 @@ async function github(path) {
     redirect: 'error',
     signal: AbortSignal.timeout(30_000)
   })
+  if (allowMissing && response.status === 404) {
+    return null
+  }
   assert.ok(response.ok, `GitHub ${path}: HTTP ${response.status}`)
   return response.json()
 }
@@ -90,13 +93,32 @@ export function nextStableTag(releases, pin) {
   return latest === tag && tag !== pin.tag ? tag : null
 }
 
-async function plan() {
-  const head = remoteCommit(fork, `refs/heads/${branch}`)
-  const file = await github(`${fork}/contents/config/orca-zcode-upstream.json?ref=${head}`)
+async function upstreamPin(head, sync) {
+  const file = await github(`${fork}/contents/config/orca-zcode-upstream.json?ref=${head}`, {
+    allowMissing: sync
+  })
+  if (file === null) {
+    // A rebuilt branch may lack a pin. Its version alone cannot prove the merge base.
+    const manifest = await github(`${fork}/contents/package.json?ref=${head}`)
+    const { version } = JSON.parse(Buffer.from(manifest.content, 'base64').toString('utf8'))
+    assert.match(version, /^\d+\.\d+\.\d+$/)
+    const tag = `v${version}`
+    const commit = remoteCommit(source, `refs/tags/${tag}`)
+    const comparison = await github(`${fork}/compare/${commit}...${head}?per_page=1`)
+    assert.equal(comparison.merge_base_commit?.sha, commit, `${tag} is not an ancestor of ${head}`)
+    console.log(`Verified unpinned baseline ${tag} (${commit}) for ${head}`)
+    return { tag, commit }
+  }
   const pin = JSON.parse(Buffer.from(file.content, 'base64').toString('utf8'))
   assert.match(pin.tag, /^v\d+\.\d+\.\d+$/)
   assert.match(pin.commit, /^[a-f0-9]{40}$/)
   assert.equal(remoteCommit(source, `refs/tags/${pin.tag}`), pin.commit, 'Stable tag moved')
+  return { tag: pin.tag, commit: pin.commit }
+}
+
+async function plan() {
+  const head = remoteCommit(fork, `refs/heads/${branch}`)
+  const pin = await upstreamPin(head, process.argv[2] === 'sync')
   if (process.argv[2] === 'sync') {
     const tag = nextStableTag(await github(`${source}/releases?per_page=100`), pin)
     if (!tag) {
@@ -104,7 +126,7 @@ async function plan() {
       return
     }
     const upstream = remoteCommit(source, `refs/tags/${tag}`)
-    output({ head, upstream, tag, timestamp: new Date().toISOString() })
+    output({ head, previous: pin, upstream, tag, timestamp: new Date().toISOString() })
     return
   }
   assert.equal(process.argv[2], 'package')
