@@ -28,8 +28,8 @@ export async function syncAntigravityDesktop(
   if (!host || !sessionId || !chat) {
     return { enabled, listRevision }
   }
-  const state = await readAntigravityDesktopChatState(chat, host.agentRunning(sessionId))
-  if (enabled && !host.agentRunning(sessionId)) {
+  const state = await readAntigravityDesktopChatState(chat, host.reads.agentRunning(sessionId))
+  if (enabled && !host.reads.agentRunning(sessionId)) {
     const revisions = caughtUpTo.get(host) ?? new Map<string, number>()
     caughtUpTo.set(host, revisions)
     if (revisions.get(sessionId) !== listRevision) {

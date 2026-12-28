@@ -5,11 +5,11 @@ import { agentSessionAccountHomePath } from '../../../shared/agent-session/lifec
 import type { AgentSessionConversationView } from '../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import type { AntigravityDesktopSyncResult } from '../../../shared/agent-session/antigravity-desktop/antigravity-desktop-sync'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
-import { isAntigravityHostAccountHome } from '../antigravity-host-acp'
+import { isAntigravityHostAccountHome } from '../acp/antigravity-host-acp'
 import {
   antigravityCanonicalAppDataDir,
   resolveAntigravitySessionSlot
-} from '../antigravity-session-store'
+} from '../sessions/antigravity-session-store'
 import {
   antigravityDesktopHasOpen,
   antigravityDesktopHold,

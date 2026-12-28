@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { agentSessionConversationView } from '../../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import * as foreignReads from '../../../foreign-sqlite-readers/foreign-sqlite-reader-spawn'
 import { readCodexGoneRunRollout } from '../../../foreign-sqlite-readers/readers/codex-gone-run-rollout'
-import { readTestJournalItems } from '../../../native-chat/agent-session-journal/journal-observation.test-support'
+import { readTestJournalItems } from '../../../native-chat/agent-session-journal/chat-reads/journal-observation.test-support'
 import { createAtRestHistorySink } from '../../../native-chat/agent-session-wire/acquisition/structured-agent-session-at-rest-history-sink'
 import { openStructuredAgentSessionConversationJournal } from '../../../native-chat/agent-session-wire/host/structured-agent-session-conversation-open'
 import { recordingStructuredAgentSessionLogger } from '../../../native-chat/agent-session-wire/host/testing/structured-agent-session-logger.test-fixture'
@@ -83,7 +83,7 @@ async function chatAtRest() {
     connection: codexWith([turn(0)]),
     threadId: THREAD_ID,
     sessionId: view.sessionId,
-    sink: createAtRestHistorySink(journal, view.currentFence)
+    sink: createAtRestHistorySink({ journal, record: view })
   })
 
   const codex = { turns: [turn(0)], reads: 0, beforeRead: () => {} }

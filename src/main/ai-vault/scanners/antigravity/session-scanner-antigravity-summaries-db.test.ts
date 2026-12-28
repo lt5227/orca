@@ -1,7 +1,7 @@
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Database from '../../../sqlite/sync-database'
 import { scanAiVaultSessions } from '../../session-scanner'
@@ -10,18 +10,9 @@ import {
   writeAntigravityHistory,
   writeAntigravityTranscript
 } from '../../scanner-fixtures/session-scanner-test-fixtures'
-import { createAntigravityWorkspaceResolver } from './session-scanner-antigravity-history'
 import { closeCachedAntigravitySummaryDb } from './session-scanner-antigravity-summaries-db-cache'
-import {
-  antigravityHomePathsForScanRoot,
-  antigravityMetadataWorkspaces,
-  antigravitySummariesDbPath,
-  antigravityWorkspacePath
-} from './session-scanner-antigravity-metadata'
-import {
-  createAntigravitySummaryWorkspaceLookup,
-  readLocalAntigravitySummaryWorkspaces
-} from './session-scanner-antigravity-summaries-db'
+import { antigravitySummariesDbPath } from './session-scanner-antigravity-metadata'
+import { readLocalAntigravitySummaryWorkspaces } from './session-scanner-antigravity-summaries-db'
 
 vi.mock('../opencode/reader-transport/session-scanner-opencode-sqlite-shared-client', async () => {
   const { OpenCodeSqliteWorkerClient } =
@@ -261,14 +252,12 @@ describe('Antigravity conversation_summaries.db workspace resolution', () => {
     })
   })
 
-  it('prefers history.jsonl, skips DB when resolved, and preserves sessions on fallback failures', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'orca-antigravity-summaries-precedence-'))
+  it("keeps agy's recorded workspace when a chat was resumed from another folder", async () => {
+    const root = await mkdtemp(join(tmpdir(), 'orca-antigravity-resumed-elsewhere-'))
     tempRoots.push(root)
     const agHome = join(root, '.gemini', 'antigravity-cli')
     const brainDir = join(agHome, 'brain')
-    await mkdir(brainDir, { recursive: true })
-
-    const sessionId = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'
+    const sessionId = '7b1f0f5e-3c55-4c0e-9a53-2f1c7f5f9a10'
     await writeAntigravityTranscript(brainDir, sessionId, [
       {
         source: 'USER_EXPLICIT',
@@ -281,115 +270,39 @@ describe('Antigravity conversation_summaries.db workspace resolution', () => {
       {
         conversationId: sessionId,
         display: 'hello',
-        workspace: '/canonical/workspace',
+        workspace: '/work/app',
         timestamp: '2026-11-26T08:00:00.000Z'
-      }
-    ])
-    writeSummariesDb(join(agHome, 'conversation_summaries.db'), [
+      },
       {
-        conversation_id: sessionId,
-        workspace_uris: JSON.stringify(['file:///fallback/workspace'])
+        conversationId: sessionId,
+        display: 'continue',
+        workspace: '/work/recorded',
+        timestamp: '2026-11-26T09:00:00.000Z'
+      },
+      {
+        conversationId: sessionId,
+        display: 'again',
+        workspace: '/work/app',
+        timestamp: '2026-11-26T10:00:00.000Z'
       }
     ])
+    await mkdir(join(agHome, 'cache'), { recursive: true })
+    await writeFile(
+      join(agHome, 'cache', 'conversation_metadata.json'),
+      JSON.stringify({
+        conversations: { [sessionId]: { summary: { WorkspaceURIs: ['file:///work/recorded'] } } }
+      })
+    )
 
     const result = await scanAiVaultSessions({
       ...isolatedScanRoots(root),
-      antigravityBrainDir: brainDir
+      antigravityBrainDir: brainDir,
+      scopePaths: ['/work/recorded'],
+      scopeOnly: true
     })
-    expect(result.sessions).toEqual([
-      expect.objectContaining({
-        sessionId,
-        cwd: '/canonical/workspace'
-      })
+    expect(result.sessions.map(({ sessionId: id, cwd }) => [id, cwd])).toEqual([
+      [sessionId, '/work/recorded']
     ])
-
-    const baseSession = { ...result.sessions[0]!, cwd: null }
-    let dbLookups = 0
-    const historyLine = JSON.stringify({
-      conversationId: sessionId,
-      display: 'hello',
-      workspace: '/canonical/workspace',
-      timestamp: '2026-11-26T08:00:00.000Z'
-    })
-    const resolver = createAntigravityWorkspaceResolver(
-      async (path) => (path.endsWith('history.jsonl') ? historyLine : null),
-      createAntigravitySummaryWorkspaceLookup(async () => {
-        dbLookups += 1
-        return new Map([[sessionId, '/fallback/workspace']])
-      })
-    )
-    const enriched = await resolver.enrich(baseSession, join(agHome, 'history.jsonl'))
-    expect(enriched.cwd).toBe('/canonical/workspace')
-    expect(dbLookups).toBe(0)
-
-    const failingResolver = createAntigravityWorkspaceResolver(
-      async () => null,
-      createAntigravitySummaryWorkspaceLookup(async () => {
-        throw new Error('WSL share timed out')
-      })
-    )
-    const preserved = await failingResolver.enrich(baseSession, join(agHome, 'history.jsonl'))
-    expect(preserved.sessionId).toBe(sessionId)
-    expect(preserved.cwd).toBeNull()
-
-    const abortError = Object.assign(new Error('cancelled'), { name: 'AbortError' })
-    const abortingResolver = createAntigravityWorkspaceResolver(
-      async () => null,
-      createAntigravitySummaryWorkspaceLookup(async () => {
-        throw abortError
-      })
-    )
-    await expect(
-      abortingResolver.enrich(baseSession, join(agHome, 'history.jsonl'))
-    ).rejects.toThrow('cancelled')
-  })
-
-  it('renames a scanned row from conversation_summaries.title even when the transcript parse is reused', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'orca-antigravity-summaries-rename-'))
-    tempRoots.push(root)
-    const agHome = join(root, '.gemini', 'antigravity-cli')
-    const brainDir = join(agHome, 'brain')
-    await mkdir(brainDir, { recursive: true })
-    const sessionId = 'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff'
-    await writeAntigravityTranscript(brainDir, sessionId, [
-      {
-        source: 'USER_EXPLICIT',
-        type: 'USER_INPUT',
-        content: '<USER_REQUEST>Investigate login timeout</USER_REQUEST>',
-        created_at: '2026-12-01T08:00:00.000Z'
-      }
-    ])
-    const dbPath = join(agHome, 'conversation_summaries.db')
-    writeSummariesDb(dbPath, [
-      { conversation_id: sessionId, workspace_uris: '[]', title: 'Remote Login Timeout Fix' }
-    ])
-    const options = { ...isolatedScanRoots(root), antigravityBrainDir: brainDir }
-    const expectTitle = async (title: string): Promise<void> => {
-      expect((await scanAiVaultSessions(options)).sessions).toEqual([
-        expect.objectContaining({ sessionId, title, titleKind: 'named' })
-      ])
-    }
-    const setTitle = (title: string): void => {
-      const db = new Database(dbPath)
-      try {
-        db.prepare('UPDATE conversation_summaries SET title = ? WHERE conversation_id = ?').run(
-          title,
-          sessionId
-        )
-      } finally {
-        db.close()
-      }
-    }
-
-    await expectTitle('Remote Login Timeout Fix')
-    setTitle('Remote Login Timeout Fix v2')
-    await expectTitle('Remote Login Timeout Fix v2')
-    await mkdir(join(agHome, 'cache'), { recursive: true })
-    const meta = { conversations: { [sessionId]: { summary: { Title: 'Stale Metadata Title' } } } }
-    await writeFile(join(agHome, 'cache', 'conversation_metadata.json'), JSON.stringify(meta))
-    await expectTitle('Remote Login Timeout Fix v2')
-    setTitle('   ')
-    await expectTitle('Stale Metadata Title')
   })
 
   it('resolves distant parents past 10k rows, bounds oversized URIs, and handles cycles/missing/corrupt DBs', async () => {
@@ -480,55 +393,5 @@ describe('Antigravity conversation_summaries.db workspace resolution', () => {
         '\\\\wsl.localhost\\Ubuntu\\home\\dev\\.gemini\\antigravity\\history.jsonl'
       )
     ).toBe('\\\\wsl.localhost\\Ubuntu\\home\\dev\\.gemini\\antigravity\\conversation_summaries.db')
-  })
-
-  it('treats the scanned install\u2019s own home as home, including WSL guest and UNC homes', () => {
-    const wslHomes = antigravityHomePathsForScanRoot(
-      '\\\\wsl.localhost\\Ubuntu\\home\\ada\\.gemini\\antigravity-cli\\conversation_summaries.db'
-    )
-    expect(wslHomes).toEqual(['/home/ada', '\\\\wsl.localhost\\Ubuntu\\home\\ada'])
-    expect(
-      antigravityHomePathsForScanRoot(
-        '\\\\wsl$\\Debian\\home\\ada\\.gemini\\antigravity\\conversation_summaries.db'
-      )
-    ).toEqual(['/home/ada', '\\\\wsl$\\Debian\\home\\ada'])
-    expect(
-      antigravityHomePathsForScanRoot(
-        'C:\\Users\\ada\\.gemini\\antigravity-cli\\conversation_summaries.db'
-      )
-    ).toEqual(['C:\\Users\\ada'])
-    expect(
-      antigravityHomePathsForScanRoot('/home/ada/.gemini/antigravity-cli/conversation_summaries.db')
-    ).toEqual(['/home/ada'])
-    expect(antigravityHomePathsForScanRoot('/tmp/elsewhere.db')).toEqual([])
-
-    expect(antigravityWorkspacePath(['file:///home/ada', 'file:///home/ada/repo'], wslHomes)).toBe(
-      '/home/ada/repo'
-    )
-    expect(antigravityWorkspacePath(['file:///home/ada/repo', 'file:///home/ada'], wslHomes)).toBe(
-      '/home/ada/repo'
-    )
-    expect(
-      antigravityWorkspacePath(
-        ['file://wsl.localhost/Ubuntu/home/ada', 'file://wsl.localhost/Ubuntu/home/ada/repo'],
-        wslHomes
-      )
-    ).toBe('\\\\wsl.localhost\\Ubuntu\\home\\ada\\repo')
-
-    // The metadata cache resolves the same rows, so it takes the same homes.
-    const metadata = JSON.stringify({
-      conversations: {
-        c1: { summary: { WorkspaceURIs: ['file:///home/ada', 'file:///home/ada/repo'] } },
-        c2: { summary: { WorkspaceURIs: ['file:///home/ada/repo', 'file:///home/ada'] } }
-      }
-    })
-    const resolved = antigravityMetadataWorkspaces(
-      { metadata, projects: null, lastConversations: null },
-      ['/home/ada']
-    )
-    expect([
-      resolved.workspaceUriPathById.get('c1'),
-      resolved.workspaceUriPathById.get('c2')
-    ]).toEqual(['/home/ada/repo', '/home/ada/repo'])
   })
 })

@@ -1,8 +1,9 @@
+import { Readable } from 'node:stream'
 import { expect, it } from 'vitest'
 import { learnUnderName, titleUnderName } from '../../shared/session-groups/session-names'
 import { createCodebuddySessionResumeState } from '../ai-vault/scanners/codebuddy/session-scanner-codebuddy-parser'
 import { copilotGivenName } from '../ai-vault/scanners/copilot/session-scanner-copilot-workspace-name'
-import { parseClineSessionContent } from '../ai-vault/scanners/cline/session-scanner-cline-parser'
+import { parseClineSessionDocuments } from '../ai-vault/scanners/cline/session-scanner-cline-parser'
 
 const file = { path: '/s/a/a.json', mtimeMs: 1, modifiedAt: '2026-01-01T00:00:00.000Z' }
 
@@ -31,17 +32,23 @@ it('keeps a CodeBuddy rename over the summaries written after it', async () => {
   expect(await title()).toEqual(['Refunds v2', 'named'])
 })
 
-it('tells a Cline rename from the title Cline made of the first prompt', () => {
-  const title = (prompt: string, given: string) => {
+it('tells a Cline rename from the title Cline made of the first prompt', async () => {
+  const title = async (prompt: string, given: string) => {
     const manifest = JSON.stringify({ session_id: 'a', prompt, metadata: { title: given } })
-    const session = parseClineSessionContent(file, manifest, null, 'linux')
+    const session = await parseClineSessionDocuments(
+      file,
+      Readable.from([Buffer.from(manifest)]),
+      () => Readable.from([Buffer.from('{}')]),
+      'linux',
+      {}
+    )
     return [session?.title, session?.titleKind]
   }
   const prompt = '<user_input mode="act">fix the refund bug\nand add a test</user_input>'
-  expect(title(prompt, 'fix the refund bug')[1]).toBeUndefined()
-  expect(title('x'.repeat(200), 'x'.repeat(120))[1]).toBeUndefined()
-  expect(title('<Button> is <b>off</b>', '<Button> is <b>off</b>')[1]).toBeUndefined()
-  expect(title(prompt, 'refund bug')).toEqual(['refund bug', 'named'])
+  expect((await title(prompt, 'fix the refund bug'))[1]).toBeUndefined()
+  expect((await title('x'.repeat(200), 'x'.repeat(120)))[1]).toBeUndefined()
+  expect((await title('<Button> is <b>off</b>', '<Button> is <b>off</b>'))[1]).toBeUndefined()
+  expect(await title(prompt, 'refund bug')).toEqual(['refund bug', 'named'])
 })
 
 it('drops a name given in Orca only for one the user gives in the agent later', () => {

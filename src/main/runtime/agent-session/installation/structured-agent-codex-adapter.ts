@@ -4,7 +4,7 @@ import { createCodexAtRestSkillCatalog } from '../../../codex/structured/catalog
 import { CODEX_STRUCTURED_AGENT } from '../../../codex/structured/launch/codex-structured-agent-definition'
 import { codexStructuredLaunchPart } from '../../../codex/structured/launch/codex-structured-launch-resolution'
 import { withSupportedCodexCli } from '../../../codex/structured/launch/codex-cli-installation-error'
-import type { SavedProviderTurnReads } from '../../../native-chat/agent-session-journal/journal-provider-turn-saved'
+import type { SavedProviderTurnReads } from '../../../native-chat/agent-session-journal/chat-reads/journal-provider-turn-saved'
 import { journalSqlReads } from '../../../native-chat/agent-session-journal/journal-sql-reads'
 import { agentModelCatalogStore } from '../../../native-chat/agent-model-catalog/agent-model-catalog-store'
 import {

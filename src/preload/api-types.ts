@@ -51,7 +51,7 @@ import type {
   MacosTccPromptsApi,
   NotificationsApi
 } from './api/desktop-permissions/os-permission-api'
-import type { PetApi } from './api/pets/pet-api'
+import type { PetApi, PetWindowApi } from './api/pets/pet-api'
 import type { AppIconApi } from './api/window-ui/app-icon-api'
 import type { BrowserPasswordsApi } from './api/browser/browser-passwords-api'
 import type { PluginsApi } from './api/plugins/plugin-host-api'
@@ -138,6 +138,7 @@ export type PreloadApi = {
   telemetryGetConsentState: TelemetryApi['telemetryGetConsentState']
   telemetryAssignBrowserExtensionsBanner: TelemetryApi['telemetryAssignBrowserExtensionsBanner']
   telemetryAcknowledgeBanner: TelemetryApi['telemetryAcknowledgeBanner']
+  telemetryCountOpen?: TelemetryApi['telemetryCountOpen']
   agentCliAutoUpdate: typeof agentCliAutoUpdateApi
   settings: SettingsApi
   agentAwake: AgentAwakeApi
@@ -170,6 +171,7 @@ export type PreloadApi = {
   avatarGeneration: AvatarGenerationApi
   skills: SkillsApi
   pet: PetApi
+  petWindow: PetWindowApi
   appIcon: AppIconApi
   browser: BrowserApi
   browserPasswords: BrowserPasswordsApi
@@ -222,8 +224,6 @@ export type PreloadApi = {
   wslMove: WslMoveApi
   wslDriveProject: WslDriveProjectApi
   wslDriveUnc: WslDriveUncConversionApi
-  pwsh: RuntimeApi['pwsh']
-  gitBash: RuntimeApi['gitBash']
   plugins: PluginsApi
   agentStatus: AgentStatusApi
   mobile: MobileApi

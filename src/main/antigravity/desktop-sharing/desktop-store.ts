@@ -3,8 +3,8 @@
 
 import { dirname, join } from 'node:path'
 import { ANTIGRAVITY_DESKTOP_ORIGIN } from '../../../shared/agent-session/lifecycle/provider-handles/antigravity-session-origin'
-import { hasCommittedAntigravityConversationDb } from '../antigravity-session-slot-lookup'
-import { isSafeAntigravityConversationId } from '../antigravity-brain-paths'
+import { hasCommittedAntigravityConversationDb } from '../sessions/antigravity-session-slot-lookup'
+import { isSafeAntigravityConversationId } from '../transcripts/antigravity-brain-paths'
 import { antigravityDesktopSharingOn } from './desktop-sharing-switch'
 
 export const antigravityDesktopStore = (geminiDir: string): string =>

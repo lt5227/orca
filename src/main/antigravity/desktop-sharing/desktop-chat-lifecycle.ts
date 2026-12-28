@@ -8,8 +8,11 @@ const RELEASE_DELAYS_MS = [300, 1_000, 3_000, 10_000, 30_000]
 
 type SharingHost = Pick<
   StructuredAgentSessionHost,
-  'subscribeTurnCompletions' | 'releaseIdleSession' | 'agentRunning' | 'sessionAgent'
-> & { deps: { store: Pick<StructuredAgentSessionHost['deps']['store'], 'getConversation'> } }
+  'subscribeTurnCompletions' | 'releaseIdleSession'
+> & {
+  reads: Pick<StructuredAgentSessionHost['reads'], 'agentRunning' | 'sessionAgent'>
+  deps: { store: Pick<StructuredAgentSessionHost['deps']['store'], 'getConversation'> }
+}
 
 /** Ends the agent of a chat on a desktop conversation whenever it goes idle. One kept for the next
  *  message would answer from its own memory and overwrite what the desktop app added meanwhile. */
@@ -50,7 +53,7 @@ export function releaseAntigravityDesktopChatsWhenIdle(
       return false
     }
     await host.releaseIdleSession(sessionId, true)
-    if (host.agentRunning(sessionId)) {
+    if (host.reads.agentRunning(sessionId)) {
       return attempt < RELEASE_DELAYS_MS.length
     }
     noteOrcaWroteDesktopConversation(chat.conversationId)
@@ -62,7 +65,10 @@ export function releaseAntigravityDesktopChatsWhenIdle(
     onObserved: (sessionId, running) => {
       if (running) {
         cancel(sessionId)
-      } else if (host.sessionAgent(sessionId) === 'antigravity' && host.agentRunning(sessionId)) {
+      } else if (
+        host.reads.sessionAgent(sessionId) === 'antigravity' &&
+        host.reads.agentRunning(sessionId)
+      ) {
         schedule(sessionId)
       }
     }

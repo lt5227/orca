@@ -10,7 +10,7 @@ import {
   readDeletedChats,
   stampDeletedChats,
   writeDeletedChat
-} from '../agent-session-journal/journal-deleted-chats'
+} from '../agent-session-journal/maintenance/journal-deleted-chats'
 import { setStructuredAgentSessionHost } from '../agent-session-wire/host/structured-agent-session-registry'
 import type { AiVaultSession } from '../../../shared/ai-vault/contracts/ai-vault-types'
 import { DeletedChats, type DeletedChat } from './deleted-chats'

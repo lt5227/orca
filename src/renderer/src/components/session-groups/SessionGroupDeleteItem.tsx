@@ -5,7 +5,7 @@ import { MenuItemBlockedReason } from '@/components/ui/menu-item-blocked-reason'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { orcaChatGroupDeleteReason } from '@/lib/agent-session/chat-deletion/orca-chat-delete'
 import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
-import { isBotGroupMemberSession } from '../../../../shared/bots/bot-group'
+import { isBotGroupMemberSession } from '../../../../shared/bots/groups/bot-group'
 import { SESSION_GROUP_MENU_PARTS, type SessionGroupMenuKind } from './session-group-menu-parts'
 
 // Groups hold only this computer's sessions, which can always be asked to delete.

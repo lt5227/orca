@@ -135,17 +135,13 @@ export function createCodexAtRestThreadSync(
       await runReader(
         record,
         invocation,
-        { timeoutMs: READ_TIMEOUT_MS, signal, experimentalApi: true },
+        { timeoutMs: READ_TIMEOUT_MS, signal, passive: true, experimentalApi: true },
         (connection) =>
           catchUpCodexThread({
             connection,
             threadId,
             sessionId,
-            sink: createAtRestHistorySink(
-              journal,
-              currentFence,
-              async () => (await fileVersion(file)) === version
-            ),
+            sink: createAtRestHistorySink(input, async () => (await fileVersion(file)) === version),
             signal,
             timeoutMs: READ_TIMEOUT_MS,
             logger,

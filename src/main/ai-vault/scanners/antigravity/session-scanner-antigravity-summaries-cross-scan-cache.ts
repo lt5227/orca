@@ -1,6 +1,7 @@
 import { wslGatedStat } from '../../../native-chat/transcript-filesystem/wsl-transcript-fs-access'
 import { DIRECTORY_MTIME_GRANULARITY_MS } from '../../discovery/session-discovery-stat-cache'
 import { throwIfAiVaultScanCancelled } from '../../scan-lifecycle/ai-vault-scan-cancellation'
+import { isDefinitiveAbsence } from '../../../../shared/errors/definitive-filesystem-absence'
 import type { AntigravitySummaryColumn } from './session-scanner-antigravity-summaries-column-reader'
 
 const MAX_CACHED_SUMMARY_DBS = 512
@@ -147,11 +148,6 @@ export function pickCachedSummaryValues(
   return result
 }
 
-function isMissingFileError(error: unknown): boolean {
-  const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : null
-  return code === 'ENOENT' || code === 'ENOTDIR'
-}
-
 function rethrowIfAborted(error: unknown, signal?: AbortSignal): void {
   throwIfAiVaultScanCancelled(signal)
   if (error instanceof Error && error.name === 'AbortError') {
@@ -172,7 +168,7 @@ export async function probeAntigravitySummaryDb(args: {
     stats = await wslGatedStat(dbPath, 'scan', signal)
   } catch (error) {
     rethrowIfAborted(error, signal)
-    if (!isMissingFileError(error)) {
+    if (!isDefinitiveAbsence(error)) {
       args.onTransientStatFailure()
     }
     return null
@@ -192,7 +188,7 @@ export async function probeAntigravitySummaryDb(args: {
     }
   } catch (error) {
     rethrowIfAborted(error, signal)
-    if (!isMissingFileError(error)) {
+    if (!isDefinitiveAbsence(error)) {
       walVerified = false
     }
   }

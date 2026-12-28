@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ANTIGRAVITY_LAUNCH_SPEC } from '../antigravity-acp-launch-spec'
+import { ANTIGRAVITY_LAUNCH_SPEC } from '../acp/antigravity-acp-launch-spec'
 import { releaseAntigravityDesktopChatsWhenIdle } from './desktop-chat-lifecycle'
 import { installAntigravityDesktopSharing } from './desktop-sharing-switch'
 
@@ -108,8 +108,7 @@ describe('the agent of a chat on a desktop conversation', () => {
     const releases: string[] = []
     const host: Parameters<typeof releaseAntigravityDesktopChatsWhenIdle>[0] = {
       deps: { store: { getConversation: () => null } },
-      sessionAgent: () => 'antigravity',
-      agentRunning: () => running,
+      reads: { sessionAgent: () => 'antigravity', agentRunning: () => running },
       releaseIdleSession: async (sessionId) => {
         releases.push(sessionId)
         running = releases.length < 2

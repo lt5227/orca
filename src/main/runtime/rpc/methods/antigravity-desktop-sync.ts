@@ -10,6 +10,7 @@ export const ANTIGRAVITY_DESKTOP_METHODS = [
     name: ANTIGRAVITY_DESKTOP_SYNC_METHOD,
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: AntigravityDesktopSyncParams,
     handler: async ({ sessionId }, ctx) => {
       // The history list asks before this process has built a chat host.

@@ -7,7 +7,28 @@ import {
   resetAiVaultSessionSourcesForTests
 } from '../../ai-vault/discovery/ai-vault-session-sources-registry'
 import type * as SessionDeleteCommand from '../../ai-vault/deletion/session-delete-command'
-import { codexChatHolding } from '../../ai-vault/structured-sessions/structured-session-ownership.test-support'
+import {
+  agentSessionLeaseFixture,
+  agentSessionRecordFixture
+} from '../../../shared/agent-session/lifecycle/records/agent-session-record.test-fixture'
+import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
+import { codexProviderHandle } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
+
+function codexChatHolding(sessionId: string, threadIds: string[]): AgentSessionRecord {
+  const lease = { ...agentSessionLeaseFixture(), sessionId }
+  const fixture = agentSessionRecordFixture(lease)
+  return {
+    ...fixture,
+    sessionId,
+    provider: 'codex',
+    providerHandleChain: threadIds.map((threadId, index) => ({
+      ...fixture.providerHandleChain[0]!,
+      linkId: `${sessionId}-${index}`,
+      handle: codexProviderHandle(threadId)
+    })),
+    lease
+  }
+}
 
 const { archiveCodexSessionWithCli, deleteCodexSessionWithCli } = vi.hoisted(() => ({
   archiveCodexSessionWithCli: vi.fn(async () => ({ outcome: 'deleted' })),

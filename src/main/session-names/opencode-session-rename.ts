@@ -16,9 +16,13 @@ export async function renameOpenCodeSession(input: {
   name: string
   environment: NodeJS.ProcessEnv
 }): Promise<AgentSessionRenameOutcome> {
+  const program = await resolveOpenCodeCommandForDelete()
+  if (!program) {
+    return { outcome: 'failed', reason: 'not-found', error: 'OpenCode CLI not found.' }
+  }
   const password = randomBytes(24).toString('base64url')
   const child = spawnProcess({
-    program: await resolveOpenCodeCommandForDelete(),
+    program,
     args: ['serve', '--hostname', '127.0.0.1', '--port', '0'],
     cwd: await resolveHiddenProbeCwdAsync(),
     env: {

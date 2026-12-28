@@ -102,7 +102,9 @@ async function nameChatAfterAgent(
     return
   }
   await (handMade || record.conversationNameSource === 'user'
-    ? chatRenames.adopt(chatId, name, () => host.setUserConversationName(chatId, name, 'rename'))
+    ? chatRenames.adopt(chatId, name, () =>
+        host.mutations.setUserConversationName(chatId, name, 'rename')
+      )
     : host.deps.conversationNaming?.setProviderName(chatId, name))
 }
 

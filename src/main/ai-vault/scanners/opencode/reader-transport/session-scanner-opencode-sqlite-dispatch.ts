@@ -17,6 +17,7 @@ import {
 } from '../../../../native-chat/transcript-history/opencode/transcript-opencode-sqlite-query'
 import { readTitleSource } from '../../../../session-names/title-source-query'
 import type { AiVaultScanIssue } from '../../../../../shared/ai-vault/contracts/ai-vault-types'
+import { errorMessage } from '../../../../../shared/errors/error-message'
 import { captureOpenCodeSqliteSession } from '../sqlite/session-scanner-opencode-sqlite-capture'
 import {
   listOpenCodeSqliteSessions,
@@ -150,6 +151,6 @@ export async function handleOpenCodeSqliteRequest(
       : await parse()
     return { id: request.id, ok: true, value: session }
   } catch (err) {
-    return { id: request.id, ok: false, error: err instanceof Error ? err.message : String(err) }
+    return { id: request.id, ok: false, error: errorMessage(err) }
   }
 }

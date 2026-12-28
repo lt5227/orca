@@ -41,6 +41,8 @@ export class DeletedChats {
     }
   }
 
+  sessionIds = (): string[] => [...this.sessions]
+
   hasSession = (sessionId: string): boolean => this.sessions.has(sessionId)
 
   hasConversation = (conversation: DeletedChatConversation): boolean =>

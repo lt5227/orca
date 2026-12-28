@@ -138,7 +138,7 @@ export function zcodeStructuredLaunchPart(
     // ZCode loads no linked skills folder, so every linked project's skills reach it as a list.
     const linkedSkills = await basis.linkedSkills()
     const instructions = await basis.instructions(
-      linkedSkillsSection(linkedSkills.projects, linkedSkills.projects)
+      linkedSkillsSection(linkedSkills, linkedSkills.projects)
     )
     const tools = await basis.toolServers()
     const model = parseZcodeModelOption(record.options?.model ?? '')
