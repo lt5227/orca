@@ -4,7 +4,7 @@ import {
   optionalBackgroundCompaction,
   savedProviderTurns
 } from './structured-agent-codex-adapter'
-import { createZcodeAdapter } from '../../../zcode/structured/session-lifecycle/zcode-runtime-registration'
+import { createZcodeAdapter } from './zcode-runtime-registration'
 import { freshCatalogListsModel } from '../model-catalog/fresh-model-listing'
 import { claudeStructuredLaunchPart } from '../../../claude/structured/launch/claude-structured-launch-resolution'
 import { withClaudeWorkspaceTrust } from '../../../claude/structured/launch/claude-structured-workspace-trust'

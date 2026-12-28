@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import type { ZcodeAppServerConnection } from '../../app-server/zcode-app-server-connection-types'
-import type { AgentChatPermissionChoice } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
-import type { AgentJournalDispatchRejection } from '../../../../shared/agent-session/failures/agent-session-failure-words'
-import type { AgentJournalItemIdentity } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
+import type { AgentChatPermissionChoice } from '#shared/agent-launch/permissions/agent-chat-permission-mode'
+import type { AgentJournalDispatchRejection } from '#shared/agent-session/failures/agent-session-failure-words'
+import type { AgentJournalItemIdentity } from '#shared/agent-session/journal/agent-session-journal-identity'
 import type { StructuredAgentSessionEventSink } from '../../../native-chat/agent-session-wire/journal-ingress/structured-agent-session-event-sink'
 import type { StructuredAgentSessionAtRestCommands } from '../../../native-chat/agent-session-wire/options/structured-agent-session-at-rest-commands'
 import type {
@@ -10,7 +10,6 @@ import type {
   StructuredAgentSessionLifecycleEvent
 } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import type { StructuredAgentSessionLogger } from '../../../native-chat/agent-session-wire/host/structured-agent-session-logger'
-import type { StructuredLaunchRequest } from '../../../runtime/agent-session/launch/structured-agent-launch-composition'
 import type { StructuredAgentCommandSettings } from '../../../native-chat/agent-launch/structured-agent-command-resolution'
 import type { ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
 import type { ZcodeSessionMcpServer } from '../../../bots/bot-tools-zcode'
@@ -85,7 +84,9 @@ export type ZcodeStructuredSessionDeps = {
 }
 
 export type ZcodeStructuredSessionAdapterDeps = {
-  resolveLaunch: (input: StructuredLaunchRequest) => Promise<ZcodeStructuredLaunch>
+  resolveLaunch: (
+    input: Pick<StructuredAgentSessionAcquireInput, 'identity' | 'spawnToken' | 'permissionMode'>
+  ) => Promise<ZcodeStructuredLaunch>
   /** Command settings the chat launch honors; disposable forks launch with the same program. */
   resolveCommandSettings?: () => StructuredAgentCommandSettings
   /** The resolved agent environment disposable forks run under (base + per-agent overlay). */
@@ -131,15 +132,4 @@ export type ZcodeSession = {
 
 export function mintZcodeAcquisitionGeneration(deps: ZcodeStructuredSessionAdapterDeps): string {
   return deps.mintAcquisitionGeneration?.() ?? randomUUID()
-}
-
-export function requireLiveZcodeSession(
-  sessions: Map<string, ZcodeSession>,
-  sessionId: string
-): ZcodeSession {
-  const session = sessions.get(sessionId)
-  if (!session || session.ended) {
-    throw new Error(`no live zcode app-server for session ${sessionId}`)
-  }
-  return session
 }

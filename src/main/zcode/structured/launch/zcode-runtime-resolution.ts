@@ -1,4 +1,4 @@
-import { close as closeFd, existsSync, openSync, readFileSync, readSync, statSync } from 'node:fs'
+import { access, open, readFile, stat, type FileHandle } from 'node:fs/promises'
 import { homedir, platform } from 'node:os'
 import { dirname, join, delimiter, resolve as resolvePath } from 'node:path'
 import { runProcess } from '@orca/process-host'
@@ -33,21 +33,35 @@ function bundledRuntimeCandidates(): string[] {
   return ['/opt/ZCode/resources/glm/zcode.cjs', '/usr/share/zcode/resources/glm/zcode.cjs']
 }
 
-export function findBundledZcodeRuntime(): string | null {
-  return bundledRuntimeCandidates().find((candidate) => existsSync(candidate)) ?? null
+async function fileExists(path: string): Promise<boolean> {
+  try {
+    await access(path)
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function findBundledZcodeRuntime(): Promise<string | null> {
+  for (const candidate of bundledRuntimeCandidates()) {
+    if (await fileExists(candidate)) {
+      return candidate
+    }
+  }
+  return null
 }
 
 /**
  * The app version the gateway expects in `User-Agent: ZCode/<version>`; headless launches without
  * it are rejected even with valid auth. Read from the bundle's own metadata, never Orca's version.
  */
-export function readBundledZcodeAppVersion(runtimePath: string): string | null {
+export async function readBundledZcodeAppVersion(runtimePath: string): Promise<string | null> {
   const dir = dirname(runtimePath)
   if (platform() === 'darwin') {
     for (const plist of [join(dir, '..', '..', 'Info.plist'), join(dir, '..', 'Info.plist')]) {
       try {
         const match = /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>/u.exec(
-          readFileSync(plist, 'utf8')
+          await readFile(plist, 'utf8')
         )
         const version = match?.[1]?.trim()
         if (version) {
@@ -59,7 +73,7 @@ export function readBundledZcodeAppVersion(runtimePath: string): string | null {
     }
   }
   for (const asar of [join(dir, '..', 'app.asar'), join(dir, '..', '..', 'app.asar')]) {
-    const version = readAsarPackageVersion(asar)
+    const version = await readAsarPackageVersion(asar)
     if (version) {
       return version
     }
@@ -68,12 +82,12 @@ export function readBundledZcodeAppVersion(runtimePath: string): string | null {
 }
 
 /** Read `package.json#version` from an Electron `app.asar` header without unpacking it. */
-function readAsarPackageVersion(asarPath: string): string | null {
-  let fd: number | undefined
+async function readAsarPackageVersion(asarPath: string): Promise<string | null> {
+  let fd: FileHandle | undefined
   try {
-    fd = openSyncReading(asarPath)
+    fd = await open(asarPath, 'r')
     const prefix = Buffer.alloc(16)
-    if (readSyncTo(fd, prefix, 16) < 16) {
+    if ((await fd.read(prefix, 0, 16, 0)).bytesRead < 16) {
       return null
     }
     const headerPickleSize = prefix.readUInt32LE(4)
@@ -84,7 +98,7 @@ function readAsarPackageVersion(asarPath: string): string | null {
     // The header JSON lives at byte 16; file contents start after it, at 8 + headerPickleSize.
     const headerBuffer = Buffer.alloc(headerStringSize)
     const dataStart = 8 + headerPickleSize
-    if (readSyncTo(fd, headerBuffer, headerStringSize, 16) < headerStringSize) {
+    if ((await fd.read(headerBuffer, 0, headerStringSize, 16)).bytesRead < headerStringSize) {
       return null
     }
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: zcode app-server frames and provider responses own these payload shapes.
@@ -98,7 +112,7 @@ function readAsarPackageVersion(asarPath: string): string | null {
       return null
     }
     const packageBuffer = Buffer.alloc(size)
-    if (readSyncTo(fd, packageBuffer, size, dataStart + offset) < size) {
+    if ((await fd.read(packageBuffer, 0, size, dataStart + offset)).bytesRead < size) {
       return null
     }
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: zcode app-server frames and provider responses own these payload shapes.
@@ -108,17 +122,9 @@ function readAsarPackageVersion(asarPath: string): string | null {
     return null
   } finally {
     if (fd !== undefined) {
-      closeFd(fd)
+      await fd.close()
     }
   }
-}
-
-function openSyncReading(path: string): number {
-  return openSync(path, 'r')
-}
-
-function readSyncTo(fd: number, buffer: Buffer, length: number, position = 0): number {
-  return readSync(fd, buffer, 0, length, position)
 }
 
 /**
@@ -126,12 +132,12 @@ function readSyncTo(fd: number, buffer: Buffer, length: number, position = 0): n
  * bundle and the user's personal provider config. Both env vars must be set together — the CLI
  * uses the builtin path verbatim only when the personal one is present too.
  */
-export function zcodeProviderEnv(runtimeCommand: string): Record<string, string> {
+export async function zcodeProviderEnv(runtimeCommand: string): Promise<Record<string, string>> {
   const env: Record<string, string> = {}
-  const personal = personalProviderConfigPath()
+  const personal = await personalProviderConfigPath()
   // The CLI reads the builtin path verbatim only beside a personal config; without one the pair
   // is incomplete and the table would silently not load.
-  const builtin = personal ? builtinProviderTablePath(runtimeCommand) : null
+  const builtin = personal ? await builtinProviderTablePath(runtimeCommand) : null
   if (personal && builtin) {
     env.ZCODE_PERSONAL_PROVIDER_CONFIG_FILE = personal
     env.ZCODE_BUILTIN_PROVIDER_CONFIG_FILE = builtin
@@ -139,17 +145,17 @@ export function zcodeProviderEnv(runtimeCommand: string): Record<string, string>
   return env
 }
 
-function personalProviderConfigPath(): string | null {
+async function personalProviderConfigPath(): Promise<string | null> {
   const override = process.env.ZCODE_PERSONAL_PROVIDER_CONFIG_FILE?.trim()
   if (override) {
     return override
   }
   const candidate = join(homedir(), '.zcode', 'v2', 'provider_config.json')
-  return existsSync(candidate) ? candidate : null
+  return (await fileExists(candidate)) ? candidate : null
 }
 
-function builtinProviderTablePath(runtimeCommand: string): string | null {
-  const entry = runtimeEntryPath(runtimeCommand)
+async function builtinProviderTablePath(runtimeCommand: string): Promise<string | null> {
+  const entry = await runtimeEntryPath(runtimeCommand)
   if (!entry || !(entry.endsWith('.js') || entry.endsWith('.cjs'))) {
     return null
   }
@@ -157,7 +163,7 @@ function builtinProviderTablePath(runtimeCommand: string): string | null {
     join(dirname(entry), 'provider', 'zcode-builtin.json'),
     join(dirname(entry), '..', 'config', 'provider', 'zcode-builtin.json')
   ]) {
-    if (existsSync(candidate)) {
+    if (await fileExists(candidate)) {
       return candidate
     }
   }
@@ -165,10 +171,10 @@ function builtinProviderTablePath(runtimeCommand: string): string | null {
 }
 
 /** Strip node/electron wrappers from a launch command to find the JS entry, if any. */
-function runtimeEntryPath(command: string): string | null {
+async function runtimeEntryPath(command: string): Promise<string | null> {
   const resolved = resolvePath(command)
   try {
-    if (!statSync(resolved).isFile()) {
+    if (!(await stat(resolved)).isFile()) {
       return null
     }
   } catch {
@@ -189,11 +195,11 @@ export async function zcodeBundledLaunch(pathEnv: string | null | undefined): Pr
   args: string[]
   env: Record<string, string>
 } | null> {
-  const runtimePath = findBundledZcodeRuntime()
+  const runtimePath = await findBundledZcodeRuntime()
   if (!runtimePath) {
     return null
   }
-  const version = readBundledZcodeAppVersion(runtimePath)
+  const version = await readBundledZcodeAppVersion(runtimePath)
   // The bundle's runtime needs a real Node (>= 22, with node:sqlite); Electron-as-Node cannot
   // resolve its @zcode/tui import and exits at boot. Report no bundled launch rather than start
   // one that cannot boot; the caller falls back to the resolved CLI.

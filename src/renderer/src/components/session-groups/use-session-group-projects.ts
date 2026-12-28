@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
 import { useProjectHostSetupProjection } from '@/store/projects/use-project-host-setup-projection'
 import { useRepos } from '@/store/repos/use-repository-catalog'
-import { toAiVaultProjectKey } from '../../../../shared/ai-vault/scanning/ai-vault-project-key'
+import { toAiVaultProjectKey } from '#shared/ai-vault/scanning/ai-vault-project-key'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
-} from '../../../../shared/execution-host/execution-host'
-import { pickerRepos } from '../../../../shared/project/catalog/hidden-projects'
+} from '#shared/execution-host/execution-host'
+import { pickerRepos } from '#shared/project/catalog/hidden-projects'
 import type { SessionGroupProject } from './session-group-tree'
 
 /** This computer's projects, each with every repo it has here. */

@@ -99,28 +99,9 @@ export function spawnZcodeAppServerConnection(
     void managed.close()
   })
 
-  const recordReader = createProviderRecordReader({
-    stdout: child.stdout,
-    onRecord: (parsed, line) => {
-      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-        handlers.onUnhandledFrame?.('frame:invalid-json', line)
-        return
-      }
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: zcode app-server frames and provider responses own these payload shapes.
-      dispatcher.dispatch(parsed as Record<string, unknown>)
-    },
-    onRejected: (rejected) => {
-      if (rejected.kind === 'invalid-json') {
-        handlers.onUnhandledFrame?.('frame:invalid-json', rejected.line)
-      } else {
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: zcode app-server frames and provider responses own these payload shapes.
-        dispatcher.rejectOversized(rejected as Parameters<typeof dispatcher.rejectOversized>[0])
-      }
-    },
-    onFatal: (error) => {
-      handleUnexpectedEnd(error, true)
-      void managed.close()
-    }
+  const recordReader = readZcodeFrames(child.stdout, handlers, dispatcher, (error) => {
+    handleUnexpectedEnd(error, true)
+    void managed.close()
   })
 
   function writeResponse(payload: Record<string, unknown>): void {
@@ -258,4 +239,32 @@ export function spawnZcodeAppServerConnection(
     }
     return connection
   })()
+}
+
+function readZcodeFrames(
+  stdout: Parameters<typeof createProviderRecordReader>[0]['stdout'],
+  handlers: ZcodeAppServerConnectionHandlers,
+  dispatcher: ReturnType<typeof createZcodeAppServerRecordDispatcher>,
+  onFatal: (error: Error) => void
+): ReturnType<typeof createProviderRecordReader> {
+  return createProviderRecordReader({
+    stdout,
+    onRecord: (parsed, line) => {
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+        handlers.onUnhandledFrame?.('frame:invalid-json', line)
+        return
+      }
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: zcode app-server frames and provider responses own these payload shapes.
+      dispatcher.dispatch(parsed as Record<string, unknown>)
+    },
+    onRejected: (rejected) => {
+      if (rejected.kind === 'invalid-json') {
+        handlers.onUnhandledFrame?.('frame:invalid-json', rejected.line)
+      } else {
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: zcode app-server frames and provider responses own these payload shapes.
+        dispatcher.rejectOversized(rejected as Parameters<typeof dispatcher.rejectOversized>[0])
+      }
+    },
+    onFatal
+  })
 }

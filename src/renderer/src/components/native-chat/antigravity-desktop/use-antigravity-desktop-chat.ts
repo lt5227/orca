@@ -7,7 +7,7 @@ import {
 import type {
   AntigravityDesktopHold,
   AntigravityDesktopSyncResult
-} from '../../../../../shared/agent-session/antigravity-desktop/antigravity-desktop-sync'
+} from '#shared/agent-session/antigravity-desktop/antigravity-desktop-sync'
 import type { NativeChatComposerNotice } from '../composer/controls/native-chat-composer-notice'
 import type { NativeChatStructuredViewProps } from '../native-chat-view-types'
 

@@ -5,7 +5,7 @@ import {
   EMPTY_SESSION_GROUPS,
   type SessionGroupOperation,
   type SessionGroupsState
-} from '../../../../shared/session-groups/session-group-types'
+} from '#shared/session-groups/session-group-types'
 
 export type SessionGroupsSnapshot =
   | { status: 'loading' | 'failed'; state: SessionGroupsState }

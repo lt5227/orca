@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { AiVaultScanIssue } from '../../../../shared/ai-vault/contracts/ai-vault-types'
+import type { AiVaultScanIssue } from '#shared/ai-vault/contracts/ai-vault-types'
 import { wslGatedReaddir } from '../../../native-chat/transcript-filesystem/wsl-transcript-fs-access'
 import { throwIfAiVaultScanCancelled } from '../../scan-lifecycle/ai-vault-scan-cancellation'
 import type { AiVaultScanOptions, SessionFileDiscovery } from '../../session-scanner-types'

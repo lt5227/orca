@@ -1,6 +1,6 @@
-import { classifyJsonRpcPrefix } from '../../../shared/json-stream/json-rpc-record-prefix'
-import type { NdjsonRejectedRecord } from '../../../shared/json-stream/main-process-ndjson-framer'
-import { isPlainRecord } from '../../../shared/validation/plain-record'
+import { classifyJsonRpcPrefix } from '#shared/json-stream/json-rpc-record-prefix'
+import type { NdjsonRejectedRecord } from '#shared/json-stream/main-process-ndjson-framer'
+import { isPlainRecord } from '#shared/validation/plain-record'
 import {
   isZcodeMethodNotFoundError,
   ZcodeAppServerFrameSizeError,

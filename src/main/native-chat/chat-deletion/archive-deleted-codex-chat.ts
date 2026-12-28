@@ -4,8 +4,8 @@ import { getAiVaultWslHomeDirs } from '../../ai-vault/discovery/ai-vault-scan-ro
 import { waitForCodexWriterRelease } from '../../codex/app-server/codex-thread-closings'
 import { CODEX_CLI_CONVERSATIONS } from '../../codex/history/journal-views/codex-cli-conversations'
 import { findCodexThreadRollout } from '../../codex/history/rollouts/codex-store-rollout'
-import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
+import type { AgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-record'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import { hostCodexSessionsDirs } from '../session-file-resolver'
 
 const ARCHIVE_TIMEOUT_MS = 30_000

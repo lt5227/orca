@@ -3,9 +3,9 @@ import {
   hasAiVaultSessionDragData,
   readAiVaultSessionDragData
 } from '@/lib/agent-session/resume/history/ai-vault-session-drag'
-import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
-import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
+import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
+import { createNonSecureContextUuid } from '#shared/identifiers/non-secure-context-uuid'
 import { readSessionGroups } from './session-group-client'
 import { memberSession, sessionMemberLookup } from './session-group-session'
 import { selectedHistorySessions } from './session-group-selection'

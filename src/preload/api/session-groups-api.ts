@@ -1,9 +1,9 @@
-import type { AiVaultSession } from '../../shared/ai-vault/contracts/ai-vault-types'
-import type { AgentSessionRenameOutcome } from '../../shared/session-groups/session-names'
+import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
+import type { AgentSessionRenameOutcome } from '#shared/session-groups/session-names'
 import type {
   SessionGroupOperation,
   SessionGroupsState
-} from '../../shared/session-groups/session-group-types'
+} from '#shared/session-groups/session-group-types'
 
 /** The user's session groups, kept by this desktop. */
 export type SessionGroupsApi = {

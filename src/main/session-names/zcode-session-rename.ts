@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
-import type { AgentSessionRenameOutcome } from '../../shared/session-groups/session-names'
+import type { AgentSessionRenameOutcome } from '#shared/session-groups/session-names'
 import type { StructuredAgentCommandSettings } from '../native-chat/agent-launch/structured-agent-command-resolution'
 import { spawnZcodeAppServerConnection } from '../zcode/app-server/zcode-app-server-connection'
 import type {

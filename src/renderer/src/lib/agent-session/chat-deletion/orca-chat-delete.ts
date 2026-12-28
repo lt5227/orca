@@ -14,10 +14,7 @@ import { lastVerifiedRuntimeStatus } from '../../../../../shared/remote-runtime/
 import { pairingEnvironmentId } from '../../../../../shared/remote-runtime/relay/relayed-wsl-host-id'
 import { useRuntimeHostStatusSelector } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useAppStore } from '@/store'
-import {
-  aiVaultAgentLabel,
-  type AiVaultAgent
-} from '../../../../../shared/ai-vault/contracts/ai-vault-types'
+import { aiVaultAgentLabel, type AiVaultAgent } from '#shared/ai-vault/contracts/ai-vault-types'
 import {
   parseRoutableExecutionHostId,
   type ExecutionHostId

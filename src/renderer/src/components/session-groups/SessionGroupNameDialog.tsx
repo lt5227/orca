@@ -12,7 +12,7 @@ import { useFieldError, useSubmitAttempt } from '@/components/ui/field-error'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
-import { SESSION_GROUP_NAME_MAX_LENGTH } from '../../../../shared/session-groups/session-group-types'
+import { SESSION_GROUP_NAME_MAX_LENGTH } from '#shared/session-groups/session-group-types'
 
 export function SessionGroupNameDialog({
   title,

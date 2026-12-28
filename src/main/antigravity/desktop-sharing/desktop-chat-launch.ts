@@ -1,4 +1,4 @@
-import { ANTIGRAVITY_DESKTOP_ORIGIN } from '../../../shared/agent-session/lifecycle/provider-handles/antigravity-session-origin'
+import { ANTIGRAVITY_DESKTOP_ORIGIN } from '#shared/agent-session/lifecycle/provider-handles/antigravity-session-origin'
 import { AgentSessionPreSpawnError } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
 import { antigravityDesktopSharingOn } from './desktop-sharing-switch'
 import { antigravityDesktopHold, noteOrcaWroteDesktopConversation } from './desktop-hold'

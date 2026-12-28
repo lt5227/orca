@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
+import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
 import { canGroupSession } from './session-group-session'
 
 /** Null while history rows are not being selected. */

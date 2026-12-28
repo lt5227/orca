@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { aiVaultSessionAt } from '../../../../../../shared/ai-vault/session-display/ai-vault-session-test-fixture'
-import { composeWorktreeId } from '../../../../../../shared/worktree/id'
+import { aiVaultSessionAt } from '#shared/ai-vault/session-display/ai-vault-session-test-fixture'
+import { composeWorktreeId } from '#shared/worktree/id'
 import { makeWorktree } from '../../../../store/slices/worktrees/worktree.test-fixture'
 import {
   filterAiVaultSessions,
   groupAiVaultSessions
-} from '../../../../../../shared/ai-vault/session-display/ai-vault-session-filters'
+} from '#shared/ai-vault/session-display/ai-vault-session-filters'
 import { buildAiVaultSessionProjectById } from './ai-vault-session-projects'
 
 describe('multi-folder sessions', () => {

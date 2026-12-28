@@ -5,8 +5,8 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import type {
   SessionGroupOperation,
   SessionGroupPlacement
-} from '../../shared/session-groups/session-group-types'
-import { nameGivenInOrca } from '../../shared/session-groups/session-names'
+} from '#shared/session-groups/session-group-types'
+import { nameGivenInOrca } from '#shared/session-groups/session-names'
 import { SessionGroupStore } from './session-group-store'
 
 let directory: string

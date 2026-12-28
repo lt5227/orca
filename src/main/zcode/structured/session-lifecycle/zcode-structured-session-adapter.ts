@@ -1,4 +1,5 @@
-import type { AgentSessionExecutionLocation } from '../../../../shared/agent-session/lifecycle/agent-session-record'
+import { errorMessage } from '#shared/errors/error-message'
+import type { AgentSessionExecutionLocation } from '#shared/agent-session/lifecycle/agent-session-record'
 import { supportsSupervisedProviderChildLocation } from '../../../provider-process/supervised-provider-child-location'
 import type { AgentSessionStartFailure } from '../../../native-chat/agent-session-wire/startup/structured-agent-session-start-failure'
 import type {
@@ -9,12 +10,12 @@ import type {
   StructuredAgentSessionSetOptionInput
 } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { AgentSessionOptionRejectedError } from '../../../native-chat/agent-session-wire/options/structured-agent-session-option-error'
-import { waitForPromiseWithSignal } from '../../../../shared/concurrency/abort-signal-reason'
-import type { AgentSessionSlashCommand } from '../../../../shared/agent-session/agent-session-wire'
+import { waitForPromiseWithSignal } from '#shared/concurrency/abort-signal-reason'
+import type { AgentSessionSlashCommand } from '#shared/agent-session/agent-session-wire'
 import type {
   AgentSessionMcpOperation,
   AgentSessionMcpResult
-} from '../../../../shared/agent-session/options/protocol/agent-session-mcp'
+} from '#shared/agent-session/options/protocol/agent-session-mcp'
 import type { ZcodeStructuredSession } from './zcode-structured-session'
 import { ZcodeAcquisitions } from './zcode-structured-session-acquisition'
 import { manageZcodeSessionMcp } from '../catalog/zcode-mcp'
@@ -85,9 +86,7 @@ export class ZcodeStructuredSessionAdapter implements StructuredAgentSessionAdap
       )
       return await write
     } catch (error) {
-      throw new AgentSessionOptionRejectedError(
-        error instanceof Error ? error.message : String(error)
-      )
+      throw new AgentSessionOptionRejectedError(errorMessage(error))
     }
   }
 

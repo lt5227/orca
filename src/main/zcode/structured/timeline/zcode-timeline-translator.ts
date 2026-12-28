@@ -1,17 +1,13 @@
 import type {
   AgentSessionContextUsage,
   AgentSessionTokenUsage
-} from '../../../../shared/agent-session/conversation-context/agent-session-context-usage'
-import type { NativeChatBlock } from '../../../../shared/native-chat/native-chat-types'
+} from '#shared/agent-session/conversation-context/agent-session-context-usage'
+import type { NativeChatBlock } from '#shared/native-chat/native-chat-types'
 import {
   agentSessionFailureFact,
   providerDiagnostic
-} from '../../../../shared/agent-session/failures/agent-session-failure'
-import { agentSessionFailureWords } from '../../../../shared/agent-session/failures/agent-session-failure-words'
-import type {
-  AgentJournalApprovalItem,
-  AgentJournalQuestionItem
-} from '../../../../shared/agent-session/journal/agent-session-journal-types'
+} from '#shared/agent-session/failures/agent-session-failure'
+import { agentSessionFailureWords } from '#shared/agent-session/failures/agent-session-failure-words'
 import type { ProviderTimelineEvent } from '../../../native-chat/agent-session-timeline/provider-timeline-event'
 import { zcodeModelStreamingEvents, zcodeToolUpdatedEvents } from './zcode-tool-stream-translation'
 import { ZcodeGoalTracker, zcodeGoalSetEvents } from './zcode-goal-events'
@@ -20,12 +16,6 @@ import { ZcodeTurnAttribution } from './zcode-turn-attribution'
 // zcode session events → provider timeline events. One turn runs at a time; `turn.started`
 // names its input (the provider echo that proves a send landed) and later events carry no
 // turn id, so the translator tracks the current turn by its first id-bearing frame.
-
-export type ZcodePromptRequest = {
-  key: string
-  kind: 'approval' | 'question'
-  body: AgentJournalApprovalItem | AgentJournalQuestionItem
-}
 
 export type ZcodeTimelineTranslatorOptions = {
   providerSessionId: string

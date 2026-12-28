@@ -27,13 +27,13 @@ import { composerLaunchWorkspace } from '@/lib/workspace/creation/quick-workspac
 import { useRepoById } from '@/store/repos/use-repository-catalog'
 import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { isFolderRepo } from '../../../../shared/repository/repo-kind'
-import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
-import { pickTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
+import { isFolderRepo } from '#shared/repository/repo-kind'
+import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
+import { pickTuiAgent } from '#shared/agent-launch/catalog/tui-agent-selection'
 import {
   SESSION_GROUP_NAME_MAX_LENGTH,
   type SessionGroup
-} from '../../../../shared/session-groups/session-group-types'
+} from '#shared/session-groups/session-group-types'
 import { startSessionInGroup, startSessionInNewWorkspace } from './session-group-launch'
 
 const LOCAL_TARGET = { kind: 'local' } as const

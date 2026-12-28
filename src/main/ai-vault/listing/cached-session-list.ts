@@ -23,7 +23,7 @@ import {
   resolveLocalAiVaultScanRoots
 } from '../discovery/ai-vault-scan-roots'
 import { cursorChatAcpSessions } from '../structured-sessions/cursor-chat-acp-sessions'
-import { followAgentRenames } from '../../session-names/agent-rename-follow'
+import { followAgentRenames } from '../session-names/agent-rename-follow'
 import {
   attachAiVaultScopeCwdAliases,
   resolveAiVaultScopeRealPaths

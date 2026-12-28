@@ -1,33 +1,34 @@
+import { errorMessage } from '#shared/errors/error-message'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
-import type { AiVaultSession } from '../../shared/ai-vault/contracts/ai-vault-types'
-import { buildOpenCodeSqliteCandidatePath } from '../../shared/agent-session/lifecycle/provider-handles/opencode-sqlite-session-path'
-import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
+import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
+import { buildOpenCodeSqliteCandidatePath } from '#shared/agent-session/lifecycle/provider-handles/opencode-sqlite-session-path'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import {
   isPathInsideOrEqual,
   normalizeRuntimePathForComparison
-} from '../../shared/file-access/cross-platform-path'
-import { isWslUncPath } from '../../shared/file-access/wsl-paths'
+} from '#shared/file-access/cross-platform-path'
+import { isWslUncPath } from '#shared/file-access/wsl-paths'
 import {
   agentTakesSessionNames,
   type AgentSessionRenameOutcome
-} from '../../shared/session-groups/session-names'
-import { hasHermesSessionViaWorker } from '../ai-vault/scanners/hermes/session-scanner-hermes-worker'
-import { resolveClineSessionsDir } from '../ai-vault/scanners/cline/session-scanner-cline-paths'
-import { resolveCodexDeleteTarget } from '../ai-vault/deletion/codex-session-delete'
-import { invalidateDeletedAiVaultSessionPaths } from '../ai-vault/deletion/host-session-delete'
+} from '#shared/session-groups/session-names'
+import { hasHermesSessionViaWorker } from '../scanners/hermes/session-scanner-hermes-worker'
+import { resolveClineSessionsDir } from '../scanners/cline/session-scanner-cline-paths'
+import { resolveCodexDeleteTarget } from '../deletion/codex-session-delete'
+import { invalidateDeletedAiVaultSessionPaths } from '../deletion/host-session-delete'
 import {
   resolveOpenCodeDeleteTarget,
   resolveOpenCodeSessionRow
-} from '../ai-vault/deletion/opencode-session-delete'
-import { renameClaudeTranscript } from '../claude/transcripts/claude-provider-session-rename'
-import type { StructuredAgentCommandSettings } from '../native-chat/agent-launch/structured-agent-command-resolution'
-import { renameClineSession } from './cline-session-rename'
-import { renameCodexSession } from './codex-session-rename'
-import { renameHermesSession } from './hermes-session-rename'
-import { renameOpenClawSession } from './openclaw-session-rename'
-import { renameOpenCodeSession } from './opencode-session-rename'
-import { renameZcodeSession } from './zcode-session-rename'
+} from '../deletion/opencode-session-delete'
+import { renameClaudeTranscript } from '../../claude/transcripts/claude-provider-session-rename'
+import type { StructuredAgentCommandSettings } from '../../native-chat/agent-launch/structured-agent-command-resolution'
+import { renameClineSession } from '../../session-names/cline-session-rename'
+import { renameCodexSession } from '../../session-names/codex-session-rename'
+import { renameHermesSession } from '../../session-names/hermes-session-rename'
+import { renameOpenClawSession } from '../../session-names/openclaw-session-rename'
+import { renameOpenCodeSession } from '../../session-names/opencode-session-rename'
+import { renameZcodeSession } from '../../session-names/zcode-session-rename'
 
 export type ListedSessionToRename = Pick<
   AiVaultSession,
@@ -55,7 +56,7 @@ export async function renameListedSession(
     (error: unknown): AgentSessionRenameOutcome => ({
       outcome: 'failed',
       reason: 'error',
-      error: error instanceof Error ? error.message : String(error)
+      error: errorMessage(error)
     })
   )
   if (outcome.outcome === 'renamed') {

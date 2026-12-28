@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import type {
   SessionGroup,
   SessionGroupPlacement
-} from '../../../../shared/session-groups/session-group-types'
+} from '#shared/session-groups/session-group-types'
 import type { SessionToRename } from './session-group-rename'
 
 export type SessionGroupDialog =

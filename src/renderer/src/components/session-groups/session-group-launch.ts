@@ -5,14 +5,14 @@ import { reportAgentWorkspaceActivation } from '@/lib/workspace/activation/workt
 import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store/index'
 import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
-import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
-import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
+import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
+import { createNonSecureContextUuid } from '#shared/identifiers/non-secure-context-uuid'
 import type {
   SessionGroup,
   SessionGroupConversation,
   SessionGroupMember
-} from '../../../../shared/session-groups/session-group-types'
+} from '#shared/session-groups/session-group-types'
 import { moveSessionsToGroup } from './session-group-actions'
 import { applySessionGroups } from './session-group-client'
 import { renameChat } from './session-group-rename'

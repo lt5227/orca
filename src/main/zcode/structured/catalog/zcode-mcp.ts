@@ -1,10 +1,10 @@
-import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
+import type { AgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-record'
 import type {
   AgentSessionMcpOperation,
   AgentSessionMcpResult,
   AgentSessionMcpServer,
   AgentSessionMcpServerStatus
-} from '../../../../shared/agent-session/options/protocol/agent-session-mcp'
+} from '#shared/agent-session/options/protocol/agent-session-mcp'
 import type { ZcodeStructuredSession } from '../session-lifecycle/zcode-structured-session'
 
 // The MCP panel reads a live child's `mcp/list` (mode `connect`: connect attempts ride the read).

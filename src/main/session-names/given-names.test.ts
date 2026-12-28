@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream'
 import { expect, it } from 'vitest'
-import { learnUnderName, titleUnderName } from '../../shared/session-groups/session-names'
+import { learnUnderName, titleUnderName } from '#shared/session-groups/session-names'
 import { createCodebuddySessionResumeState } from '../ai-vault/scanners/codebuddy/session-scanner-codebuddy-parser'
 import { copilotGivenName } from '../ai-vault/scanners/copilot/session-scanner-copilot-workspace-name'
 import { parseClineSessionDocuments } from '../ai-vault/scanners/cline/session-scanner-cline-parser'

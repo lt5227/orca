@@ -1,4 +1,4 @@
-import type { AgentJournalMessageItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
+import type { AgentJournalMessageItem } from '#shared/agent-session/journal/agent-session-journal-types'
 
 /** The text a chat message carries; zcode sends plain text and ignores structured blocks. */
 export function readMessageText(body: AgentJournalMessageItem): string | null {

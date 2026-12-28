@@ -1,14 +1,14 @@
 import { readFile, rename } from 'node:fs/promises'
 import { join } from 'node:path'
 import { AtomicSnapshotWriter } from '../persistence/atomic-snapshot-writer'
-import { isDefinitiveAbsence } from '../../shared/errors/definitive-filesystem-absence'
-import { applySessionGroupOperation } from '../../shared/session-groups/session-group-operations'
-import { parseSessionGroupsDocument } from '../../shared/session-groups/session-group-schema'
+import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
+import { applySessionGroupOperation } from '#shared/session-groups/session-group-operations'
+import { parseSessionGroupsDocument } from '#shared/session-groups/session-group-schema'
 import {
   EMPTY_SESSION_GROUPS,
   type SessionGroupOperation,
   type SessionGroupsState
-} from '../../shared/session-groups/session-group-types'
+} from '#shared/session-groups/session-group-types'
 
 const SESSION_GROUPS_FILE_NAME = 'session-groups.json'
 

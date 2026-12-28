@@ -1,16 +1,16 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { agentSessionAccountHome } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
-import { supportsSupervisedProviderChildLocation } from '../../provider-process/supervised-provider-child-location'
-import { zcodeModelCatalogDiscovery } from '../../runtime/agent-session/model-catalog/structured-agent-model-catalog-discovery'
-import type { StructuredAgentRuntimeMetadata } from '../../runtime/agent-session/installation/structured-agent-runtime-registration-types'
-import { ZCODE_STRUCTURED_AGENT } from './launch/zcode-structured-agent-definition'
-import { ZCODE_TRANSCRIPT_IMPORT } from './zcode-transcript-import'
-import { resolveStructuredAgentCommand } from '../../native-chat/agent-launch/structured-agent-command-resolution'
+import { agentSessionAccountHome } from '#shared/agent-session/lifecycle/accounts/agent-session-account-home'
+import { supportsSupervisedProviderChildLocation } from '../../../provider-process/supervised-provider-child-location'
+import { zcodeModelCatalogDiscovery } from '../model-catalog/structured-agent-model-catalog-discovery'
+import type { StructuredAgentRuntimeMetadata } from './structured-agent-runtime-registration-types'
+import { ZCODE_STRUCTURED_AGENT } from '../../../zcode/structured/launch/zcode-structured-agent-definition'
+import { ZCODE_TRANSCRIPT_IMPORT } from '../../../zcode/structured/zcode-transcript-import'
+import { resolveStructuredAgentCommand } from '../../../native-chat/agent-launch/structured-agent-command-resolution'
 import {
   resumeInvocationFromOptions,
   type StructuredAgentSessionHistory
-} from '../../native-chat/conversation-adoption/structured-agent-cli-conversations'
+} from '../../../native-chat/conversation-adoption/structured-agent-cli-conversations'
 
 export const ZCODE_SESSION_HISTORY: StructuredAgentSessionHistory = {
   rowAgents: ['zcode'],

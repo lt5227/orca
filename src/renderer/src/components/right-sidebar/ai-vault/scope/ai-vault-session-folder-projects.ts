@@ -1,5 +1,5 @@
-import type { AiVaultSession } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
-import type { AiVaultSessionProject } from '../../../../../../shared/ai-vault/session-display/ai-vault-session-filters'
+import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
+import type { AiVaultSessionProject } from '#shared/ai-vault/session-display/ai-vault-session-filters'
 
 /** The session's own project, plus the projects that own its other workspace folders. */
 export function resolveAiVaultSessionProjects(

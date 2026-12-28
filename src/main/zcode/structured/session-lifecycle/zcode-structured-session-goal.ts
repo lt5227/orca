@@ -1,5 +1,5 @@
-import { throwIfSignalAborted } from '../../../../shared/concurrency/abort-signal-reason'
-import type { AgentSessionThreadGoalChange } from '../../../../shared/agent-session/thread-goals/agent-session-thread-goal-wire'
+import { throwIfSignalAborted } from '#shared/concurrency/abort-signal-reason'
+import type { AgentSessionThreadGoalChange } from '#shared/agent-session/thread-goals/agent-session-thread-goal-wire'
 import type { ZcodeAppServerConnection } from '../../app-server/zcode-app-server-connection-types'
 import { ZcodeAppServerRequestError } from '../../app-server/zcode-app-server-errors'
 

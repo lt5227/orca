@@ -2,7 +2,7 @@ import { boundPayload } from '../../../native-chat/agent-session-journal/item-li
 import {
   AGENT_SESSION_MODEL_SWITCH_FRAME_KIND,
   AGENT_SESSION_MODEL_SWITCH_PRESENTATION
-} from '../../../../shared/agent-session/journal/agent-session-model-switch'
+} from '#shared/agent-session/journal/agent-session-model-switch'
 import type { ZcodeStructuredLane } from '../timeline/zcode-structured-lane'
 import type { ZcodeStructuredOptions } from '../options/zcode-structured-options'
 

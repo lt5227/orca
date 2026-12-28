@@ -1,3 +1,4 @@
+import { errorMessage } from '#shared/errors/error-message'
 import type { StructuredAgentSessionProviderOpenResult } from '../../../native-chat/agent-session-wire/startup/structured-agent-session-provider-open-contract'
 import { providerTimelineSink } from '../../../native-chat/agent-session-timeline/provider-timeline-plan'
 import { readZcodeLevelChoices } from '../catalog/zcode-model-catalog-rows'
@@ -197,7 +198,7 @@ async function resumeSession(
     return readString(readRecord(readRecord(resumed)?.session)?.sessionId)
   } catch (error) {
     signal.throwIfAborted()
-    const message = error instanceof Error ? error.message : String(error)
+    const message = errorMessage(error)
     // Only an unknown/ended session restarts the conversation fresh; a timeout or lost
     // connection must not silently replace the provider history.
     if (/Session is not active|not found|Unknown session/u.test(message)) {

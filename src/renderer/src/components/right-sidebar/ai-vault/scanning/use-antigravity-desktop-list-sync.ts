@@ -6,7 +6,7 @@ import {
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostScope
-} from '../../../../../../shared/execution-host/execution-host'
+} from '#shared/execution-host/execution-host'
 import { ipcOrRuntimeTargetForHostId } from '@/runtime/rpc/targets/runtime-client-target'
 
 const LOCAL_MS = 3_000

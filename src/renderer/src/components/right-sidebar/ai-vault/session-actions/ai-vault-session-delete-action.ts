@@ -13,8 +13,8 @@ import {
   deletedSessionsComeBack,
   useDeleteOrcaChat
 } from '@/lib/agent-session/chat-deletion/orca-chat-delete'
-import { isCursorAcpSessionRow } from '../../../../../../shared/ai-vault/session-display/cursor-acp-session-path'
-import { isOrcaJournalSessionPath } from '../../../../../../shared/ai-vault/session-display/orca-journal-session-path'
+import { isCursorAcpSessionRow } from '#shared/ai-vault/session-display/cursor-acp-session-path'
+import { isOrcaJournalSessionPath } from '#shared/ai-vault/session-display/orca-journal-session-path'
 import { useRuntimeHostStatusSelector } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { forgetAiVaultSessionResult } from '@/lib/agent-session/history/ai-vault-session-result-cache'
 import { agentLabel } from '../../../../../../shared/ai-vault/session-display/ai-vault-session-filters'

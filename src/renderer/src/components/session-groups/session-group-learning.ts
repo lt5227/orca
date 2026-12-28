@@ -1,10 +1,10 @@
-import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
+import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
 import type {
   SessionGroupMember,
   SessionGroupPlacement,
   SessionGroupsState
-} from '../../../../shared/session-groups/session-group-types'
-import { learnUnderName } from '../../../../shared/session-groups/session-names'
+} from '#shared/session-groups/session-group-types'
+import { learnUnderName } from '#shared/session-groups/session-names'
 import { sessionMemberLookup, sessionPlacement } from './session-group-session'
 
 const HOUR_MS = 60 * 60 * 1000

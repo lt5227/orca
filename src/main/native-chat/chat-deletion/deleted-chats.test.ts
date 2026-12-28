@@ -12,7 +12,7 @@ import {
   writeDeletedChat
 } from '../agent-session-journal/maintenance/journal-deleted-chats'
 import { setStructuredAgentSessionHost } from '../agent-session-wire/host/structured-agent-session-registry'
-import type { AiVaultSession } from '../../../shared/ai-vault/contracts/ai-vault-types'
+import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
 import { DeletedChats, type DeletedChat } from './deleted-chats'
 
 const DELETED_AT = Date.parse('2026-12-24T12:00:00.000Z')

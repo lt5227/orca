@@ -1,15 +1,16 @@
-import { normalizeAgentSessionConversationName } from '../../shared/agent-session/conversation-naming/agent-session-conversation-name'
-import type {
-  AiVaultListResult,
-  AiVaultSession
-} from '../../shared/ai-vault/contracts/ai-vault-types'
-import { isOrcaJournalSessionPath } from '../../shared/ai-vault/session-display/orca-journal-session-path'
-import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
-import { agentRenamesShow } from '../../shared/session-groups/session-names'
-import { historyRowOwnershipLookup } from '../ai-vault/structured-sessions/history-row-ownership-lookup'
-import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
-import { agentTitleKey, agentTitleMemory, type SeenAgentTitle } from './agent-title-memory'
-import { chatRenames } from './chat-renames-in-flight'
+import { normalizeAgentSessionConversationName } from '#shared/agent-session/conversation-naming/agent-session-conversation-name'
+import type { AiVaultListResult, AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
+import { isOrcaJournalSessionPath } from '#shared/ai-vault/session-display/orca-journal-session-path'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
+import { agentRenamesShow } from '#shared/session-groups/session-names'
+import { historyRowOwnershipLookup } from '../structured-sessions/history-row-ownership-lookup'
+import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import {
+  agentTitleKey,
+  agentTitleMemory,
+  type SeenAgentTitle
+} from '../../session-names/agent-title-memory'
+import { chatRenames } from '../../session-names/chat-renames-in-flight'
 import { isHandMadeTitle } from './hand-made-title'
 
 /**

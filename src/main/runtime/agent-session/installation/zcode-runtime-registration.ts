@@ -1,17 +1,17 @@
 import type {
   StructuredAgentAdapterContext,
   StructuredAgentRuntimeAdapter
-} from '../../../runtime/agent-session/installation/structured-agent-runtime-registration-types'
+} from './structured-agent-runtime-registration-types'
 import {
   composeStructuredLaunch,
   structuredAgentLaunchSources
-} from '../../../runtime/agent-session/launch/structured-agent-launch-composition'
-import { ZcodeStructuredSessionAdapter } from './zcode-structured-session-adapter'
-import { ZcodeAtRestCommandCatalog } from '../catalog/zcode-at-rest-commands'
-import { ZcodeNamingRuns } from '../naming/zcode-naming-run'
-import { zcodeStructuredLaunchPart } from '../launch/zcode-structured-launch-resolution'
-import { ZCODE_STRUCTURED_AGENT } from '../launch/zcode-structured-agent-definition'
-import { resolveZcodeChatCredentials } from '../credentials/zcode-chat-credentials'
+} from '../launch/structured-agent-launch-composition'
+import { ZcodeStructuredSessionAdapter } from '../../../zcode/structured/session-lifecycle/zcode-structured-session-adapter'
+import { ZcodeAtRestCommandCatalog } from '../../../zcode/structured/catalog/zcode-at-rest-commands'
+import { ZcodeNamingRuns } from '../../../zcode/structured/naming/zcode-naming-run'
+import { zcodeStructuredLaunchPart } from '../launch/zcode-structured-launch-part'
+import { ZCODE_STRUCTURED_AGENT } from '../../../zcode/structured/launch/zcode-structured-agent-definition'
+import { resolveZcodeChatCredentials } from '../../../zcode/structured/credentials/zcode-chat-credentials'
 
 /** The runtime registration's zcode adapter: one app-server child per chat, PR-owned wiring. */
 export function createZcodeAdapter(

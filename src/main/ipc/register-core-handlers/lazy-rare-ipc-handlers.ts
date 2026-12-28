@@ -61,7 +61,7 @@ export function registerLazyRareIpcHandlers(store: Store): void {
     registerLinkPreviewHandlers(ipc)
   })
   registerLazyIpcHandleGroup(SESSION_GROUP_IPC_CHANNELS, async (ipc) => {
-    const { registerSessionGroupHandlers } = await import('../../session-groups/session-group-ipc')
+    const { registerSessionGroupHandlers } = await import('../session-group-ipc')
     registerSessionGroupHandlers(ipc, () => store.getSettings())
   })
 }

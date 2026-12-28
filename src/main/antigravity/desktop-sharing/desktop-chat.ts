@@ -1,9 +1,9 @@
 // The chats that continue a desktop conversation, and what their pane needs to know about it.
 
-import { activeProviderContext } from '../../../shared/agent-session/conversation-context/agent-session-provider-context'
-import { agentSessionAccountHomePath } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
-import type { AgentSessionConversationView } from '../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
-import type { AntigravityDesktopSyncResult } from '../../../shared/agent-session/antigravity-desktop/antigravity-desktop-sync'
+import { activeProviderContext } from '#shared/agent-session/conversation-context/agent-session-provider-context'
+import { agentSessionAccountHomePath } from '#shared/agent-session/lifecycle/accounts/agent-session-account-home'
+import type { AgentSessionConversationView } from '#shared/agent-session/lifecycle/leases/agent-session-conversation-view'
+import type { AntigravityDesktopSyncResult } from '#shared/agent-session/antigravity-desktop/antigravity-desktop-sync'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
 import { isAntigravityHostAccountHome } from '../acp/antigravity-host-acp'
 import {

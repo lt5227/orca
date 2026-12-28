@@ -1,13 +1,13 @@
 import React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import { agentLabel } from '../../../../shared/ai-vault/session-display/ai-vault-session-filters'
+import { agentLabel } from '#shared/ai-vault/session-display/ai-vault-session-filters'
 import {
   agentMustRunToRename,
   agentRenamesShow,
   agentTakesSessionNames,
   chatAgentTakesNames,
   nameGivenInOrca
-} from '../../../../shared/session-groups/session-names'
+} from '#shared/session-groups/session-names'
 import { agentMissedName, renameSession, type SessionToRename } from './session-group-rename'
 import { SessionGroupNameDialog } from './SessionGroupNameDialog'
 

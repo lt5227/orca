@@ -10,19 +10,19 @@ import { structuredAgentSessionTargetForHost } from '@/runtime/native-chat/sessi
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store/index'
-import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
-import { agentLabel } from '../../../../shared/ai-vault/session-display/ai-vault-session-filters'
+import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
+import { agentLabel } from '#shared/ai-vault/session-display/ai-vault-session-filters'
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
-} from '../../../../shared/execution-host/execution-host'
-import type { SessionGroupMember } from '../../../../shared/session-groups/session-group-types'
+} from '#shared/execution-host/execution-host'
+import type { SessionGroupMember } from '#shared/session-groups/session-group-types'
 import {
   agentTakesSessionNames,
   chatAgentTakesNames,
   titleUnderName,
   type AgentSessionRenameOutcome
-} from '../../../../shared/session-groups/session-names'
+} from '#shared/session-groups/session-names'
 import { applySessionGroups } from './session-group-client'
 import { refreshRenamedSessions } from './session-group-history-events'
 import type { MemberSession } from './session-group-learning'

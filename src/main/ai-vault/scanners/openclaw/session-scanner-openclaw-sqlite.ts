@@ -1,11 +1,8 @@
 import { createHash } from 'node:crypto'
-import type {
-  AiVaultScanIssue,
-  AiVaultSession
-} from '../../../../shared/ai-vault/contracts/ai-vault-types'
-import { buildOpenCodeSqliteCandidatePath } from '../../../../shared/agent-session/lifecycle/provider-handles/opencode-sqlite-session-path'
-import { buildAiVaultResumeCommand } from '../../../../shared/ai-vault/resume/ai-vault-resume-command'
-import { extractString } from '../../../../shared/text/trimmed-string'
+import type { AiVaultScanIssue, AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
+import { buildOpenCodeSqliteCandidatePath } from '#shared/agent-session/lifecycle/provider-handles/opencode-sqlite-session-path'
+import { buildAiVaultResumeCommand } from '#shared/ai-vault/resume/ai-vault-resume-command'
+import { extractString } from '#shared/text/trimmed-string'
 import { tableExists } from '../../../opencode-usage/schema-helpers'
 import { normalizeTitleText } from '../../parsing/session-scanner-text-normalization'
 import { numberValue } from '../../parsing/session-scanner-token-values'

@@ -5,7 +5,7 @@ import {
 } from '@/components/right-sidebar/ai-vault/scanning/ai-vault-forced-rescan-budget'
 import { ownWorkspaceValues } from '@/lib/workspace/ownership/own-workspace-entries'
 import { useAppStore } from '@/store/index'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import { refreshOpenLists } from './session-group-history-events'
 
 // Focus also moves between parts of the window, which is no trip to another app.

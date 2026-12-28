@@ -1,4 +1,4 @@
-import { readOpenCodeDatabase } from '../ai-vault/scanners/opencode/sqlite/session-scanner-opencode-sqlite-open'
+import { readOpenCodeDatabase } from '../scanners/opencode/sqlite/session-scanner-opencode-sqlite-open'
 
 /** Where ZCode or Hermes says a session's title came from; null without that session. */
 export function readTitleSource(args: {

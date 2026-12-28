@@ -1,8 +1,8 @@
 import { createReadStream } from 'node:fs'
 import { createInterface } from 'node:readline'
-import type { AiVaultSession } from '../../shared/ai-vault/contracts/ai-vault-types'
-import { agentMarksGivenNames } from '../../shared/session-groups/session-names'
-import { readNativeChatForHost } from '../ai-vault/scanners/opencode/reader-transport/session-scanner-opencode-sqlite-worker-spawn'
+import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
+import { agentMarksGivenNames } from '#shared/session-groups/session-names'
+import { readNativeChatForHost } from '../scanners/opencode/reader-transport/session-scanner-opencode-sqlite-worker-spawn'
 
 type TitledSession = Pick<AiVaultSession, 'agent' | 'sessionId' | 'filePath' | 'titleKind'>
 

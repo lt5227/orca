@@ -1,4 +1,5 @@
-import type { AgentSessionRenameOutcome } from '../../shared/session-groups/session-names'
+import { errorMessage } from '#shared/errors/error-message'
+import type { AgentSessionRenameOutcome } from '#shared/session-groups/session-names'
 
 /** The renames this run passed between chats and their agents, so neither side echoes the other. */
 class ChatRenames {
@@ -14,7 +15,7 @@ class ChatRenames {
       .catch((error: unknown): AgentSessionRenameOutcome => ({
         outcome: 'failed',
         reason: 'error',
-        error: error instanceof Error ? error.message : String(error)
+        error: errorMessage(error)
       }))
       .finally(() => {
         if (this.latest.get(chatId) === outcome) {

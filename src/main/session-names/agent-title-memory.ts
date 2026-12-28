@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as z from 'zod'
-import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
-import { isDefinitiveAbsence } from '../../shared/errors/definitive-filesystem-absence'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
+import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
 import { readActiveProfileDirectory } from '../orca-profiles/active-profile-directory'
 import { AtomicSnapshotWriter } from '../persistence/atomic-snapshot-writer'
 

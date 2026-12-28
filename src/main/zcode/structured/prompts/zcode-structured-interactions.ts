@@ -2,7 +2,7 @@ import type {
   AgentJournalApprovalItem,
   AgentJournalQuestionItem,
   AgentJournalPromptOption
-} from '../../../../shared/agent-session/journal/agent-session-journal-types'
+} from '#shared/agent-session/journal/agent-session-journal-types'
 import type { ProviderTimelineRequestBody } from '../../../native-chat/agent-session-timeline/provider-timeline-event'
 
 // How zcode's three interaction requests render as chat cards, and what each answer writes back.

@@ -1,5 +1,5 @@
-import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
-import { extractString } from '../../../../shared/text/trimmed-string'
+import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
+import { extractString } from '#shared/text/trimmed-string'
 import { wslGatedReadFile } from '../../../native-chat/transcript-filesystem/wsl-transcript-fs-access'
 import { WslTranscriptFsError } from '../../../native-chat/transcript-filesystem/wsl-transcript-fs-error'
 import type { SidecarEnrichment } from '../../parse-cache/session-scanner-sidecar-enrichment'

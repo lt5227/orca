@@ -1,6 +1,6 @@
 import { ipcRenderer } from 'electron'
 import { subscribeToIpc } from './subscribe-to-ipc'
-import type { SessionGroupsState } from '../../shared/session-groups/session-group-types'
+import type { SessionGroupsState } from '#shared/session-groups/session-group-types'
 import type { SessionGroupsApi } from './session-groups-api'
 
 export const sessionGroupsApi = {

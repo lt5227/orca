@@ -2,14 +2,14 @@ import {
   aiVaultSessionRecoverableSignalCount,
   isAiVaultSessionResumableContent,
   type AiVaultSession
-} from '../../../../shared/ai-vault/contracts/ai-vault-types'
-import type { AiVaultSessionProject } from '../../../../shared/ai-vault/session-display/ai-vault-session-filters'
-import type { Repo } from '../../../../shared/repository/repo-types'
+} from '#shared/ai-vault/contracts/ai-vault-types'
+import type { AiVaultSessionProject } from '#shared/ai-vault/session-display/ai-vault-session-filters'
+import type { Repo } from '#shared/repository/repo-types'
 import type {
   SessionGroup,
   SessionGroupMember,
   SessionGroupsState
-} from '../../../../shared/session-groups/session-group-types'
+} from '#shared/session-groups/session-group-types'
 import { sessionsByMember } from './session-group-learning'
 import { canGroupSession, memberSession, sessionMemberLookup } from './session-group-session'
 

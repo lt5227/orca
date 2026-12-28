@@ -1,4 +1,4 @@
-import type { AgentSessionSlashCommand } from '../../../../shared/agent-session/agent-session-wire'
+import type { AgentSessionSlashCommand } from '#shared/agent-session/agent-session-wire'
 import type { ZcodeAppServerConnection } from '../../../zcode/app-server/zcode-app-server-connection-types'
 
 // zcode's `skills/referenceCatalog` lists the workspace's non-bundled skills — the `/` menu's

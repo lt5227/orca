@@ -1,11 +1,11 @@
 import type { StructuredAgentCommandSettings } from '../../../native-chat/agent-launch/structured-agent-command-resolution'
-import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
+import type { AgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-record'
 import {
   AtRestCommandCatalog,
   type AtRestCommandScan
 } from '../../../native-chat/agent-session-wire/options/at-rest-command-catalog'
 import type { AtRestCommandDemand } from '../../../native-chat/agent-session-wire/options/at-rest-command-demand'
-import { PrioritySemaphore } from '../../../../shared/concurrency/priority-semaphore'
+import { PrioritySemaphore } from '#shared/concurrency/priority-semaphore'
 import { spawnZcodeAppServerConnection } from '../../../zcode/app-server/zcode-app-server-connection'
 import type {
   ZcodeAppServerConnection,

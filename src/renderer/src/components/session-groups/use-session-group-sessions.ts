@@ -5,14 +5,14 @@ import { useProjectHostSetupProjection } from '@/store/projects/use-project-host
 import { useRepos } from '@/store/repos/use-repository-catalog'
 import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { useActiveWorktree } from '@/store/workspaces/selection/use-selected-worktree'
-import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
-import { deriveAiVaultScopeSessionPaths } from '../../../../shared/ai-vault/scanning/ai-vault-scope-paths'
-import { toAiVaultProjectKey } from '../../../../shared/ai-vault/scanning/ai-vault-project-key'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
+import { deriveAiVaultScopeSessionPaths } from '#shared/ai-vault/scanning/ai-vault-scope-paths'
+import { toAiVaultProjectKey } from '#shared/ai-vault/scanning/ai-vault-project-key'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import type {
   SessionGroupMember,
   SessionGroupsState
-} from '../../../../shared/session-groups/session-group-types'
+} from '#shared/session-groups/session-group-types'
 import { applySessionGroups } from './session-group-client'
 import { onGroupedHistoryEvent } from './session-group-history-events'
 import { sessionsByMember, sessionsToLearn } from './session-group-learning'

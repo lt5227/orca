@@ -1,4 +1,4 @@
-import type { AgentSessionRenameOutcome } from '../../shared/session-groups/session-names'
+import type { AgentSessionRenameOutcome } from '#shared/session-groups/session-names'
 import { runCodexAppServerSession } from '../codex/app-server/codex-app-server-session'
 import { resolveCodexCommandForDelete } from '../codex-cli/command'
 import { CODEX_SHORT_LIVED_PROBE_APP_SERVER_ARGS } from '../codex-cli/codex-read-only-app-server-args'

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { spawnProcess } from '@orca/process-host'
 import { forceTerminateProcessTree } from '@orca/process-host/process-tree-termination'
-import type { AgentSessionRenameOutcome } from '../../shared/session-groups/session-names'
+import type { AgentSessionRenameOutcome } from '#shared/session-groups/session-names'
 import { resolveOpenCodeCommandForDelete } from '../codex-cli/command'
 import { resolveHiddenProbeCwdAsync } from '../lib/hidden-probe-cwd'
 

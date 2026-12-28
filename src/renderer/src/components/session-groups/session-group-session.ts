@@ -1,16 +1,16 @@
-import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+import { createNonSecureContextUuid } from '#shared/identifiers/non-secure-context-uuid'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import {
   isAiVaultSessionResumableContent,
   type AiVaultAgent,
   type AiVaultSession
-} from '../../../../shared/ai-vault/contracts/ai-vault-types'
+} from '#shared/ai-vault/contracts/ai-vault-types'
 import type {
   SessionGroupMember,
   SessionGroupPlacement,
   SessionGroupsState,
   SessionGroupSnapshot
-} from '../../../../shared/session-groups/session-group-types'
+} from '#shared/session-groups/session-group-types'
 
 /** Only sessions on this computer can be grouped for now. */
 export function canGroupSession(session: Pick<AiVaultSession, 'executionHostId' | 'subagent'>) {

@@ -1,9 +1,9 @@
 import { access } from 'node:fs/promises'
 import { historyRowOfDeletedChat } from '../ai-vault/structured-sessions/history-row-ownership-lookup'
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
-import { splitOrcaJournalSessionPath } from '../../shared/ai-vault/session-display/orca-journal-session-path'
-import { isDefinitiveAbsence } from '../../shared/errors/definitive-filesystem-absence'
-import type { SessionGroupMember } from '../../shared/session-groups/session-group-types'
+import { splitOrcaJournalSessionPath } from '#shared/ai-vault/session-display/orca-journal-session-path'
+import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
+import type { SessionGroupMember } from '#shared/session-groups/session-group-types'
 
 /** Members that are provably deleted; one that merely isn't listed or can't be read stays. */
 export async function findMissingSessionGroupMembers(

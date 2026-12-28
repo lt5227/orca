@@ -1,20 +1,20 @@
 import { BrowserWindow } from 'electron'
 import * as z from 'zod'
-import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
-import type { IpcHandleRegistrar } from '../ipc/lazy-ipc-handle-group'
-import { AI_VAULT_AGENTS } from '../../shared/ai-vault/contracts/ai-vault-types'
-import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
-import { parseSessionGroupOperation } from '../../shared/session-groups/session-group-schema'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
+import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
+import { AI_VAULT_AGENTS } from '#shared/ai-vault/contracts/ai-vault-types'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
+import { parseSessionGroupOperation } from '#shared/session-groups/session-group-schema'
 import {
   SESSION_GROUP_NAME_MAX_LENGTH,
   type SessionGroupOperation,
   type SessionGroupsState
-} from '../../shared/session-groups/session-group-types'
+} from '#shared/session-groups/session-group-types'
 import type { StructuredAgentCommandSettings } from '../native-chat/agent-launch/structured-agent-command-resolution'
 import { chatRenames } from '../session-names/chat-renames-in-flight'
-import { renameListedSession } from '../session-names/listed-session-rename'
-import { activeSessionGroups } from './active-session-groups'
-import { findMissingSessionGroupMembers } from './missing-session-check'
+import { renameListedSession } from '../ai-vault/session-names/listed-session-rename'
+import { activeSessionGroups } from '../session-groups/active-session-groups'
+import { findMissingSessionGroupMembers } from '../session-groups/missing-session-check'
 
 const SessionToRename = lazyZodSchema(() =>
   z.object({

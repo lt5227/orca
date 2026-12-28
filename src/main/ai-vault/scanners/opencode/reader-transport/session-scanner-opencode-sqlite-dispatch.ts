@@ -15,7 +15,7 @@ import {
   readOpenCodeTranscriptPage,
   readOpenCodeTranscriptSignal
 } from '../../../../native-chat/transcript-history/opencode/transcript-opencode-sqlite-query'
-import { readTitleSource } from '../../../../session-names/title-source-query'
+import { readTitleSource } from '../../../session-names/title-source-query'
 import type { AiVaultScanIssue } from '../../../../../shared/ai-vault/contracts/ai-vault-types'
 import { errorMessage } from '../../../../../shared/errors/error-message'
 import { captureOpenCodeSqliteSession } from '../sqlite/session-scanner-opencode-sqlite-capture'

@@ -4,7 +4,7 @@
 import { constants } from 'node:fs'
 import { lstat, open, readlink, stat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import type { AntigravityDesktopHold } from '../../../shared/agent-session/antigravity-desktop/antigravity-desktop-sync'
+import type { AntigravityDesktopHold } from '#shared/agent-session/antigravity-desktop/antigravity-desktop-sync'
 import { isProcessAlive } from '../../daemon/endpoint/identity/daemon-process-inspection'
 import { antigravityDesktopStore, antigravityDesktopTranscriptLogs } from './desktop-store'
 

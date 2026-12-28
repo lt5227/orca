@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest'
-import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
-import { applySessionGroupOperation } from '../../../../shared/session-groups/session-group-operations'
-import { parseSessionGroupOperation } from '../../../../shared/session-groups/session-group-schema'
+import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
+import { applySessionGroupOperation } from '#shared/session-groups/session-group-operations'
+import { parseSessionGroupOperation } from '#shared/session-groups/session-group-schema'
 import {
   EMPTY_SESSION_GROUPS,
   type SessionGroupsState
-} from '../../../../shared/session-groups/session-group-types'
+} from '#shared/session-groups/session-group-types'
 import { sessionsToLearn } from './session-group-learning'
 import { memberSession } from './session-group-session'
 

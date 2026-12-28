@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
-import { isDefinitiveAbsence } from '../../shared/errors/definitive-filesystem-absence'
-import { DEFAULT_LOCAL_ORCA_PROFILE_ID } from '../../shared/orca-profiles/orca-profiles'
+import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
+import { DEFAULT_LOCAL_ORCA_PROFILE_ID } from '#shared/orca-profiles/orca-profiles'
 import { normalizeProfileIndex } from './profile-index-schema'
 import {
   getOrcaProfileDirectory,

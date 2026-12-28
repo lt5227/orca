@@ -2,7 +2,7 @@
 // unless it is started on it.
 
 import { dirname, join } from 'node:path'
-import { ANTIGRAVITY_DESKTOP_ORIGIN } from '../../../shared/agent-session/lifecycle/provider-handles/antigravity-session-origin'
+import { ANTIGRAVITY_DESKTOP_ORIGIN } from '#shared/agent-session/lifecycle/provider-handles/antigravity-session-origin'
 import { hasCommittedAntigravityConversationDb } from '../sessions/antigravity-session-slot-lookup'
 import { isSafeAntigravityConversationId } from '../transcripts/antigravity-brain-paths'
 import { antigravityDesktopSharingOn } from './desktop-sharing-switch'

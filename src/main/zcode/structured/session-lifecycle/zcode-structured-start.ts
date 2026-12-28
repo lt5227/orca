@@ -1,6 +1,6 @@
 import type { StructuredAgentSessionEventSink } from '../../../native-chat/agent-session-wire/journal-ingress/structured-agent-session-event-sink'
 import { providerSpawnedProcessIdentity } from '../../../provider-process/provider-spawned-process-identity'
-import type { AgentSessionProcessIdentity } from '../../../../shared/agent-session/lifecycle/agent-session-record'
+import type { AgentSessionProcessIdentity } from '#shared/agent-session/lifecycle/agent-session-record'
 import {
   createStructuredAgentSessionLogger,
   type StructuredAgentSessionLogger
@@ -10,7 +10,7 @@ import type { StructuredAgentSessionAcquireInput } from '../../../native-chat/ag
 import { providerTimelineSink } from '../../../native-chat/agent-session-timeline/provider-timeline-plan'
 import { spawnZcodeAppServerConnection } from '../../app-server/zcode-app-server-connection'
 import type { ZcodeAppServerConnection } from '../../app-server/zcode-app-server-connection-types'
-import { agentSessionFailureFact } from '../../../../shared/agent-session/failures/agent-session-failure'
+import { agentSessionFailureFact } from '#shared/agent-session/failures/agent-session-failure'
 import {
   agentSessionStartFailure,
   type AgentSessionStartAnswer,

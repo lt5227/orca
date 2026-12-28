@@ -1,7 +1,7 @@
 import type { StructuredAgentSessionEventSink } from '../../../native-chat/agent-session-wire/journal-ingress/structured-agent-session-event-sink'
 import type { StructuredAgentSessionProviderOpenResult } from '../../../native-chat/agent-session-wire/startup/structured-agent-session-provider-open-contract'
 import type { AgentSessionIdleConfirmation } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
-import type { AgentSessionSlashCommand } from '../../../../shared/agent-session/agent-session-wire'
+import type { AgentSessionSlashCommand } from '#shared/agent-session/agent-session-wire'
 import type { ZcodeAppServerConnection } from '../../app-server/zcode-app-server-connection-types'
 import { ZcodeAppServerUnsupportedError } from '../../app-server/zcode-app-server-errors'
 import { createZcodeAppServerCapabilityCache } from '../../app-server/zcode-app-server-capability-cache'

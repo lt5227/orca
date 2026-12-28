@@ -1,6 +1,6 @@
 import { runProcess } from '@orca/process-host'
-import type { AgentSessionRenameOutcome } from '../../shared/session-groups/session-names'
-import { resolveCliCommandAsync } from '../../shared/shell/command-resolution/node-cli-command-async-resolution'
+import type { AgentSessionRenameOutcome } from '#shared/session-groups/session-names'
+import { resolveCliCommandAsync } from '#shared/shell/command-resolution/node-cli-command-async-resolution'
 
 const RENAME_TIMEOUT_MS = 30_000
 

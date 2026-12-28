@@ -1,6 +1,6 @@
 // A ZCode bot's own tools reach it as the `mcpServers` of the session it creates or resumes, sent over
 // stdin, so they need no folder trust or config file, and a session started anywhere else never sees them.
-import type { BotToolServer } from '../../shared/bot-tools'
+import type { BotToolServer } from '#shared/bot-tools'
 import type { SessionMcpTools } from '../mcp-servers/session-mcp-tools'
 
 type Pair = { name: string; value: string }

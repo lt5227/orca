@@ -9,7 +9,7 @@ import { useWorktreeMap } from '@/store/slices/worktrees/listing/use-worktree-ca
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { useActiveWorktree } from '@/store/workspaces/selection/use-selected-worktree'
-import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
+import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
 import { GroupedSessionItem } from './GroupedSessionItem'
 import { loadSessionGroups, useSessionGroups } from './session-group-client'
 import { openSessionGroupDialog } from './session-group-dialogs'

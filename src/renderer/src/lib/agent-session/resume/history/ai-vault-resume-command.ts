@@ -22,7 +22,7 @@ import {
   buildAiVaultRemoteResumeStartup,
   resolveAiVaultResumeHostShell
 } from '../../../../../../shared/ai-vault/resume/ai-vault-resume-host-startup'
-import { withAiVaultResumeStartFolder } from '../../../../../../shared/ai-vault/resume/ai-vault-multi-folder-start'
+import { withAiVaultResumeStartFolder } from '#shared/ai-vault/resume/ai-vault-multi-folder-start'
 
 export type AiVaultResumeWorktreeArgs = {
   state: AiVaultResumePlatformState

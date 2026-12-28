@@ -1,8 +1,8 @@
 import {
-  resolveStructuredAgentCommand,
+  resolveStructuredAgentCommandAsync,
   type StructuredAgentCommandSettings
 } from '../../../native-chat/agent-launch/structured-agent-command-resolution'
-import { hasExplicitTuiLaunchCommand } from '../../../../shared/agent-launch/startup/tui-agent-launch-command-override'
+import { hasExplicitTuiLaunchCommand } from '#shared/agent-launch/startup/tui-agent-launch-command-override'
 import {
   readBundledZcodeAppVersion,
   zcodeBundledLaunch,
@@ -38,15 +38,15 @@ export async function zcodeHeadlessLaunch(
     : await zcodeBundledLaunch(pathEnv)
   const resolved = bundled
     ? null
-    : resolveStructuredAgentCommand('zcode', overrides?.commandSettings ?? {}, {
+    : await resolveStructuredAgentCommandAsync('zcode', overrides?.commandSettings ?? {}, {
         pathEnv,
         ...(environment.HOME ? { homePath: environment.HOME } : {})
       })
   const configuredArgs = zcodeStructuredLaunchArgs(overrides?.launchArgs ?? [])
   const runtime = bundled ? (bundled.args[0] ?? resolved?.command) : (resolved?.command ?? 'zcode')
-  const providerEnv = zcodeProviderEnv(runtime)
+  const providerEnv = await zcodeProviderEnv(runtime)
   if (providerEnv.ZCODE_BUILTIN_PROVIDER_CONFIG_FILE === undefined) {
-    const version = readBundledZcodeAppVersion(runtime)
+    const version = await readBundledZcodeAppVersion(runtime)
     if (version) {
       providerEnv.ZCODE_APP_VERSION = version
     }

@@ -10,9 +10,9 @@ import type * as SessionDeleteCommand from '../../ai-vault/deletion/session-dele
 import {
   agentSessionLeaseFixture,
   agentSessionRecordFixture
-} from '../../../shared/agent-session/lifecycle/records/agent-session-record.test-fixture'
-import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
-import { codexProviderHandle } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
+} from '#shared/agent-session/lifecycle/records/agent-session-record.test-fixture'
+import type { AgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-record'
+import { codexProviderHandle } from '#shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
 
 function codexChatHolding(sessionId: string, threadIds: string[]): AgentSessionRecord {
   const lease = { ...agentSessionLeaseFixture(), sessionId }

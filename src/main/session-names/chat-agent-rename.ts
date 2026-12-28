@@ -1,14 +1,14 @@
-import { isNativeLocalLocation } from '../../shared/execution-host/execution-host'
+import { isNativeLocalLocation } from '#shared/execution-host/execution-host'
 import {
   agentSessionAccountHomePath,
   isLegacyAgentSessionAccountHome
-} from '../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
-import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/agent-session-record'
-import { agentSessionProviderHandleChainHead } from '../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
+} from '#shared/agent-session/lifecycle/accounts/agent-session-account-home'
+import type { AgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-record'
+import { agentSessionProviderHandleChainHead } from '#shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import {
   chatAgentTakesNames,
   type AgentSessionRenameOutcome
-} from '../../shared/session-groups/session-names'
+} from '#shared/session-groups/session-names'
 import { getManagedDataAccountService } from '../managed-data-accounts/service'
 import type { StructuredAgentCommandSettings } from '../native-chat/agent-launch/structured-agent-command-resolution'
 import type { StructuredAgentSessionAdapter } from '../native-chat/agent-session-wire/providers/structured-agent-session-adapter'

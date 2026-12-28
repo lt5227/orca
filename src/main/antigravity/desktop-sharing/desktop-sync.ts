@@ -1,4 +1,4 @@
-import type { AntigravityDesktopSyncResult } from '../../../shared/agent-session/antigravity-desktop/antigravity-desktop-sync'
+import type { AntigravityDesktopSyncResult } from '#shared/agent-session/antigravity-desktop/antigravity-desktop-sync'
 import { invalidateAiVaultSessionListCache } from '../../ai-vault/listing/cached-session-list'
 import type { StructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import { createAntigravityDesktopActivity } from './desktop-activity'

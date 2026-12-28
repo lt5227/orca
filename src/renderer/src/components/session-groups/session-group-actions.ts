@@ -3,7 +3,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import type {
   SessionGroup,
   SessionGroupPlacement
-} from '../../../../shared/session-groups/session-group-types'
+} from '#shared/session-groups/session-group-types'
 import { applySessionGroups } from './session-group-client'
 import { foldSessionGroupRow } from './session-group-view-state'
 

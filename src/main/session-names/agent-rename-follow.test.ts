@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { agentTitleChange } from './agent-rename-follow'
+import { agentTitleChange } from '../ai-vault/session-names/agent-rename-follow'
 import { agentTitleKey, AgentTitleMemory } from './agent-title-memory'
 import { chatRenames } from './chat-renames-in-flight'
 

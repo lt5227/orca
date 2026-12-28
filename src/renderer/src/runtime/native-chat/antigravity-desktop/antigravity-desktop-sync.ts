@@ -4,8 +4,8 @@ import { useEffect, useSyncExternalStore } from 'react'
 import {
   ANTIGRAVITY_DESKTOP_SYNC_METHOD,
   type AntigravityDesktopSyncResult
-} from '../../../../../shared/agent-session/antigravity-desktop/antigravity-desktop-sync'
-import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+} from '#shared/agent-session/antigravity-desktop/antigravity-desktop-sync'
+import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import { callStructuredAgentSession } from '../requests/structured-agent-session-call'
 
 const sharingHosts = new Set<string>()

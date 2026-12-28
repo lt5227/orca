@@ -2,7 +2,7 @@ import {
   providerDiagnostic,
   type ProviderDiagnostic,
   withProviderDiagnostic
-} from '../../../shared/agent-session/failures/agent-session-failure'
+} from '#shared/agent-session/failures/agent-session-failure'
 import { providerStderrForDisplay } from '../../provider-process/provider-spawn-failure-report'
 
 /** The transport ended. Protocol failures are Orca refusing what zcode wrote, so not an exit. */
@@ -38,10 +38,6 @@ export class ZcodeAppServerRequestError extends Error {
       this.providerDiagnostic = diagnostic
     }
   }
-}
-
-export function isZcodeAppServerRequestError(error: unknown): error is ZcodeAppServerRequestError {
-  return error instanceof Error && error.name === 'ZcodeAppServerRequestError'
 }
 
 /** Missing app-server mode or RPC method; only this class marks capability probes unsupported. */
