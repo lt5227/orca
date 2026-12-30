@@ -6,6 +6,8 @@ import type {
 import type {
   BotGroup,
   BotGroupCreate,
+  BotGroupNewThread,
+  BotGroupOrganize,
   BotGroupRenameThread,
   BotGroupSend,
   BotGroupUpdate
@@ -31,6 +33,7 @@ import {
   createBotGroup,
   createBotGroupThread,
   deleteBotGroup,
+  organizeBotGroup,
   removeBotFromGroups,
   updateBotGroup
 } from './bot-group-membership'
@@ -261,8 +264,12 @@ export class BotGroupRuntime {
   removeBot = (botId: string) => removeBotFromGroups(this, botId)
   send = (input: z.infer<typeof BotGroupSend>, options?: SendBotGroupMessageOptions) =>
     sendBotGroupMessage(this, input, options)
-  newThread = async (groupId: string, options?: BotGroupRoomTabOptions) => {
-    const made = await createBotGroupThread(this, groupId)
+  organize = (input: z.infer<typeof BotGroupOrganize>) => organizeBotGroup(this, input)
+  newThread = async (
+    groupId: string,
+    options?: Omit<z.infer<typeof BotGroupNewThread>, 'groupId'>
+  ) => {
+    const made = await createBotGroupThread(this, groupId, options)
     const group = this.named(made.group)
     if (options?.openTab) {
       await openGroupRoomTabs(this, group, made.threadId)

@@ -30,9 +30,12 @@ export {
   BotGroupSend,
   BotGroupStop,
   BotGroupNewThread,
+  BotGroupOrganize,
   BotGroupRenameThread,
   BotGroupDelete
 } from './bot-group-command-schemas'
+
+export type { BotRoomGroup, BotRoomGroupAction } from './bot-room-groups'
 
 export {
   readBotGroupDisplayTurn,

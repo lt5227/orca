@@ -6,6 +6,7 @@ import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-metho
 import type { RpcSendParams } from '#shared/rpc-contract/rpc-send-params'
 
 type BotGroupReplyMethod =
+  | 'bots.groups.organize'
   | 'bots.groups.newThread'
   | 'bots.groups.read'
   | 'bots.groups.renameThread'

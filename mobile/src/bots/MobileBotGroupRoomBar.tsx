@@ -16,6 +16,7 @@ import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { mobileTabCountLabel } from '../session/tabs/mobile-tab-count-label'
 import type { MobileBotGroupThreadsState } from './use-closed-bot-group-threads'
+import { roomGroupPaths } from '../../../src/shared/bots/groups/bot-room-group-paths'
 import type { BotGroup } from '../../../src/shared/bots/groups/bot-group'
 
 /** A group's rooms as the session's old tab bar drew tabs: the room you're in, the count of rooms, and +
@@ -26,7 +27,7 @@ export function MobileBotGroupRoomBar({
   createDisabled,
   onNewThread
 }: {
-  group: Pick<BotGroup, 'name' | 'threads'>
+  group: Pick<BotGroup, 'id' | 'name' | 'threads' | 'roomGroups'>
   threads: MobileBotGroupThreadsState
   createDisabled: boolean
   onNewThread: () => void
@@ -64,6 +65,7 @@ export function MobileBotGroupRoomBar({
   const count = openRooms.length
   const countLabel = mobileTabCountLabel(t, count)
   const view = listing === 'closed' && closedRooms.length === 0 ? 'open' : listing
+  const paths = view && group.roomGroups?.length ? roomGroupPaths(group.roomGroups) : undefined
   return (
     <View style={styles.bar}>
       <View style={styles.tabCell}>
@@ -128,6 +130,8 @@ export function MobileBotGroupRoomBar({
                 <ListRow
                   key={room.id}
                   title={room.label}
+                  subtitle={paths?.get(room.id)}
+                  subtitleLines={1}
                   leading={<MessageSquare size={16} color={colors.textSecondary} />}
                   onPress={() => {
                     onOpenRoom(room.id)
@@ -145,11 +149,14 @@ export function MobileBotGroupRoomBar({
                 const Icon = room.icon
                 const current = room.id === threadId
                 const roomThreadId = room.id
+                const path = paths?.get(roomThreadId ?? group.id)
                 if (roomThreadId === undefined) {
                   return (
                     <ListRow
                       key="room"
                       title={room.label}
+                      subtitle={path}
+                      subtitleLines={1}
                       leading={<Icon size={16} color={colors.textSecondary} />}
                       selected={current ? true : undefined}
                       onPress={() => {
@@ -165,7 +172,7 @@ export function MobileBotGroupRoomBar({
                     <Pressable
                       style={({ pressed }) => [styles.threadSelect, pressed && styles.cellPressed]}
                       accessibilityRole="radio"
-                      accessibilityLabel={room.label}
+                      accessibilityLabel={path ? `${room.label}, ${path}` : room.label}
                       accessibilityState={{ checked: current, selected: current }}
                       onPress={() => {
                         onOpenRoom(roomThreadId)
@@ -175,9 +182,16 @@ export function MobileBotGroupRoomBar({
                       <View style={styles.rowLeading}>
                         <Icon size={16} color={colors.textSecondary} />
                       </View>
-                      <Text style={styles.rowTitle} numberOfLines={1}>
-                        {room.label}
-                      </Text>
+                      <View style={styles.rowText}>
+                        <Text style={styles.rowTitle} numberOfLines={1}>
+                          {room.label}
+                        </Text>
+                        {path ? (
+                          <Text style={styles.rowSubtitle} numberOfLines={1}>
+                            {path}
+                          </Text>
+                        ) : null}
+                      </View>
                       {current ? (
                         <Check size={17} color={colors.textPrimary} strokeWidth={2.4} />
                       ) : null}
@@ -295,13 +309,9 @@ const stylesSheet = themedStyleSheet((colors) => ({
     alignItems: 'center',
     justifyContent: 'center'
   },
-  rowTitle: {
-    ...type.rowTitle,
-    flex: 1,
-    minWidth: 0,
-    fontWeight: '400',
-    color: colors.textPrimary
-  },
+  rowText: { flex: 1, minWidth: 0, gap: spacing.xxs },
+  rowTitle: { ...type.rowTitle, fontWeight: '400', color: colors.textPrimary },
+  rowSubtitle: { ...type.rowSubtitle, color: colors.textSecondary },
   closeButton: {
     width: 44,
     minHeight: 48,

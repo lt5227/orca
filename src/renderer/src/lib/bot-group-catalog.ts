@@ -83,7 +83,8 @@ export async function startBotGroupThread(
     threadId: string,
     navigate: (action: () => void) => void
   ) => Promise<void>,
-  opens: () => boolean = () => true
+  opens: () => boolean = () => true,
+  details?: { roomGroupId: string; title: string }
 ): Promise<void> {
   // Watched from before the host is asked: a person who moves on meanwhile keeps their place.
   // One who already has may be opening another chat, whose watch a new one would end.
@@ -94,11 +95,11 @@ export async function startBotGroupThread(
     const environmentId = runtimeTargetEnvironmentId(botTarget(group))
     const openTab =
       environmentId !== null && serverLayoutApplyRoute(environmentId, workspace) === null
-    const { group: saved, threadId } = await callBotGroupRpc(
-      group,
-      'bots.groups.newThread',
-      openTab ? { groupId: group.id } : { groupId: group.id, openTab: false }
-    )
+    const { group: saved, threadId } = await callBotGroupRpc(group, 'bots.groups.newThread', {
+      groupId: group.id,
+      ...(!openTab && { openTab: false }),
+      ...details
+    })
     await beforeOpen?.(saved, threadId, intent?.navigate ?? ((action) => action()))
     await refreshBotHostGroups(group.hostId)
     const label = botGroupRoomLabel(saved, threadId)

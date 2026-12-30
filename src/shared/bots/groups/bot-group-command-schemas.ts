@@ -83,7 +83,31 @@ export const BotGroupStop = lazyZodSchema(() =>
 )
 
 export const BotGroupNewThread = lazyZodSchema(() =>
-  GroupId.extend({ openTab: z.boolean().optional() })
+  GroupId.extend({
+    openTab: z.boolean().optional(),
+    roomGroupId: z.string().min(1).optional(),
+    title: ThreadName.optional()
+  })
+)
+
+export const BotGroupOrganize = lazyZodSchema(() =>
+  GroupId.extend({
+    action: z.discriminatedUnion('kind', [
+      z.object({
+        kind: z.literal('create'),
+        name: ThreadName,
+        parentId: z.string().min(1).optional()
+      }),
+      z.object({ kind: z.literal('rename'), id: z.string().min(1), name: ThreadName }),
+      z.object({
+        kind: z.literal('move'),
+        roomId: z.string().min(1),
+        targetId: z.string().min(1).optional()
+      }),
+      z.object({ kind: z.literal('archive'), id: z.string().min(1), archived: z.boolean() }),
+      z.object({ kind: z.literal('delete'), id: z.string().min(1) })
+    ])
+  })
 )
 
 /** A thread named by hand. */

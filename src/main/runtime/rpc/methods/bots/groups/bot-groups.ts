@@ -7,6 +7,7 @@ import {
   BotGroupStop,
   BotGroupDelete,
   BotGroupNewThread,
+  BotGroupOrganize,
   BotGroupRenameThread,
   BotGroupReorder
 } from '../../../../../../shared/bots/groups/bot-group'
@@ -173,6 +174,19 @@ export const BOT_GROUP_METHODS = [
     }
   }),
   defineMethod({
+    name: 'bots.groups.organize',
+    permission: 'workspace',
+    share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
+    params: BotGroupOrganize,
+    handler: async (params, context) => {
+      assertBotGroupOwner(context)
+      context.runtime.parts.bots.records.assertEnabled()
+      const groups = await botGroups(context.runtime)
+      return { group: await groups.organize(params) }
+    }
+  }),
+  defineMethod({
     name: 'bots.groups.newThread',
     permission: 'workspace',
     share: 'not-shared',
@@ -183,6 +197,8 @@ export const BOT_GROUP_METHODS = [
       context.runtime.parts.bots.records.assertEnabled()
       const groups = await botGroups(context.runtime)
       return groups.newThread(params.groupId, {
+        roomGroupId: params.roomGroupId,
+        title: params.title,
         openTab: opensRoomTabOnHost(context, params.openTab)
       })
     }
