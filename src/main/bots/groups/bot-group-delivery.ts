@@ -49,6 +49,7 @@ export async function sendBotGroupMessage(
   // The remote questions of a post stored by this call; a replayed send dispatches none.
   let remoteBodies: Map<string, string> | null = null
   const message = await runKeyedSerializedOperation(groups.queues, input.groupId, async () => {
+    const group = groups.store.room(input.groupId, input.threadId)
     const existing = groups.store.message(input.messageId)
     if (existing) {
       if (
@@ -61,7 +62,6 @@ export async function sendBotGroupMessage(
       }
       return existing
     }
-    const group = groups.store.room(input.groupId, input.threadId)
     if (group.revision !== input.revision) {
       throw new BotFailureError('groupChangedBeforeSend')
     }

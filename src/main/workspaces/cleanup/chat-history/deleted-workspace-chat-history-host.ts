@@ -30,7 +30,7 @@ export async function deleteChatHistoryOfDeletedWorkspaces(
   onlyOrcaChats?: ReadonlySet<string>,
   options?: ChatHistorySweepOptions
 ): Promise<ChatHistorySweepParts> {
-  const grouped = await loadGroupedSessionCheck()
+  const grouped = await loadGroupedSessionCheck(store)
   const references = createCodexRolloutHistoryReferencesClient(signal)
   const writerLocks = createCodexWriterLockSession()
   const reconciler = createCodexRolloutStateReconciler()

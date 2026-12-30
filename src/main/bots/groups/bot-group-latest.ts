@@ -287,7 +287,7 @@ async function saveEnd(
       changed = true
     }
     if (finished) {
-      const latest = { authorName: turn.botName, text: finished.text, at }
+      const latest = { authorName: turn.botName, threadId, text: finished.text, at }
       const order = saved.sequence > source.sequence ? { post: saved.sequence } : { after, reply }
       changed = groups.store.setLatest(groupId, latest, order) || changed
     }

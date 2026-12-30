@@ -106,6 +106,7 @@ function sameThreads(a: BotGroup['threads'], b: BotGroup['threads']): boolean {
         thread?.id === b[index]?.id &&
         thread?.createdAt === b[index]?.createdAt &&
         thread?.title === b[index]?.title &&
+        thread?.trashedAt === b[index]?.trashedAt &&
         sameMembers(thread.members, b[index].members) &&
         sameStrings(thread.formerSessionIds, b[index].formerSessionIds)
     )
@@ -143,6 +144,7 @@ function sameBotGroup(a: BotGroup, b: BotGroup): boolean {
     a === b ||
     (a.id === b.id &&
       a.revision === b.revision &&
+      a.contextClearedThrough === b.contextClearedThrough &&
       a.hostId === b.hostId &&
       a.name === b.name &&
       a.folder === b.folder &&

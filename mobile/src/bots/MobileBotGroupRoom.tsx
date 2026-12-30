@@ -6,7 +6,7 @@ import { MobileBotGroupTranscript } from './MobileBotGroupTranscript'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import type { Translate } from '../i18n/mobile-i18n'
 import { MobileBotGroupReader, useMobileBotGroupSessions } from './MobileBotGroupReader'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Keyboard, View, type HostInstance } from 'react-native'
 import { ChevronLeft, Ellipsis } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -130,6 +130,15 @@ export function MobileBotGroupRoom({
     setError
   )
   const { data, group: anyRoomGroup, apply, bots, readers, loadEarlier, timeline } = transcript
+  const { threadId: shownThread, openRoom } = threads
+  const recycled = anyRoomGroup?.threads?.some(
+    (thread) => thread.id === shownThread && thread.trashedAt !== undefined
+  )
+  useEffect(() => {
+    if (recycled) {
+      openRoom(undefined)
+    }
+  }, [recycled, openRoom])
   // Until every member has loaded, the request shown can give way to an earlier member's.
   const allLoaded = readers.every((turn) => loaded.has(turn.sessionId))
   // Null until the paired desktop reports it, so the execution host applies its own.
@@ -259,7 +268,8 @@ export function MobileBotGroupRoom({
           </>
         }
       />
-      {anyRoomGroup?.threads?.length || threads.threadId ? (
+      {anyRoomGroup?.threads?.some((thread) => thread.trashedAt === undefined) ||
+      threads.threadId ? (
         <MobileBotGroupRoomBar
           group={anyRoomGroup ?? { id: groupId, name: '', threads: [] }}
           threads={threads}

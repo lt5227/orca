@@ -27,10 +27,18 @@ import {
 } from '../requests/bot-replaced-home-requests'
 import { handOverBotChatToHome, isBotHandoverSuppressed } from '../runs/bot-side-chat-handover'
 
-export const closeReplacedBotChat = (runtime: OrcaRuntimeService, sessionId: string) =>
+export const closeReplacedBotChat = (
+  runtime: OrcaRuntimeService,
+  sessionId: string,
+  admit?: (sessionId: string) => boolean
+) =>
   closeStructuredAgentSessionChild(sessionId, {
     evictedBy: 'bot-chat-replaced',
     runtime,
+    closesHeldTab: admit ? true : undefined,
+    admitClose: admit
+      ? (work) => work.state === 'idle' && work.sessionId === sessionId && admit(sessionId)
+      : undefined,
     skipBotHandover: true
   })
 

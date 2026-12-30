@@ -31604,6 +31604,23 @@
       "stillStarting": "{{machine}} 上的 WSL 主機仍在啟動。請稍後再試一次。"
     }
   },
+  "botTrash": {
+    "title": "資源回收筒",
+    "move": "移到資源回收筒",
+    "restore": "還原",
+    "clear": "清除上下文",
+    "empty": "資源回收筒是空的。",
+    "moveTitle": "將「{{name}}」移到資源回收筒？",
+    "clearTitle": "清除「{{name}}」的上下文？",
+    "moveHint": "可從資源回收筒還原這段對話及其分組關聯。",
+    "teamClearHint": "團隊成員將從下一則訊息使用新的上下文，原有的對話記錄和分組會保留。",
+    "clearHint": "機器人將開啟新的主對話，原對話會保留在歷史記錄中。",
+    "moved": "對話已移到資源回收筒",
+    "restored": "對話已還原",
+    "cleared": "上下文已清除",
+    "busy": "這段對話有執行中或待處理的工作，請完成後再試。",
+    "unavailable": "暫時無法變更這段對話。"
+  },
   "bots": {
     "workIntro": {
       "eyebrow": "Bots 新功能",
@@ -34801,6 +34818,9 @@
       "groupEmptyBeforeThread": "所有 bots 都已離開這個群組。開始討論串前請新增一個 bot。",
       "roomGroupNameTaken": "同一層級已有這個名稱的對話分組。",
       "roomGroupArchived": "請先還原已封存的對話分組。",
+      "roomBusy": "請先完成這段團隊對話中的工作和待處理請求。",
+      "roomInTrash": "請先從資源回收筒還原這段團隊對話。",
+      "roomRemoteContext": "團隊中有其他電腦上的成員，無法在這裡清除他們的上下文。",
       "roomGroupDepth": "只有最上層的分組可以建立子分組或封存。",
       "groupNeedsLocalBot": "這個群組至少需要一個在這台電腦上的 bot。",
       "groupNameTaken": "{{name}} 已在這個群組中。成員需要不同的名稱，提及才不會混淆。",

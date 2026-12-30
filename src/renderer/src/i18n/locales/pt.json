@@ -32254,6 +32254,23 @@
     "createBranchFailed": "O Orca não conseguiu criar a branch. Verifique este repositório em um terminal e tente novamente.",
     "openDiff": "Abrir diff"
   },
+  "botTrash": {
+    "title": "Lixeira",
+    "move": "Mover para a lixeira",
+    "restore": "Restaurar",
+    "clear": "Limpar contexto",
+    "empty": "A lixeira está vazia.",
+    "moveTitle": "Mover “{{name}}” para a lixeira?",
+    "clearTitle": "Limpar o contexto de “{{name}}”?",
+    "moveHint": "Você pode restaurar esta conversa e os vínculos com os grupos pela lixeira.",
+    "teamClearHint": "Na próxima mensagem, os membros começarão com um novo contexto. O histórico e os grupos serão mantidos.",
+    "clearHint": "O bot iniciará uma nova conversa principal. A anterior ficará no histórico.",
+    "moved": "Conversa movida para a lixeira",
+    "restored": "Conversa restaurada",
+    "cleared": "Contexto limpo",
+    "busy": "Há tarefas em andamento ou pendentes. Conclua-as antes de tentar novamente.",
+    "unavailable": "Não é possível alterar esta conversa agora."
+  },
   "bots": {
     "deepLink": {
       "missing": "Essa conversa não está aberta neste computador.",
@@ -35094,6 +35111,9 @@
       "groupEmptyBeforeThread": "Todos os bots saíram deste grupo. Adicione um bot antes de iniciar uma thread.",
       "roomGroupNameTaken": "Já existe um grupo de sessões com esse nome neste nível.",
       "roomGroupArchived": "Restaure o grupo de sessões arquivado primeiro.",
+      "roomBusy": "Aguarde a conclusão das tarefas e solicitações pendentes nesta conversa da equipe.",
+      "roomInTrash": "Restaure esta conversa da equipe antes de usá-la.",
+      "roomRemoteContext": "Há membros em outros computadores. Não é possível limpar o contexto deles aqui.",
       "roomGroupDepth": "Apenas grupos de primeiro nível podem ter subgrupos ou ser arquivados.",
       "groupNeedsLocalBot": "Este grupo precisa de pelo menos um bot neste computador.",
       "groupNameTaken": "{{name}} já está neste grupo. Os membros precisam de nomes diferentes para que as menções não fiquem ambíguas.",

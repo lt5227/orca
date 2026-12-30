@@ -105,7 +105,10 @@ export const BotGroupOrganize = lazyZodSchema(() =>
         targetId: z.string().min(1).optional()
       }),
       z.object({ kind: z.literal('archive'), id: z.string().min(1), archived: z.boolean() }),
-      z.object({ kind: z.literal('delete'), id: z.string().min(1) })
+      z.object({ kind: z.literal('delete'), id: z.string().min(1) }),
+      z.object({ kind: z.literal('trash-thread'), threadId: z.string().min(1) }),
+      z.object({ kind: z.literal('restore-thread'), threadId: z.string().min(1) }),
+      z.object({ kind: z.literal('clear-context'), revision: z.number().int().positive() })
     ])
   })
 )

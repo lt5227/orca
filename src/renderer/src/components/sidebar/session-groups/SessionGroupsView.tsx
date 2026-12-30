@@ -11,6 +11,7 @@ import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { useActiveWorktree } from '@/store/workspaces/selection/use-selected-worktree'
 import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
 import { useBotGroups } from '@/lib/bot-group-list'
+import { useBotTrashVisibility } from '@/lib/bot-trash-visibility'
 import { indexTeamRooms } from '@/lib/team-room-projects'
 import { GroupedTeamChat } from './GroupedTeamChat'
 import { GroupedSessionItem } from './GroupedSessionItem'
@@ -38,22 +39,27 @@ export function SessionGroupsView(): React.JSX.Element {
   const projectKeysOf = useSessionProjectKeys()
   const activeRepoId = useActiveWorktree()?.repoId ?? null
   const history = useSessionGroupSessions(state, status === 'ready')
-  const { sessions, projectOf, scannedAt } = history
+  const teams = useBotGroups()
+  const visible = useBotTrashVisibility(teams)
+  const { projectOf, scannedAt } = history
+  const sessions = useMemo(() => visible.rows(history.sessions), [history.sessions, visible])
+  const roomTitle = t('bots.groups.newThreadTab', 'New thread')
+  const rooms = useMemo(() => indexTeamRooms(teams, roomTitle), [teams, roomTitle])
   const untitled = t('sessionGroups.untitledSession', 'New session')
   const tree = useMemo(
     () =>
       buildSessionGroupTree({
         projects,
-        state,
+        state: { ...state, members: visible.members(state.members) },
         sessions,
         projectOf,
         untitled,
         now: scannedAt ? Date.parse(scannedAt) : 0
       }),
-    [projectOf, projects, scannedAt, sessions, state, untitled]
+    [projectOf, projects, scannedAt, sessions, state, untitled, visible]
   )
   const rowSessions = useMemo(() => listedSessions(tree), [tree])
-  const renderSession = useGroupedSessionRenderer(rowSessions, history.refresh)
+  const renderSession = useGroupedSessionRenderer(rowSessions, history.refresh, rooms)
   const isFolded = (key: string, byDefault: boolean): boolean => folded[key] ?? byDefault
 
   if (status === 'failed') {
@@ -213,12 +219,9 @@ function UngroupedItems({
 
 function useGroupedSessionRenderer(
   sessions: readonly AiVaultSession[],
-  refresh: (options: { force: boolean }) => Promise<void>
+  refresh: (options: { force: boolean }) => Promise<void>,
+  rooms: ReturnType<typeof indexTeamRooms>
 ): SessionGroupItemContext['renderSession'] {
-  const t = useTranslate()
-  const teams = useBotGroups()
-  const untitled = t('bots.groups.newThreadTab', 'New thread')
-  const rooms = useMemo(() => indexTeamRooms(teams, untitled), [teams, untitled])
   const requestDelete = useAiVaultSessionDeleteAction({
     refresh,
     onDeleted: noteSessionDeletedInGroups

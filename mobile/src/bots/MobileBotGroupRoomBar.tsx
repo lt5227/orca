@@ -40,11 +40,13 @@ export function MobileBotGroupRoomBar({
   const groupLabel = group.name || t('bots.groups.group', 'Group')
   const newThread = t('bots.groups.newThreadTab', 'New thread')
   const closedThreadsLabel = t('bots.groups.closedThreads', 'Closed threads')
-  const threadRooms = (group.threads ?? []).map((thread) => ({
-    id: thread.id,
-    label: thread.title ?? newThread,
-    icon: MessageSquare
-  }))
+  const threadRooms = (group.threads ?? [])
+    .filter((thread) => thread.trashedAt === undefined)
+    .map((thread) => ({
+      id: thread.id,
+      label: thread.title ?? newThread,
+      icon: MessageSquare
+    }))
   const closedRooms = threadRooms.filter(
     (room) => room.id !== threadId && closedThreads.has(room.id)
   )
@@ -56,7 +58,9 @@ export function MobileBotGroupRoomBar({
     { id: undefined, label: groupLabel, icon: Users },
     ...listedOpenThreads,
     // A thread just made shows before the read that lists it lands.
-    ...(threadId && !activeThreadListed
+    ...(threadId &&
+    !activeThreadListed &&
+    !group.threads?.some((thread) => thread.id === threadId && thread.trashedAt !== undefined)
       ? [{ id: threadId, label: newThread, icon: MessageSquare }]
       : [])
   ]

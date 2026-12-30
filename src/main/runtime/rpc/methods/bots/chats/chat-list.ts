@@ -40,7 +40,7 @@ export function readBotChatsNow(
       orchestration: Pick<RuntimeOrchestrationPart, 'getOrchestrationDb'>
     }
   },
-  bot: Pick<Bot, 'folderWorkspaceId' | 'chatSessionId' | 'shares'>,
+  bot: Pick<Bot, 'folderWorkspaceId' | 'chatSessionId' | 'shares' | 'trashedChats'>,
   callerSessionId: string | null,
   all = false,
   view: 'chats' | 'sessions' = 'chats'
@@ -59,7 +59,7 @@ export function readBotChatsNow(
 /** A bot's chats on this host; with `all`, its closed ones too. */
 export async function readBotChats(
   runtime: BotChatReadRuntime,
-  bot: Pick<Bot, 'folderWorkspaceId' | 'chatSessionId' | 'shares'>,
+  bot: Pick<Bot, 'folderWorkspaceId' | 'chatSessionId' | 'shares' | 'trashedChats'>,
   callerSessionId: string | null,
   all = false,
   view: 'chats' | 'sessions' = 'chats'
@@ -74,7 +74,7 @@ export async function readBotChats(
 /** Bind a wait to the stable chat address even when its caller is a /clear successor. */
 export async function callerBotChat(
   runtime: BotChatReadRuntime,
-  bot: Pick<Bot, 'folderWorkspaceId' | 'chatSessionId' | 'shares'>,
+  bot: Pick<Bot, 'folderWorkspaceId' | 'chatSessionId' | 'shares' | 'trashedChats'>,
   caller: string
 ): Promise<{ id: string; sessionId: string } | null> {
   if (!isOrcaSessionId(caller)) {
@@ -158,7 +158,7 @@ export function botChatRecordRow(
 export function listBotChats(
   store: AgentSessionRecordReader | null,
   db: OrchestrationDb,
-  bot: Pick<Bot, 'folderWorkspaceId' | 'chatSessionId' | 'shares'>,
+  bot: Pick<Bot, 'folderWorkspaceId' | 'chatSessionId' | 'shares' | 'trashedChats'>,
   callerSessionId: string | null,
   /** Look around and Tidy-up run as conversations in the bot's home, but are never chats. */
   backgroundRuns: BotBackgroundRuns,
@@ -175,6 +175,7 @@ export function listBotChats(
   const homes = botHomeRoots(bot, rootOfChat)
   const home = folderWorkspaceKey(bot.folderWorkspaceId)
   const running = createLineageRunningSessionResolver(store)
+  const hidden = new Set(bot.trashedChats?.map((chat) => chat.chatId))
   const rows = (store.listRecordsInWorkspace?.(home) ?? store.listRecords()).flatMap((record) => {
     const row =
       botOfHomeWorkspace([bot], record.location.workspaceId) &&
@@ -182,7 +183,9 @@ export function listBotChats(
         ? botChatRecordRow(record, rootOfChat, homes)
         : null
     const sessionId = record.sessionId
-    return row && isOrcaSessionId(sessionId) ? [{ record, row, sessionId }] : []
+    return row && !hidden.has(row.id) && isOrcaSessionId(sessionId)
+      ? [{ record, row, sessionId }]
+      : []
   })
   // One party read for the chats running here, keyed by the /clear root the party resolver asks for;
   // another host's chat, or one that can't be verified, is judged without this host's rows.

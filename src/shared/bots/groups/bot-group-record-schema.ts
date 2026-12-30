@@ -89,6 +89,7 @@ export const BotGroupThreadSchema = lazyZodSchema(() =>
   z.object({
     id: z.string().min(1),
     createdAt: z.number(),
+    trashedAt: z.number().int().nonnegative().optional(),
     members: z.array(BotGroupMemberSchema),
     formerSessionIds: FormerSessionIds,
     /** Its first post cut to a line, or the name its owner gave it; names its tab. */
@@ -131,6 +132,8 @@ export const BotGroupSchema = lazyZodSchema(() =>
      *  dropped, never the group. */
     remoteMembers: z.array(BotGroupRemoteMemberSchema).optional().catch(undefined),
     formerSessionIds: FormerSessionIds,
+    /** Main room history stays readable, but only later posts can enter new turns. */
+    contextClearedThrough: z.number().int().nonnegative().optional(),
     threads: z.array(BotGroupThreadSchema).optional(),
     /** A broken layout must never make the group's chats unreadable. */
     roomGroups: z.array(BotRoomGroupSchema).optional().catch(undefined),

@@ -154,6 +154,10 @@ async function openRoom(
   // `picks`: tab picks recorded since before this call; else they are recorded from here.
   request: { current?: () => boolean; signal?: AbortSignal; picked: boolean; picks?: TabPicks }
 ): Promise<boolean> {
+  if (group.threads?.some((thread) => thread.id === roomId && thread.trashedAt !== undefined)) {
+    request.picks?.stop()
+    throw roomNotOpened()
+  }
   const { current, signal, picked } = request
   const picks = request.picks ?? watchTabPicks()
   // Read before the first await: the routed open's mark lasts only for its synchronous part.

@@ -2,6 +2,7 @@ import {
   Archive,
   ArchiveRestore,
   Check,
+  Eraser,
   FolderOutput,
   FolderPlus,
   FolderTree,
@@ -175,19 +176,18 @@ export function RoomActions({
   targets,
   onMove,
   onRename,
+  onRecycle,
   ...projects
 }: ProjectActions & {
   room: TeamRoom
   folder?: BotRoomGroup
   targets: RoomSection[]
   onMove: (id?: string) => void
+  onRecycle: () => void
   onRename: () => void
 }): React.JSX.Element | null {
   const t = useTranslate()
   const hasProjects = projects.projectGroups.length > 0 || !!projects.projectGroupId
-  if (!hasProjects && !targets.length && !folder && room.original) {
-    return null
-  }
   return (
     <Actions label={`${t('sessionGroups.sessionActions', 'Session actions')} · ${room.label}`}>
       {!room.original && (
@@ -209,6 +209,13 @@ export function RoomActions({
           <MoveTargets targets={targets} current={folder?.id} onMove={onMove} />
         </>
       )}
+      {(!room.original || hasProjects || folder || targets.length > 0) && <DropdownMenuSeparator />}
+      <DropdownMenuItem variant="destructive" onSelect={onRecycle}>
+        {room.original ? <Eraser /> : <Trash2 />}
+        {room.original
+          ? t('botTrash.clear', 'Clear Context')
+          : t('botTrash.move', 'Move to Recycle Bin')}
+      </DropdownMenuItem>
     </Actions>
   )
 }

@@ -1,5 +1,6 @@
 // Whether one of a bot's chats takes mail, is confirmed closed, or is unavailable/unverifiable.
 import type { Bot } from '#shared/bot-types'
+import { botChatInTrash } from '../../../../../bots/chats/bot-chat-trash-access'
 import { botOfHomeWorkspace } from '#shared/bots/workspaces/bot-homes'
 import { isOrcaSessionId } from '#shared/agent-session/identity/orca-session-address'
 import { createCanonicalOrcaSessionResolver } from '../../../../orchestration/addressing/session-lineage/canonical-orca-session-id'
@@ -29,7 +30,7 @@ export type BotChatMailReach =
 /** Whether one of a bot's chats takes mail, is confirmed closed, or is unavailable/unverifiable. */
 export async function botChatMailReach(
   runtime: BotChatReadRuntime,
-  bot: Pick<Bot, 'folderWorkspaceId' | 'chatSessionId' | 'shares'>,
+  bot: Pick<Bot, 'folderWorkspaceId' | 'chatSessionId' | 'shares' | 'trashedChats'>,
   id: string
 ): Promise<BotChatMailReach> {
   await runtime.parts.chatHost.ensureStructuredAgentSessionHost().catch(() => undefined)
@@ -45,12 +46,15 @@ export function botChatMailReachNow(
       orchestration: Pick<RuntimeOrchestrationPart, 'getOrchestrationDb'>
     }
   },
-  bot: Pick<Bot, 'folderWorkspaceId'>,
+  bot: Pick<Bot, 'folderWorkspaceId' | 'trashedChats'>,
   id: string
 ): BotChatMailReach {
   const store = readAgentSessionRecordStore()
   const record = store?.getRecord(id)
   if (!store || !record || !isOrcaSessionId(id)) {
+    return { kind: 'unavailable' }
+  }
+  if (botChatInTrash(bot, id)) {
     return { kind: 'unavailable' }
   }
   const reach = structuredSessionMailReach(
@@ -85,7 +89,7 @@ export function botChatMailReachNow(
  *  it now (a /clear moves it on); null when the bot has no such chat or it was closed. */
 export async function botChatTakingMail(
   runtime: BotChatReadRuntime,
-  bot: Pick<Bot, 'folderWorkspaceId' | 'chatSessionId' | 'shares'>,
+  bot: Pick<Bot, 'folderWorkspaceId' | 'chatSessionId' | 'shares' | 'trashedChats'>,
   id: string
 ): Promise<{ title: string | null; sessionId: string } | null> {
   const reach = await botChatMailReach(runtime, bot, id)
@@ -95,7 +99,7 @@ export async function botChatTakingMail(
 /** Resolves one of a bot's chats for `bots.chats.open`, including closed chats so they can be reopened. */
 export async function botChatForOpen(
   runtime: BotChatReadRuntime,
-  bot: Pick<Bot, 'folderWorkspaceId' | 'chatSessionId' | 'shares'>,
+  bot: Pick<Bot, 'folderWorkspaceId' | 'chatSessionId' | 'shares' | 'trashedChats'>,
   id: string
 ): Promise<{ title: string | null; sessionId: string } | null> {
   const reach = await botChatMailReach(runtime, bot, id)

@@ -31630,6 +31630,23 @@
     "createBranchFailed": "Orca 无法创建分支。请在终端中检查此仓库，然后重试",
     "openDiff": "打开差异"
   },
+  "botTrash": {
+    "title": "回收站",
+    "move": "移到回收站",
+    "restore": "恢复",
+    "clear": "清空上下文",
+    "empty": "回收站为空。",
+    "moveTitle": "将「{{name}}」移到回收站？",
+    "clearTitle": "清空「{{name}}」的上下文？",
+    "moveHint": "可从回收站恢复这条会话及其分组关联。",
+    "teamClearHint": "团队成员将从下一条消息开始使用新上下文，原聊天记录和分组会保留。",
+    "clearHint": "机器人将开启新的主会话，原会话保留在历史记录中。",
+    "moved": "会话已移到回收站",
+    "restored": "会话已恢复",
+    "cleared": "上下文已清空",
+    "busy": "会话中有正在执行或等待处理的任务，请处理完再试。",
+    "unavailable": "暂时无法更改这条会话。"
+  },
   "bots": {
     "workIntro": {
       "eyebrow": "Bots 新功能",
@@ -35081,6 +35098,9 @@
       "groupEmptyBeforeThread": "所有机器人都已离开这个群组。开始对话前请添加一个机器人",
       "roomGroupNameTaken": "同一级已有这个名称的会话分组。",
       "roomGroupArchived": "请先恢复已归档的会话分组。",
+      "roomBusy": "请先处理完这条团队会话中的任务和待办请求。",
+      "roomInTrash": "请先从回收站恢复这条团队会话。",
+      "roomRemoteContext": "团队中有其他电脑上的成员，无法在这里清空他们的上下文。",
       "roomGroupDepth": "只有一级分组可以创建子分组或归档。",
       "groupNeedsLocalBot": "这个群组至少需要一个在这台电脑上的机器人",
       "groupNameTaken": "{{name}} 已在这个群组中。成员需要不同的名称，提及才不会混淆",

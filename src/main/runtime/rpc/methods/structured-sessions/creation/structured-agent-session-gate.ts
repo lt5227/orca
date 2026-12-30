@@ -2,6 +2,7 @@
 // except rename, which also admits rename-only clients (requireRenameStructuredHost).
 // Legacy tab restore may still install the host for fallback rows; that never admits agentSession calls.
 
+import { requireChatOutsideTrash } from '../../../../../bots/chats/bot-chat-trash-access'
 import { assertBotGroupSessionAccess } from '../../../../../bots/groups/bot-group-session-access'
 import { agentSessionRefusalError } from '../../../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import { AGENT_SESSION_RENAME_ONLY_CLIENT_CAPABILITY } from '../../../../../../shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
@@ -70,6 +71,7 @@ export function requireStructuredSessionHost(
   readOnly = false
 ): StructuredAgentSessionHost {
   if (!readOnly) {
+    requireChatOutsideTrash(ctx.runtime, sessionId)
     assertBotGroupSessionAccess(ctx.runtime, sessionId)
   }
   const host = requireStructuredHost(ctx)
@@ -83,6 +85,7 @@ export function installedStructuredSessionHost(
   ctx: RpcContext,
   sessionId: string
 ): StructuredAgentSessionHost | null {
+  requireChatOutsideTrash(ctx.runtime, sessionId)
   assertBotGroupSessionAccess(ctx.runtime, sessionId)
   requireStructuredAgentAudience(ctx, '')
   const host = getStructuredAgentSessionHost()
@@ -153,6 +156,7 @@ export async function requireRenameStructuredHost(
   ) {
     return requireInstalledStructuredHost(ctx, sessionId)
   }
+  requireChatOutsideTrash(ctx.runtime, sessionId)
   assertBotGroupSessionAccess(ctx.runtime, sessionId)
   if (!getStructuredAgentSessionHost()) {
     await ctx.runtime.parts.chatHost.ensureStructuredAgentSessionHost()

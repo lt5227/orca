@@ -34,6 +34,9 @@ export function indexTeamRooms(teams: readonly BotGroup[], untitled: string) {
       title: team.name
     })
     for (const thread of team.threads ?? []) {
+      if (thread.trashedAt !== undefined) {
+        continue
+      }
       rooms.set(teamRoomSessionId(team.hostId, team.id, thread.id), {
         team,
         roomId: thread.id,
@@ -108,7 +111,8 @@ export async function placeTeamRoom(
 ): Promise<boolean> {
   if (
     team.hostId !== LOCAL_EXECUTION_HOST_ID ||
-    (roomId !== team.id && !team.threads?.some((t) => t.id === roomId)) ||
+    (roomId !== team.id &&
+      !team.threads?.some((t) => t.id === roomId && t.trashedAt === undefined)) ||
     (target && !teamTargetAvailable(target))
   ) {
     warnTeamLinkFailed()

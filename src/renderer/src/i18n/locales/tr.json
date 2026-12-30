@@ -31485,6 +31485,23 @@
     "terminalStopped": "WSL dağıtımı {{distro}} durdurulduğu için Orca bu terminali başlatmadı. Dağıtımı başlatıp yeniden deneyin.",
     "terminalUnverifiable": "Orca, WSL dağıtımı {{distro}} öğesinin çalışıp çalışmadığını denetleyemediği için bu terminali başlatmadı. Dağıtımı başlatıp yeniden deneyin."
   },
+  "botTrash": {
+    "title": "Geri Dönüşüm Kutusu",
+    "move": "Geri Dönüşüm Kutusu’na taşı",
+    "restore": "Geri yükle",
+    "clear": "Bağlamı temizle",
+    "empty": "Geri Dönüşüm Kutusu boş.",
+    "moveTitle": "“{{name}}” Geri Dönüşüm Kutusu’na taşınsın mı?",
+    "clearTitle": "“{{name}}” bağlamı temizlensin mi?",
+    "moveHint": "Bu sohbeti ve grup bağlantılarını Geri Dönüşüm Kutusu’ndan geri yükleyebilirsiniz.",
+    "teamClearHint": "Ekip üyeleri sonraki mesajdan itibaren yeni bir bağlamla başlar. Geçmiş ve gruplar korunur.",
+    "clearHint": "Bot yeni bir ana sohbet başlatır. Önceki sohbet geçmişte kalır.",
+    "moved": "Sohbet Geri Dönüşüm Kutusu’na taşındı",
+    "restored": "Sohbet geri yüklendi",
+    "cleared": "Bağlam temizlendi",
+    "busy": "Devam eden veya bekleyen işler var. Tamamladıktan sonra tekrar deneyin.",
+    "unavailable": "Bu sohbet şu anda değiştirilemiyor."
+  },
   "bots": {
     "activity": {
       "title": "Etkinlik",
@@ -33790,6 +33807,9 @@
       "groupEmptyBeforeThread": "Tüm botlar bu gruptan ayrıldı. Bir ileti dizisi başlatmadan önce bir bot ekleyin.",
       "roomGroupNameTaken": "Bu düzeyde aynı ada sahip bir oturum grubu zaten var.",
       "roomGroupArchived": "Önce arşivlenen oturum grubunu geri yükleyin.",
+      "roomBusy": "Ekip sohbetindeki tüm görevlerin ve bekleyen isteklerin bitmesini bekleyin.",
+      "roomInTrash": "Önce bu ekip sohbetini geri yükleyin.",
+      "roomRemoteContext": "Başka bilgisayarlardaki ekip üyelerinin bağlamı buradan temizlenemez.",
       "roomGroupDepth": "Yalnızca üst düzey grupların alt grupları olabilir ve yalnızca bu gruplar arşivlenebilir.",
       "groupNeedsLocalBot": "Bu grubun bu bilgisayarda en az bir bota ihtiyacı var.",
       "groupNameTaken": "{{name}} zaten bu grupta. Bahsetmelerin karışmaması için üyelerin farklı adları olmalı.",

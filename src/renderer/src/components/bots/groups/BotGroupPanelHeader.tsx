@@ -97,7 +97,10 @@ function GroupChats({ group, offline }: { group: BotGroup; offline: boolean }): 
   const active = useAppStore(selectActiveBotGroupRoomId)
   const t = useTranslate()
   const paths = roomGroupPaths(group.roomGroups ?? [])
-  const rooms = [{ id: group.id, title: group.name }, ...(group.threads ?? [])]
+  const rooms = [
+    { id: group.id, title: group.name },
+    ...(group.threads ?? []).filter((thread) => thread.trashedAt === undefined)
+  ]
   return (
     <DropdownMenuRadioGroup
       value={active ?? ''}
@@ -275,7 +278,7 @@ export function BotGroupPanelHeader({
         </DropdownMenuContent>
       </DropdownMenu>
       <div className="min-w-0 flex-1">
-        {group.threads?.length ? (
+        {group.threads?.some((thread) => thread.trashedAt === undefined) ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button

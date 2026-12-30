@@ -184,7 +184,7 @@ function placeAnswer(
   const news = text !== ''
   const showLatest = () => {
     if (news && row.read === 0) {
-      const latest = { authorName: ask.name, text, at: receivedAt(row) }
+      const latest = { authorName: ask.name, threadId, text, at: receivedAt(row) }
       store.setLatest(groupId, latest, { mail: store.reserveReplyOrder() })
     }
   }

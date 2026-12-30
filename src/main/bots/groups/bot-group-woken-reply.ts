@@ -101,7 +101,7 @@ export async function postWokenGroupReply(
       const at = Math.max(1, finished.completedAt ?? intent.endedAt)
       groups.store.setLatest(
         groupId,
-        { authorName: botName, text: finished.text, at },
+        { authorName: botName, threadId, text: finished.text, at },
         { post: line.sequence }
       )
     })

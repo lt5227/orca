@@ -1,6 +1,15 @@
-import { CircleCheck, FolderOutput, PencilLine, RotateCcw, Users } from 'lucide-react'
+import {
+  CircleCheck,
+  Eraser,
+  FolderOutput,
+  PencilLine,
+  RotateCcw,
+  Trash2,
+  Users
+} from 'lucide-react'
 import React, { useState } from 'react'
 import { toast } from 'sonner'
+import { useTeamRoomRecycle } from '@/components/bots/groups/use-team-room-recycle'
 import { SessionGroupNameDialog } from '@/components/session-groups/SessionGroupNameDialog'
 import { useTranslate } from '@/i18n/use-translate'
 import { BotGroupRoomUnavailableError, openBotGroup } from '@/lib/bot-group-catalog'
@@ -24,6 +33,7 @@ export function GroupedTeamChat({
   depth: number
 }): React.JSX.Element {
   const t = useTranslate()
+  const { recycle } = useTeamRoomRecycle()
   const [renaming, setRenaming] = useState(false)
   const unavailable = t('sessionGroups.teamUnavailable', 'Team chat unavailable')
   const label = room?.title ?? unavailable
@@ -76,6 +86,18 @@ export function GroupedTeamChat({
           <FolderOutput className="size-3.5" />
           {t('sessionGroups.unlinkTeamChat', 'Remove from Project Group')}
         </Item>
+        {room && (
+          <Item variant="destructive" onSelect={() => void recycle(room.team, room.roomId, label)}>
+            {room.roomId === room.team.id ? (
+              <Eraser className="size-3.5" />
+            ) : (
+              <Trash2 className="size-3.5" />
+            )}
+            {room.roomId === room.team.id
+              ? t('botTrash.clear', 'Clear Context')
+              : t('botTrash.move', 'Move to Recycle Bin')}
+          </Item>
+        )}
       </>
     )
   }

@@ -87,6 +87,10 @@ export const BOT_FAILURE_COPY = {
   roomGroupNameTaken: 'A session group with that name already exists at this level.',
   roomGroupArchived: 'Restore the archived session group first.',
   roomGroupDepth: 'Only top-level session groups can have subgroups or be archived.',
+  roomInTrash: 'Restore this team chat before using it.',
+  roomBusy: 'Wait for all tasks and pending requests in this team chat to finish.',
+  roomRemoteContext:
+    'This team has members on other computers. Their context cannot be cleared here.',
   groupNeedsLocalBot: 'This group needs at least one bot on this computer.',
   groupNameTaken:
     '{{name}} is already in this group. Members need different names so mentions stay unambiguous.',

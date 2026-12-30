@@ -230,6 +230,30 @@ export class BotController {
     )
   }
 
+  /** The idle check and save must share one turn. Recycle Bin entries stay out of bot.json. */
+  updateChatTrash(
+    botId: string,
+    edit: (saved: Bot) => NonNullable<Bot['trashedChats']> | null
+  ): Promise<boolean> {
+    return this.serialize(async () => {
+      const store = requireBotStore(this.deps.getStore())
+      const bot = requireStoredBot(store, botId)
+      const trashedChats = edit(bot)
+      if (!trashedChats) {
+        return false
+      }
+      store.saveBot({ ...bot, trashedChats, updatedAt: Date.now() })
+      try {
+        await persistBotStore(store)
+      } catch (error) {
+        store.saveBot(bot)
+        throw error
+      }
+      this.deps.notifyBotsWritten(false)
+      return true
+    })
+  }
+
   /** A function reads the bot as saved, inside the queue, so a concurrent edit is not lost. */
   update(botId: string, edit: BotEdit): Promise<Bot> {
     return this.serialize(async () => {

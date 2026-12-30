@@ -293,6 +293,8 @@ export class StructuredAgentSessionHost {
   commandDetail: Background['commandDetail'] = (...a) => this.background.commandDetail(...a)
 
   publishChildWorkEvidence = this.clientDelivery.publishChildWork
+  hasPendingChatInput = (id: string): boolean =>
+    this.runtimeState.hasDeliveryWork(id) || this.runtimeState.hasPendingIngress(id)
   hasChildWorkOpen = this.clientDelivery.childWorkOpen
   publishPromptSuggestion: StructuredAgentSessionClientDelivery['subscribers']['promptSuggestions']['publish'] =
     (id, s) => this.clientDelivery.subscribers.promptSuggestions.publish(id, s)

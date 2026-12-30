@@ -31594,6 +31594,23 @@
     "terminalStopped": "Die WSL-Distribution {{distro}} ist gestoppt, daher hat Orca dieses Terminal nicht gestartet. Starte die Distribution und versuche es dann erneut.",
     "terminalUnverifiable": "Orca konnte nicht prüfen, ob die WSL-Distribution {{distro}} läuft, und hat dieses Terminal daher nicht gestartet. Starte die Distribution und versuche es dann erneut."
   },
+  "botTrash": {
+    "title": "Papierkorb",
+    "move": "In den Papierkorb verschieben",
+    "restore": "Wiederherstellen",
+    "clear": "Kontext löschen",
+    "empty": "Der Papierkorb ist leer.",
+    "moveTitle": "„{{name}}“ in den Papierkorb verschieben?",
+    "clearTitle": "Kontext von „{{name}}“ löschen?",
+    "moveHint": "Chat und Gruppenzuordnungen lassen sich aus dem Papierkorb wiederherstellen.",
+    "teamClearHint": "Ab der nächsten Nachricht beginnen alle Mitglieder mit neuem Kontext. Verlauf und Gruppen bleiben erhalten.",
+    "clearHint": "Der Bot startet einen neuen Hauptchat. Der bisherige Chat bleibt im Verlauf.",
+    "moved": "Chat in den Papierkorb verschoben",
+    "restored": "Chat wiederhergestellt",
+    "cleared": "Kontext gelöscht",
+    "busy": "In diesem Chat laufen oder warten noch Aufgaben. Versuche es danach erneut.",
+    "unavailable": "Dieser Chat kann momentan nicht geändert werden."
+  },
   "bots": {
     "activity": {
       "title": "Aktivität",
@@ -34780,6 +34797,9 @@
       "groupEmptyBeforeThread": "Alle Bots haben diese Gruppe verlassen. Füge einen Bot hinzu, bevor du einen Thread startest.",
       "roomGroupNameTaken": "Auf dieser Ebene gibt es bereits eine Sitzungsgruppe mit diesem Namen.",
       "roomGroupArchived": "Stelle zuerst die archivierte Sitzungsgruppe wieder her.",
+      "roomBusy": "Warte, bis alle Aufgaben und offenen Anfragen in diesem Teamchat erledigt sind.",
+      "roomInTrash": "Stelle diesen Teamchat vor der Nutzung wieder her.",
+      "roomRemoteContext": "Der Kontext von Teammitgliedern auf anderen Computern kann hier nicht gelöscht werden.",
       "roomGroupDepth": "Nur Gruppen der obersten Ebene können Untergruppen haben oder archiviert werden.",
       "groupNeedsLocalBot": "Diese Gruppe braucht mindestens einen Bot auf diesem Computer.",
       "groupNameTaken": "{{name}} ist bereits in dieser Gruppe. Mitglieder brauchen unterschiedliche Namen, damit Erwähnungen eindeutig bleiben.",

@@ -8,6 +8,7 @@ import {
   AGENT_CHAT_PERMISSION_MODE_OPTION_ID,
   newChatPermissionMode
 } from '../../../shared/agent-launch/permissions/agent-chat-permission-mode'
+import { botChatInTrash } from './bot-chat-trash-access'
 import type { Bot } from '../../../shared/bot-types'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { botHomeRootOf, type BotHomeHost } from '../workspaces/bot-home-chat-name'
@@ -73,6 +74,7 @@ export type BotChatDependencies = BotHomeHandover & {
   activateTab?: (bot: Bot, sessionId: string) => Promise<void>
   /** Repairs a persisted-visible tab missing from the live snapshot without reloading durable visibility. */
   syncVisibleTab?: (host: BotChatHost, bot: Bot, sessionId: string) => boolean
+  admitHomeReset?: (sessionId: string) => boolean
   /** Stops the Chat and removes its tab; its history stays. A close that cannot be proven keeps the tab. */
   closeChat: (
     sessionId: string
@@ -90,6 +92,14 @@ export type BotChatDependencies = BotHomeHandover & {
 const queues = new Map<string, Promise<void>>()
 const homeLockKey = (botId: string, of: BotHomeOf) => `${botId}:${botHomeKey(of)}`
 const sessionLockKey = (botId: string, root: string) => `${botId}:session:${root}`
+
+export function withBotChatLock<T>(
+  botId: string,
+  root: string,
+  work: () => Promise<T>
+): Promise<T> {
+  return runKeyedSerializedOperation(queues, sessionLockKey(botId, root), work)
+}
 
 export function botChatSessions(deps: BotChatDependencies) {
   const requireBot = (botId: string): Bot => {
@@ -150,7 +160,12 @@ export function botChatSessions(deps: BotChatDependencies) {
       const retiring = botHome(bot, of)
       const key = sessionLockKey(botId, retiring ? botHomeRootOf(host)(retiring) : '')
       const place = botHomePlace(deps, (saved, id) => shown(host, saved, of, id))
-      const replaceHome = () => replace(host, bot, of, requestedBy, place)
+      const replaceHome = () => {
+        if (deps.admitHomeReset && (!retiring || !deps.admitHomeReset(retiring))) {
+          throw new Error('bot_chat_close_failed: busy')
+        }
+        return replace(host, bot, of, requestedBy, place)
+      }
       return place.show(bot, await runKeyedSerializedOperation(queues, key, replaceHome))
     })
 
@@ -212,9 +227,12 @@ export function botChatSessions(deps: BotChatDependencies) {
     from?: BotChatSender
   ): Promise<Delivered> => {
     const root = botHomeRootOf(await deps.host())(sessionId)
-    return deliverUnderLock(sessionLockKey(botId, root), botId, async (host, _bot, admitting) =>
-      deliver(host, admitting, botId, sessionId, text, from, run)
-    )
+    return deliverUnderLock(sessionLockKey(botId, root), botId, async (host, bot, admitting) => {
+      if (botChatInTrash(bot, sessionId)) {
+        throw new Error('bot_chat_unavailable')
+      }
+      return deliver(host, admitting, botId, sessionId, text, from, run)
+    })
   }
 
   /** An owner's card answer into `sessionId`, or into the Chat; `sending` runs as the host's send starts. */
@@ -231,6 +249,9 @@ export function botChatSessions(deps: BotChatDependencies) {
       const send: StructuredAgentTurnHost['send'] = (...args) => {
         sending()
         return admitting.send(...args)
+      }
+      if (sessionId && botChatInTrash(bot, sessionId)) {
+        throw new Error('bot_chat_unavailable')
       }
       const chat = sessionId ?? (await open(host, bot, 'owner'))
       return deliver(host, { ...admitting, send }, botId, chat, text, 'card-answer')
@@ -327,7 +348,10 @@ export async function startBotSession(
   return sessionId
 }
 
-export function runtimeBotChats(runtime: OrcaRuntimeService) {
+export function runtimeBotChats(
+  runtime: OrcaRuntimeService,
+  admitHomeReset?: (sessionId: string) => boolean
+) {
   return botChatSessions({
     bots: runtime.parts.bots.records,
     host: () => requireStructuredHost(runtime),
@@ -355,7 +379,8 @@ export function runtimeBotChats(runtime: OrcaRuntimeService) {
     holdTabPlace: (sessionId) => runtime.parts.chats.holdChatTabPlace(sessionId),
     syncVisibleTab: (host, bot, sessionId) =>
       syncBotSessionTabSnapshot(runtime.parts, host, bot, sessionId),
-    closeChat: (sessionId) => closeReplacedBotChat(runtime, sessionId),
+    admitHomeReset,
+    closeChat: (sessionId) => closeReplacedBotChat(runtime, sessionId, admitHomeReset),
     holdQuestions: (sessionId) => runtime.parts.bots.holdQuestionSession(sessionId),
     handOverRuns: (bot, of, replaced, next) =>
       handOverReplacedBotChatRuns(runtime, bot, replaced, next, of),

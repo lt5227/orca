@@ -32353,6 +32353,23 @@
     "createBranchFailed": "Orca no pudo crear la rama. Revisa este repositorio en una terminal e inténtalo de nuevo.",
     "openDiff": "Abrir diff"
   },
+  "botTrash": {
+    "title": "Papelera",
+    "move": "Mover a la papelera",
+    "restore": "Restaurar",
+    "clear": "Borrar contexto",
+    "empty": "La papelera está vacía.",
+    "moveTitle": "¿Mover «{{name}}» a la papelera?",
+    "clearTitle": "¿Borrar el contexto de «{{name}}»?",
+    "moveHint": "Puedes restaurar el chat y sus vínculos con los grupos desde la papelera.",
+    "teamClearHint": "Los miembros empezarán con un contexto nuevo en el próximo mensaje. Se conservan el historial y los grupos.",
+    "clearHint": "El bot abrirá un nuevo chat principal. El anterior seguirá en el historial.",
+    "moved": "Chat movido a la papelera",
+    "restored": "Chat restaurado",
+    "cleared": "Contexto borrado",
+    "busy": "Hay tareas en curso o pendientes. Termínalas antes de volver a intentarlo.",
+    "unavailable": "No se puede modificar este chat ahora."
+  },
   "bots": {
     "deepLink": {
       "missing": "Esa conversación no está abierta en este equipo.",
@@ -35567,6 +35584,9 @@
       "groupEmptyBeforeThread": "Todos los bots han salido de este grupo. Añade un bot antes de iniciar un hilo.",
       "roomGroupNameTaken": "Ya hay un grupo de sesiones con ese nombre en este nivel.",
       "roomGroupArchived": "Primero restaura el grupo de sesiones archivado.",
+      "roomBusy": "Espera a que terminen todas las tareas y solicitudes pendientes del chat de equipo.",
+      "roomInTrash": "Restaura este chat de equipo antes de usarlo.",
+      "roomRemoteContext": "Hay miembros en otros equipos. No se puede borrar su contexto desde aquí.",
       "roomGroupDepth": "Solo los grupos de primer nivel pueden tener subgrupos o archivarse.",
       "groupNeedsLocalBot": "Este grupo necesita al menos un bot en este equipo.",
       "groupNameTaken": "{{name}} ya está en este grupo. Los miembros necesitan nombres distintos para que las menciones no sean ambiguas.",

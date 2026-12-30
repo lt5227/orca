@@ -5,6 +5,7 @@ import { BotGroupTranscriptOwner, useBotGroupFileContexts } from './BotGroupTran
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
@@ -76,6 +77,16 @@ export function BotGroupChat({
   const t = useTranslate()
   const groups = useBotGroups()
   const place = findBotGroupRoom(groups, roomId)
+  const recycled =
+    !place &&
+    groups.some((group) =>
+      group.threads?.some((thread) => thread.id === roomId && thread.trashedAt !== undefined)
+    )
+  useEffect(() => {
+    if (recycled && appStoreActions.getTab(tabId)?.entityId === roomId) {
+      appStoreActions.closeUnifiedTab(tabId)
+    }
+  }, [recycled, roomId, tabId])
   const placeGroup = place?.group
   const threadId = place?.threadId
   // Thread rooms derive a `{ ...group, members }` view; memoize so `readers` stays stable while transcript data is loading.

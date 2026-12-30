@@ -3,6 +3,7 @@ import React from 'react'
 import { aiVaultSessionDeleteBlockedReason } from '@/components/right-sidebar/ai-vault/session-actions/ai-vault-session-deletability'
 import { MenuItemBlockedReason } from '@/components/ui/menu-item-blocked-reason'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { useBotForWorkspace } from '@/lib/bots/workspaces/bot-workspace'
 import { orcaChatGroupDeleteReason } from '@/lib/agent-session/chat-deletion/orca-chat-delete'
 import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
 import { isBotGroupMemberSession } from '#shared/bots/groups/bot-group'
@@ -23,7 +24,14 @@ export function SessionGroupDeleteItem({
 }): React.JSX.Element {
   const t = useTranslate()
   const { Item, Separator } = SESSION_GROUP_MENU_PARTS[menuKind]
-  const label = t('auto.components.right.sidebar.AiVaultSessionRow.delete', 'Delete')
+  const chat = session.structuredSession
+  const bot = useBotForWorkspace(chat?.workspaceId ?? null, session.executionHostId)
+  const label =
+    bot && chat && !isBotGroupMemberSession(chat.sessionId)
+      ? bot.chatSessionId === chat.sessionId
+        ? t('botTrash.clear', 'Clear Context')
+        : t('botTrash.move', 'Move to Recycle Bin')
+      : t('auto.components.right.sidebar.AiVaultSessionRow.delete', 'Delete')
   const reason = deleteBlockedReason(session, t)
   return (
     <>

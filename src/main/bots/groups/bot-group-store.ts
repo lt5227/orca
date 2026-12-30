@@ -1,6 +1,7 @@
 import type { LegacyBotGroup } from '../../../shared/bots/groups/bot-group-schema'
 import Database from '../../sqlite/sync-database'
 import { botGroupRoom } from '../../../shared/bots/groups/bot-group'
+import { BotFailureError } from '#shared/bots/core/bot-failure-copy'
 import type {
   BotGroup,
   BotGroupLatest,
@@ -94,7 +95,11 @@ export class BotGroupStore {
    * ended; replies after the same post go by the order reserved when each ended, never a clock
    * that can tie. Its text is one short line: the row shows only the start.
    */
-  setLatest(groupId: string, latest: BotGroupLatest, order: BotGroupLatestOrder): boolean {
+  setLatest(
+    groupId: string,
+    latest: BotGroupLatest & { threadId?: string },
+    order: BotGroupLatestOrder
+  ): boolean {
     return this.backend.records.setBotGroupLatest(groupId, latest, order)
   }
 
@@ -112,7 +117,8 @@ export class BotGroupStore {
     sessionId: string
   ): { group: BotGroup; member: BotGroupMember; threadId: string | undefined } | null {
     for (const group of this.backend.records.listBotGroups(false, sessionId)) {
-      for (const threadId of [undefined, ...(group.threads ?? []).map((thread) => thread.id)]) {
+      const active = group.threads?.filter((thread) => thread.trashedAt === undefined) ?? []
+      for (const threadId of [undefined, ...active.map((thread) => thread.id)]) {
         const room = botGroupRoom(group, threadId)
         const member = room.members.find((member) => member.sessionId === sessionId)
         if (member) {
@@ -124,7 +130,14 @@ export class BotGroupStore {
   }
 
   room(groupId: string, threadId: string | undefined): BotGroup {
-    return botGroupRoom(this.get(groupId), threadId)
+    const group = this.get(groupId)
+    if (
+      threadId &&
+      group.threads?.find((thread) => thread.id === threadId)?.trashedAt !== undefined
+    ) {
+      throw new BotFailureError('roomInTrash')
+    }
+    return botGroupRoom(group, threadId)
   }
 
   put(group: BotGroup): void {
@@ -193,7 +206,12 @@ export class BotGroupStore {
       stored = this.append(message, contexts)
       this.setLatest(
         stored.groupId,
-        { authorName: null, text: sidebarPreview(stored), at: stored.createdAt },
+        {
+          authorName: null,
+          threadId: stored.threadId,
+          text: sidebarPreview(stored),
+          at: stored.createdAt
+        },
         { post: stored.sequence }
       )
     })
@@ -230,6 +248,10 @@ export class BotGroupStore {
   /** The group operation that sent this member's message. */
   peerMailOperation(messageId: string): string | null {
     return this.backend.mail.getBotGroupPeerMailOperation(messageId)
+  }
+
+  roomHasOutstandingWork(groupId: string, threadId?: string): boolean {
+    return this.backend.messages.roomHasOutstandingWork(groupId, threadId)
   }
 
   /** Every turn, in any group, whose native admission is still owed. */

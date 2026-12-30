@@ -23,6 +23,7 @@ import {
   requireStructuredCreateSupportAdmission,
   structuredCallerFor as callerFor
 } from './structured-agent-session-gate'
+import { requireChatOutsideTrash } from '../../../../../bots/chats/bot-chat-trash-access'
 import type { AgentSessionAttachParams } from '../../../../../native-chat/agent-session-wire/acquisition/structured-agent-session-attach'
 import type {
   AttachParams,
@@ -73,6 +74,7 @@ export async function attachClientSuppliedLocation(
   ctx: RpcContext
 ): Promise<unknown> {
   const { host, attachParams } = await resolveClientSuppliedAttach(params, ctx)
+  requireChatOutsideTrash(ctx.runtime, params.envelope.sessionId)
   const workspaceId = attachParams.location.workspaceId
   const person = callerTabPerson(ctx.callerScope)
   const attach = withAttachPerson(
@@ -156,6 +158,7 @@ async function resolveAndCommitStructuredAgentSessionCreate(
     return { ok: false, refusal: prepared.refusal }
   }
   try {
+    requireChatOutsideTrash(ctx.runtime, params.envelope.sessionId)
     // Nothing is created yet, so a close that came first refuses the create outright.
     if (structuredAgentSessionClosedBeforeCreate(params.envelope.sessionId)) {
       return { ok: false, refusal: structuredAgentSessionClosedBeforeCreateRefusal() }

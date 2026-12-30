@@ -74,6 +74,27 @@ export class BotGroupMessageStore {
       .map((row) => this.messageRowFromDb(row))
   }
 
+  /** Work can be owed before a native session starts, or after its turn ends. */
+  roomHasOutstandingWork(groupId: string, threadId?: string): boolean {
+    const room = threadId ?? null
+    return !!this.db
+      .prepare(
+        `SELECT 1 FROM bot_group_reply_intents WHERE group_id = ? AND thread_id IS ?
+         UNION ALL
+         SELECT 1 FROM bot_group_pending p
+           JOIN bot_group_operations o ON o.operation_id = p.operation_id
+           JOIN bot_group_messages m ON m.id = o.message_id
+           WHERE p.group_id = ? AND json_extract(m.record, '$.threadId') IS ?
+         UNION ALL
+         SELECT 1 FROM bot_group_messages m, json_each(m.record, '$.remoteAsks') ask
+           WHERE m.group_id = ? AND coalesce(json_extract(m.record, '$.threadId'), '') = ?
+             AND json_extract(ask.value, '$.reply') IS NULL
+             AND json_extract(ask.value, '$.state') IS NOT 'failed'
+         LIMIT 1`
+      )
+      .get(groupId, room, groupId, room, groupId, threadId ?? '')
+  }
+
   getBotGroupMessage(id: string): BotGroupMessage | null {
     const row = this.db
       .prepare('SELECT sequence, group_id, record FROM bot_group_messages WHERE id = ?')

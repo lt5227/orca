@@ -1,10 +1,6 @@
 import type { z } from 'zod'
 import { cutBotGroupThreadTitle, type BotGroupMessage } from '#shared/bots/groups/bot-group-schema'
-import {
-  botGroupRoom,
-  type BotGroup,
-  type BotGroupRenameThread
-} from '#shared/bots/groups/bot-group'
+import type { BotGroup, BotGroupRenameThread } from '#shared/bots/groups/bot-group'
 import { runKeyedSerializedOperation } from '#shared/concurrency/keyed-serialized-operations'
 import { botGroupMessageSummary } from './bot-group-attachments'
 import type { BotGroupRuntime } from './bot-group-runtime'
@@ -18,7 +14,7 @@ export function renameBotGroupThread(
   return runKeyedSerializedOperation(groups.queues, input.groupId, async () => {
     const previous = groups.store.get(input.groupId)
     // Refuses a thread that is no longer in the group.
-    botGroupRoom(previous, input.threadId)
+    groups.store.room(input.groupId, input.threadId)
     const group: BotGroup = {
       ...previous,
       threads: previous.threads?.map((thread) =>

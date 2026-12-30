@@ -63,7 +63,10 @@ export function assignBotRoom(
 
 export function editBotRoomGroups(
   group: Pick<BotGroup, 'id' | 'threads' | 'roomGroups'>,
-  action: BotRoomGroupAction,
+  action: Exclude<
+    BotRoomGroupAction,
+    { kind: 'trash-thread' | 'restore-thread' | 'clear-context' }
+  >,
   createId: () => string,
   now: number
 ): BotRoomGroup[] {
@@ -79,7 +82,9 @@ export function editBotRoomGroups(
   if (action.kind === 'move') {
     if (
       action.roomId !== group.id &&
-      !group.threads?.some((thread) => thread.id === action.roomId)
+      !group.threads?.some(
+        (thread) => thread.id === action.roomId && thread.trashedAt === undefined
+      )
     ) {
       throw new BotFailureError('groupChanged')
     }

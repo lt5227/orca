@@ -25,6 +25,7 @@ import {
 import type { BotGroupRuntime } from './bot-group-runtime'
 import * as remote from './bot-group-remote'
 import { closeSessions, startMembers } from './bot-group-member-sessions'
+import { guardIdleRoom, setThreadTrashed } from './bot-group-chat-lifecycle'
 import { publishMembershipRevocation } from './bot-group-membership-revocation'
 import { removeBotGroupHome } from '../workspaces/bot-home-workspace'
 
@@ -167,13 +168,52 @@ export async function removeBotFromGroups(groups: BotGroupRuntime, botId: string
   }
 }
 
-/** Layout changes leave the roster revision intact, so drafts in other rooms can still send. */
+async function clearGroupContext(
+  groups: BotGroupRuntime,
+  group: BotGroup,
+  revision: number
+): Promise<BotGroup> {
+  if (revision !== group.revision) {
+    throw new BotFailureError('groupChanged')
+  }
+  if (group.remoteMembers?.length) {
+    throw new BotFailureError('roomRemoteContext')
+  }
+  if (!group.members.length) {
+    throw new BotFailureError('groupEmptyBeforeThread')
+  }
+  const bots = requireGroupBots(
+    groups,
+    group.members.map(({ botId }) => botId)
+  )
+  const { sequence, assertIdle } = await guardIdleRoom(groups, group)
+  const permissions = newBotGroupSeatPermissions(groups.runtime)
+  const members = await startMembers(groups, bots, permissions)
+  const next = { ...group, members, contextClearedThrough: sequence }
+  const reset = { assertIdle, committed: false }
+  try {
+    return await retireMembers(groups, next, permissions, reset)
+  } catch (error) {
+    if (!reset.committed) {
+      await closeSessions(groups, members)
+    }
+    throw error
+  }
+}
+
+/** Layout-only changes leave the roster revision intact, so drafts in other rooms can still send. */
 export function organizeBotGroup(
   groups: BotGroupRuntime,
   { groupId, action }: z.infer<typeof BotGroupOrganize>
 ): Promise<BotGroup> {
   return runKeyedSerializedOperation(groups.queues, groupId, async () => {
     const previous = groups.store.get(groupId)
+    if (action.kind === 'trash-thread' || action.kind === 'restore-thread') {
+      return setThreadTrashed(groups, previous, action.threadId, action.kind === 'trash-thread')
+    }
+    if (action.kind === 'clear-context') {
+      return clearGroupContext(groups, previous, action.revision).then(groups.named)
+    }
     const roomGroups = editBotRoomGroups(previous, action, randomUUID, Date.now())
     if (roomGroups === previous.roomGroups || (!roomGroups.length && !previous.roomGroups)) {
       return previous
@@ -244,7 +284,8 @@ export function deleteBotGroup(groups: BotGroupRuntime, groupId: string): Promis
 async function retireMembers(
   groups: BotGroupRuntime,
   next: BotGroup,
-  joined?: NewBotGroupSeatPermissions
+  joined?: NewBotGroupSeatPermissions,
+  mainReset?: { assertIdle(): void; committed: boolean }
 ): Promise<BotGroup> {
   const previous = groups.store.get(next.id)
   const { replyMode } = next
@@ -264,7 +305,7 @@ async function retireMembers(
   const leaving = botGroupRoomMembers(previous)
     .flat()
     .filter((old) => !kept.has(old.sessionId))
-  if (leaving.length === 0) {
+  if (leaving.length === 0 && !mainReset) {
     groups.store.put(group)
     joined?.save()
     groups.changed()
@@ -274,9 +315,13 @@ async function retireMembers(
   const reads = botChatReads(groups.runtime)
   const takesOver = groupTakesOver(groups, group.id)
   const frozen = new Map<string, BotGroupTurnStretch>()
-  const leavingTurns = groups.store
-    .messages(group.id, Number.MAX_SAFE_INTEGER)
-    .flatMap((message) => message.turns.filter((turn) => leavingSessionIds.has(turn.sessionId)))
+  const affectedMessages = () =>
+    mainReset
+      ? groups.store.roomMessages(group.id, undefined, Number.MAX_SAFE_INTEGER)
+      : groups.store.messages(group.id, Number.MAX_SAFE_INTEGER)
+  const leavingTurns = affectedMessages().flatMap((message) =>
+    message.turns.filter((turn) => leavingSessionIds.has(turn.sessionId))
+  )
   for (const turn of leavingTurns) {
     // One turn per read, as the room reads it, so a long chat never has to fit one reply.
     const read = await reads.turnItems(turn.sessionId, [turn], undefined, takesOver)
@@ -285,8 +330,9 @@ async function retireMembers(
     }
   }
   groups.store.transaction(() => {
+    mainReset?.assertIdle()
     groups.store.put(group)
-    for (const message of groups.store.messages(group.id, Number.MAX_SAFE_INTEGER)) {
+    for (const message of affectedMessages()) {
       const retired = message.turns.filter((turn) => leavingSessionIds.has(turn.sessionId))
       if (retired.length === 0) {
         continue
@@ -306,6 +352,9 @@ async function retireMembers(
       })
     }
   })
+  if (mainReset) {
+    mainReset.committed = true
+  }
   joined?.save()
   publishMembershipRevocation(leaving)
   await closeSessions(groups, leaving)

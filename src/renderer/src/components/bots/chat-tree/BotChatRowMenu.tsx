@@ -1,8 +1,5 @@
-// A bot chat row's menu, the same from its ⋯ and a right-click, in the Chats tab and the sidebar:
-// Open, then Delete chat (stopping it when it runs), off with the reason while it can't go. The live
-// Home, where the agent's mail and connectors land, has no Delete.
 import type React from 'react'
-import { ArrowUpRight, Ellipsis, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Ellipsis, Eraser, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   ContextMenu,
@@ -20,14 +17,14 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { MenuItemBlockedReason } from '@/components/ui/menu-item-blocked-reason'
 import { useTranslate } from '@/i18n/use-translate'
+import { sharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import { useBotChatRecycle } from '@/lib/bot-chat-recycle'
 import { cn } from '@/lib/class-names'
-import {
-  useDeleteOrcaChat,
-  useOrcaChatDeleteHostReason
-} from '@/lib/agent-session/chat-deletion/orca-chat-delete'
+import { useOrcaChatDeleteHostReason } from '@/lib/agent-session/chat-deletion/orca-chat-delete'
 import type { Bot } from '../../../../../shared/bot-types'
 import {
   botChatOffersDelete,
+  chatIsGoing,
   type BotChatTreeChat
 } from '../../../../../shared/bots/chat-tree/bot-chat-tree'
 
@@ -45,25 +42,33 @@ function BotChatMenuItems({
   onOpen: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const deleteChat = useDeleteOrcaChat()
+  const recycle = useBotChatRecycle()
   const hostReason = useOrcaChatDeleteHostReason(bot.hostId)
   const Item = kind === 'context' ? ContextMenuItem : DropdownMenuItem
   const Separator = kind === 'context' ? ContextMenuSeparator : DropdownMenuSeparator
-  const label = t('bots.chats.delete', 'Delete chat')
+  const own = !sharedBotHostOf(bot.hostId) && !chat.person && !chat.homeOf
+  const clear = own && chat.origin === 'home' && !chat.closed
+  const label = clear
+    ? t('botTrash.clear', 'Clear Context')
+    : t('botTrash.move', 'Move to Recycle Bin')
+  const reason = chatIsGoing(chat)
+    ? t('botTrash.busy', 'This chat has active or pending work. Finish it before trying again.')
+    : hostReason
   return (
     <>
       <Item onSelect={onOpen}>
         <ArrowUpRight className="size-3.5" />
         {t('bots.chats.open', 'Open')}
       </Item>
-      {botChatOffersDelete(chat) ? (
+      {own && (clear || botChatOffersDelete(chat)) ? (
         <>
           <Separator />
           <DeleteItem
             label={label}
-            reason={hostReason}
+            clear={clear}
+            reason={reason}
             kind={kind}
-            onDelete={() => void deleteChat({ hostId: bot.hostId, sessionId: chat.chatId })}
+            onDelete={() => void recycle(bot, chat.chatId, clear ? 'clear' : 'trash', chat.title)}
           />
         </>
       ) : null}
@@ -72,11 +77,13 @@ function BotChatMenuItems({
 }
 
 function DeleteItem({
+  clear,
   label,
   reason,
   kind,
   onDelete
 }: {
+  clear: boolean
   label: string
   reason: string | null
   kind: MenuKind
@@ -90,7 +97,7 @@ function DeleteItem({
       side={kind === 'context' ? 'right' : 'left'}
       render={(blocked) => (
         <Item variant="destructive" {...blocked} onSelect={reason ? undefined : onDelete}>
-          <Trash2 className="size-3.5" />
+          {clear ? <Eraser className="size-3.5" /> : <Trash2 className="size-3.5" />}
           {label}
         </Item>
       )}

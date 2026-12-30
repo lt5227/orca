@@ -1,4 +1,9 @@
 import type { AddedReplyField } from '#shared/rpc-contract/added-reply-field'
+import {
+  requireChatOutsideTrash,
+  sessionInBotTrash
+} from '../../../../../bots/chats/bot-chat-trash-access'
+import { botGroupSessionMembershipCurrent } from '../../../../../bots/groups/bot-group-session-access'
 import { assertBotLinkOpenAuthority } from '../../../../../bots/connectors/bot-link-open-authority'
 import { callerTabPerson } from '../../../../../bots/team-share/teammate-rules'
 import { holdAgentSessionPublicationFence } from '../../../../agent-session/agent-session-publication-fence'
@@ -66,6 +71,7 @@ export const STRUCTURED_AGENT_SESSION_REVEAL_METHODS = [
       try {
         const host = requireStructuredHost(ctx)
         requireStructuredAgentAudience(ctx, host.reads.sessionAgent(params.sessionId) ?? '')
+        requireChatOutsideTrash(ctx.runtime, params.sessionId)
         revealed = await host.reads.revealSession(params.sessionId)
       } catch (error) {
         // Translate only typed host refusal codes; genuine faults must not masquerade as missing chats.
@@ -120,6 +126,8 @@ export const STRUCTURED_AGENT_SESSION_REVEAL_METHODS = [
           const now = host.deps.store.getConversation(revealed.sessionId)
           return (
             workspace!.current() &&
+            !sessionInBotTrash(ctx.runtime, revealed.sessionId) &&
+            botGroupSessionMembershipCurrent(ctx.runtime, revealed.sessionId) &&
             getStructuredAgentSessionHost() === host &&
             now?.provider === record.provider &&
             JSON.stringify(now?.location) === location

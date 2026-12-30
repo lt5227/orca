@@ -27,6 +27,8 @@ import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { FolderActions, RoomActions } from './TeamRoomActions'
 import { teamRoomTree, type RoomSection, type TeamRoom } from './team-room-tree'
+import { ChatRecycleBin } from '../chats/ChatRecycleBin'
+import { useTeamRoomRecycle } from './use-team-room-recycle'
 import { useTeamRoomActions } from './use-team-room-actions'
 
 const ROOM_DRAG = 'application/x-orca-team-room'
@@ -193,6 +195,7 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
   const tree = teamRoomTree(group)
   const { collapsed, toggle, reveal } = useRoomExpansion()
   const actions = useTeamRoomActions(group, reveal)
+  const { recycle, restore } = useTeamRoomRecycle()
   const drag = useRoomDrag(group, offline, actions.move)
   const projects = useTeamRoomProjects(group)
   const add = t('sessionGroups.newIteration', 'New Group')
@@ -225,6 +228,7 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
           onProjectChange={(target) => void placeTeamRoom(group, room.id, target)}
           onMove={(id) => void actions.move(room.id, id)}
           onRename={() => actions.renameRoom(room)}
+          onRecycle={() => void recycle(group, room.id, room.label)}
         />
       </div>
     )
@@ -359,6 +363,14 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
               </Collapse>
             </>
           )}
+          <ChatRecycleBin
+            chats={tree.trash}
+            onRestore={async (id) => {
+              if (await restore(group, id)) {
+                reveal(group.roomGroups?.find((folder) => folder.roomIds.includes(id)))
+              }
+            }}
+          />
         </fieldset>
       </Collapse>
       {actions.prompt && <SessionGroupNameDialog {...actions.prompt} onClose={actions.close} />}

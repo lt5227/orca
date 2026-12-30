@@ -27,7 +27,11 @@ export async function reserveGroupTurns(
   history: BotGroupMessage[]
   completed: Awaited<ReturnType<typeof completedGroupReplies>>
 }> {
-  const read = () => groups.store.roomMessages(group.id, threadId, 40)
+  const cutoff = threadId ? undefined : group.contextClearedThrough
+  const read = () =>
+    groups.store
+      .roomMessages(group.id, threadId, 40)
+      .filter((message) => cutoff === undefined || message.sequence > cutoff)
   const appended = groups.store.watchAppends()
   const page = read()
   const neverReached = new Set<string>()

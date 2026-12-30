@@ -1,4 +1,4 @@
-import { botGroupRemoteKey, botGroupRoom } from '#shared/bots/groups/bot-group'
+import { botGroupRemoteKey } from '#shared/bots/groups/bot-group'
 import { structuredAgentSessionPayloadFingerprint } from '#shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import { runKeyedSerializedOperation } from '#shared/concurrency/keyed-serialized-operations'
 import { mintAgentSessionOperationId } from '../../runtime/orchestration/mailbox/structured-pointer/structured-pointer-operation-id'
@@ -18,7 +18,7 @@ export function stopBotGroup(
 ) {
   return runKeyedSerializedOperation(groups.queues, groupId, async () => {
     const group = groups.store.get(groupId)
-    const previous = botGroupRoom(group, threadId)
+    const previous = groups.store.room(groupId, threadId)
     const sequence = groups.store.roomMessages(groupId, threadId, 1)[0]?.sequence ?? 0
     const stopping = (member: { botId: string }) => !botId || member.botId === botId
     const members = previous.members.map((member) =>

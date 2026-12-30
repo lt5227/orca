@@ -31,6 +31,7 @@ export type BotGroupLatestOrder =
 
 const KEPT_FIELDS = [
   ['bot_groups', 'remoteMembers'],
+  ['bot_groups', 'contextClearedThrough'],
   ['bot_group_messages', 'images'],
   ['bot_group_messages', 'remoteAsks'],
   ['bot_group_messages', 'mailFollowUp'],
@@ -134,9 +135,16 @@ export class BotGroupRecordStore {
     const sidebar = new Map(rows.map((row) => [row.group_id, row]))
     return this.listBotGroups().map((group) => {
       const row = sidebar.get(group.id)
-      const latest = row?.latest
-        ? BotGroupLatestSchema.safeParse(parseRecord(row.latest)).data
-        : null
+      const preview = row?.latest ? parseRecord(row.latest) : null
+      // Legacy previews have no source room. Withhold them while a thread could be hidden.
+      const source =
+        preview && typeof preview === 'object' && 'threadId' in preview
+          ? preview.threadId
+          : undefined
+      const hidden = group.threads?.some(
+        (thread) => thread.trashedAt !== undefined && (source === undefined || source === thread.id)
+      )
+      const latest = preview && !hidden ? BotGroupLatestSchema.safeParse(preview).data : null
       return {
         ...group,
         ...(typeof row?.sidebar_order === 'number' ? { sidebarOrder: row.sidebar_order } : {}),
@@ -153,7 +161,11 @@ export class BotGroupRecordStore {
       .run(groupId, sidebarOrder)
   }
 
-  setBotGroupLatest(groupId: string, latest: BotGroupLatest, order: BotGroupLatestOrder): boolean {
+  setBotGroupLatest(
+    groupId: string,
+    latest: BotGroupLatest & { threadId?: string },
+    order: BotGroupLatestOrder
+  ): boolean {
     const text = sliceAtCodeUnitLimit(latest.text.replace(/\s+/g, ' ').trim(), 500)
     const mail = 'mail' in order
     const sequence = mail ? 0 : 'post' in order ? order.post : order.after
@@ -177,7 +189,14 @@ export class BotGroupRecordStore {
       )
       .run(
         groupId,
-        JSON.stringify({ ...latest, text, sequence, tie, replyTie }),
+        JSON.stringify({
+          ...latest,
+          threadId: latest.threadId ?? null,
+          text,
+          sequence,
+          tie,
+          replyTie
+        }),
         mail ? 1 : 0,
         Date.now()
       )

@@ -32353,6 +32353,23 @@
     "createBranchFailed": "Orca n’a pas pu créer la branche. Vérifiez ce dépôt dans un terminal, puis réessayez.",
     "openDiff": "Ouvrir le diff"
   },
+  "botTrash": {
+    "title": "Corbeille",
+    "move": "Mettre à la corbeille",
+    "restore": "Restaurer",
+    "clear": "Effacer le contexte",
+    "empty": "La corbeille est vide.",
+    "moveTitle": "Mettre « {{name}} » à la corbeille ?",
+    "clearTitle": "Effacer le contexte de « {{name}} » ?",
+    "moveHint": "Vous pouvez restaurer cette conversation et ses liens de groupe depuis la corbeille.",
+    "teamClearHint": "Les membres repartiront avec un nouveau contexte au prochain message. L’historique et les groupes seront conservés.",
+    "clearHint": "Le bot ouvrira une nouvelle conversation principale. La précédente restera dans l’historique.",
+    "moved": "Conversation mise à la corbeille",
+    "restored": "Conversation restaurée",
+    "cleared": "Contexte effacé",
+    "busy": "Des tâches sont en cours ou en attente. Terminez-les avant de réessayer.",
+    "unavailable": "Impossible de modifier cette conversation pour le moment."
+  },
   "bots": {
     "deepLink": {
       "missing": "Cette conversation n'est pas ouverte sur cet ordinateur.",
@@ -34958,6 +34975,9 @@
       "groupEmptyBeforeThread": "Tous les bots ont quitté ce groupe. Ajoutez un bot avant de démarrer un fil.",
       "roomGroupNameTaken": "Un groupe de sessions porte déjà ce nom à ce niveau.",
       "roomGroupArchived": "Restaurez d’abord le groupe de sessions archivé.",
+      "roomBusy": "Attendez la fin des tâches et des demandes en attente dans cette conversation d’équipe.",
+      "roomInTrash": "Restaurez cette conversation d’équipe avant de l’utiliser.",
+      "roomRemoteContext": "Certains membres utilisent d’autres ordinateurs. Leur contexte ne peut pas être effacé ici.",
       "roomGroupDepth": "Seuls les groupes de premier niveau peuvent contenir des sous-groupes ou être archivés.",
       "groupNeedsLocalBot": "Ce groupe a besoin d’au moins un bot sur cet ordinateur.",
       "groupNameTaken": "{{name}} est déjà dans ce groupe. Les membres doivent avoir des noms différents pour que les mentions restent sans ambiguïté.",

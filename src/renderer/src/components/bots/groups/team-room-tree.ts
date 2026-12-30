@@ -1,4 +1,5 @@
 import type { BotGroup, BotRoomGroup } from '#shared/bots/groups/bot-group'
+import { roomGroupPaths } from '#shared/bots/groups/bot-room-group-paths'
 import { translate } from '@/i18n/i18n'
 
 export type TeamRoom = { id: string; label: string; original: boolean }
@@ -10,14 +11,21 @@ export type RoomSection = {
 }
 
 export function teamRoomTree(group: BotGroup) {
+  const trash: (TeamRoom & { detail?: string })[] = []
+  const paths = roomGroupPaths(group.roomGroups ?? [])
   const rooms = new Map<string, TeamRoom>()
   rooms.set(group.id, { id: group.id, label: group.name, original: true })
   for (const thread of group.threads ?? []) {
-    rooms.set(thread.id, {
+    const room = {
       id: thread.id,
       label: thread.title ?? translate('bots.groups.newThreadTab', 'New thread'),
       original: false
-    })
+    }
+    if (thread.trashedAt !== undefined) {
+      trash.push({ ...room, detail: paths.get(room.id) })
+    } else {
+      rooms.set(thread.id, room)
+    }
   }
   const sections = new Map<string, RoomSection>()
   const active: RoomSection[] = []
@@ -50,5 +58,5 @@ export function teamRoomTree(group: BotGroup) {
       }
     }
   }
-  return { active, archived, ungrouped: Array.from(rooms.values()) }
+  return { active, archived, trash, ungrouped: Array.from(rooms.values()) }
 }

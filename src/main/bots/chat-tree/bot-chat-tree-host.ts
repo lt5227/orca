@@ -94,7 +94,9 @@ async function readBotChatBase(host: BotChatTreeHost, bot: Bot) {
         inputs,
         store?.listRecords() ?? []
       )
-  return { store, inputs, build }
+  const hidden = new Set(bot.trashedChats?.map((chat) => chat.chatId))
+  const visible = orderedBaseChats(build.chats.values()).filter((chat) => !hidden.has(chat.chatId))
+  return { store, inputs, build, visible }
 }
 
 /** The bot's newest empty side chat on its agent that is still open (its tab, or none for a
@@ -104,10 +106,9 @@ export async function openEmptyBotChat(
   bot: Bot,
   reusable: (chatId: string) => boolean = () => true
 ): Promise<string | null> {
-  const { store, inputs, build } = await readBotChatBase(host, bot)
+  const { store, inputs, visible } = await readBotChatBase(host, bot)
   const tabbed = new Set((await host.chatTabs(inputs.workspaceId)).map((tab) => tab.sessionId))
-  const chats = orderedBaseChats(build.chats.values())
-  return findReusableEmptyBotChat(chats, tabbed, store, bot, reusable, host)
+  return findReusableEmptyBotChat(visible, tabbed, store, bot, reusable, host)
 }
 
 export async function readBotChatTree(
@@ -139,7 +140,7 @@ export async function readBotChatTreeParts(
   if (!bot) {
     throw new Error('bot_not_found')
   }
-  const { store, inputs, build } = await readBotChatBase(host, bot)
+  const { store, inputs, build, visible } = await readBotChatBase(host, bot)
   const { rootOf } = build
   const tabs = await host.chatTabs(inputs.workspaceId).catch(() => [])
   const handedWorkspaces =
@@ -149,7 +150,7 @@ export async function readBotChatTreeParts(
   const rowByPaneKey = botStatusRowsByPaneKey(host, statusRows, handedWorkspaces)
   // A thread the bot started on its own is new until first opened anywhere (opening marks its link);
   // the same rule as the bot row's count, so the count and what its click opens agree.
-  const chats = overlayBotChats(orderedBaseChats(build.chats.values()), inputs, {
+  const chats = overlayBotChats(visible, inputs, {
     rowByPaneKey,
     isUnread: host.unreadForTree?.(),
     tabTitles: new Map(

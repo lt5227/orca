@@ -1,4 +1,8 @@
 import { noteGroupedSessionDeleted } from '@/components/sidebar/session-groups/session-group-history-events'
+import { readHostBots } from '@/lib/bot-catalog'
+import { useBotChatRecycle } from '@/lib/bot-chat-recycle'
+import { isBotGroupMemberSession } from '#shared/bots/groups/bot-group'
+import { botOfHomeWorkspace } from '#shared/bots/workspaces/bot-homes'
 import { useCallback, useRef } from 'react'
 import { toast } from 'sonner'
 import type { AiVaultSession } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
@@ -89,11 +93,23 @@ export function useAiVaultSessionDeleteAction({
   const confirm = useConfirmationDialog()
   const pendingSessionIds = useRef(new Set<string>())
 
+  const recycle = useBotChatRecycle()
   const deleteChat = useDeleteOrcaChat()
   const runDelete = useCallback(
     async (session: AiVaultSession) => {
       const chat = session.structuredSession
       if (chat) {
+        const bot = botOfHomeWorkspace(readHostBots(session.executionHostId), chat.workspaceId)
+        if (bot && !isBotGroupMemberSession(chat.sessionId)) {
+          const action = bot.chatSessionId === chat.sessionId ? 'clear' : 'trash'
+          if (
+            await recycle(bot, chat.sessionId, action, session.title, session.hostPairingRevision)
+          ) {
+            closeAiVaultSessionTabs(session)
+            void refresh({ force: true })
+          }
+          return
+        }
         if (
           await deleteChat({
             hostId: session.executionHostId,
@@ -218,7 +234,7 @@ export function useAiVaultSessionDeleteAction({
         )
       }
     },
-    [confirm, refresh, onDeleted, deleteChat]
+    [confirm, refresh, onDeleted, deleteChat, recycle]
   )
 
   return useCallback(

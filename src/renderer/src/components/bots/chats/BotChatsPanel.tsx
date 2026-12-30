@@ -11,7 +11,10 @@ import { useMeasuredWidth } from '@/components/right-sidebar/layout/right-sideba
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHostDown, useBotHostOffline } from '@/lib/bot-host-views'
 import { botRefKey, callBotRpc } from '@/lib/bot-hosts'
-import { useSharedBotHosts } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import {
+  sharedBotHostOf,
+  useSharedBotHosts
+} from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { Bot } from '../../../../../shared/bot-types'
 import {
@@ -22,6 +25,8 @@ import {
   createBotChatSearchHook,
   type BotChatSearchAsk
 } from '../../../../../shared/bots/chats/use-bot-chat-search'
+import { useBotChatRecycle } from '@/lib/bot-chat-recycle'
+import { ChatRecycleBin } from './ChatRecycleBin'
 import { openBotSession } from './bot-session-open'
 import { BotChatRows } from '../chat-tree/BotChatRows'
 import { BotChatTreeGroup } from '../chat-tree/BotChatTreeGroup'
@@ -94,6 +99,7 @@ export function BotChatsTab({
   workspaceId?: string
 }): React.JSX.Element {
   const t = useTranslate()
+  const recycle = useBotChatRecycle()
   const tree = useBotOwnChatTree(bot)
   // Its server is down: the last read shows with its actions off until it's back.
   const offline = useBotHostOffline(bot.hostId)
@@ -403,6 +409,20 @@ export function BotChatsTab({
               onFewer={!searching && steps > 0 ? () => setSteps(0) : null}
               className="px-2 py-1 text-xs"
             />
+            {!searching && !sharedBotHostOf(bot.hostId) && (
+              <ChatRecycleBin
+                chats={(bot.trashedChats ?? []).map((chat) => ({
+                  id: chat.chatId,
+                  label: chat.title || t('bots.chats.untitled', 'New chat'),
+                  detail: new Date(chat.trashedAt).toLocaleString()
+                }))}
+                onRestore={async (id) => {
+                  if (await recycle(bot, id, 'restore')) {
+                    openBotSession(bot, id)
+                  }
+                }}
+              />
+            )}
           </fieldset>
         </div>
       </div>

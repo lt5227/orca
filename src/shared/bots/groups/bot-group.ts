@@ -74,7 +74,7 @@ export function findBotGroupRoom(
     if (group.id === roomId) {
       return { group, threadId: undefined }
     }
-    if (group.threads?.some((thread) => thread.id === roomId)) {
+    if (group.threads?.some((thread) => thread.id === roomId && thread.trashedAt === undefined)) {
       return { group, threadId: roomId }
     }
   }
@@ -106,7 +106,7 @@ export function findBotGroupRoomOfSession(
     if (holds(group)) {
       return { group, threadId: undefined }
     }
-    const thread = group.threads?.find(holds)
+    const thread = group.threads?.find((room) => room.trashedAt === undefined && holds(room))
     if (thread) {
       return { group, threadId: thread.id }
     }

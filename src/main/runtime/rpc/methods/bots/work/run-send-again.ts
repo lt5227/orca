@@ -9,6 +9,7 @@ import { readAutomationRunMessage } from '../../../../../../shared/automations/a
 import { runKeyedSerializedOperation } from '../../../../../../shared/concurrency/keyed-serialized-operations'
 import { errorMessage } from '../../../../../../shared/errors/error-message'
 import type { StructuredAgentSessionHost } from '../../../../../native-chat/agent-session-wire/host/structured-agent-session-host'
+import { requireChatOutsideTrash } from '../../../../../bots/chats/bot-chat-trash-access'
 import { requireStructuredHost, runtimeBotChats } from '../../../../../bots/chats/bot-chat-session'
 import type { BotRunFields } from '../../../../../bots/runs/bot-run-message-body'
 import { chatThatTookIt } from '../../../../../bots/runs/bot-automation-sessions'
@@ -112,10 +113,12 @@ export const BOT_RUN_SEND_AGAIN_METHOD = defineMethod({
     return sendRunAgain(
       {
         host: await requireStructuredHost(runtime),
-        claim: (id, chat) =>
-          runtime.parts.orchestration
+        claim: (id, chat) => {
+          requireChatOutsideTrash(runtime, chat)
+          return runtime.parts.orchestration
             .getOrchestrationDb()
-            .botRunResends.claimBotRunResend(id, chat),
+            .botRunResends.claimBotRunResend(id, chat)
+        },
         send: async (text, run) => {
           try {
             return {

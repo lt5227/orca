@@ -70,6 +70,13 @@ export const BotChatsSeen = lazyZodSchema(() =>
 export const BotChat = lazyZodSchema(() => z.object({ botId: requiredString('Missing bot id') }))
 
 /** New Home Chat. `orca bot new-chat` from a bot's own chat names it by that chat instead. */
+export const BotChatRecycle = lazyZodSchema(() =>
+  BotChat.extend({
+    chatId: requiredString('Missing chat id'),
+    action: z.enum(['trash', 'restore', 'clear'])
+  })
+)
+
 export const BotChatReset = lazyZodSchema(() =>
   z.object({
     botId: OptionalString,

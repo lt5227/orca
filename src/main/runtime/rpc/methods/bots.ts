@@ -7,6 +7,7 @@ import {
   BotActivityRead,
   BotAvatarRead,
   BotAvatarUpload,
+  BotChatRecycle,
   BotChatReset,
   BotDelete,
   BotRoster,
@@ -44,9 +45,11 @@ import { BOT_KICKOFF_METHODS } from './bots/chats/bots-kickoff'
 import { newHomeChatOf } from './bots/chats/caller-home'
 import { createChatOrcaSessionIdResolver } from '../../orchestration/addressing/session-lineage/canonical-orca-session-id'
 import { namedOrCallerBot } from './bots/access/caller-bot'
+import { recycleBotChat } from '../../../bots/chats/bot-chat-recycle'
+import { isAgentRpcCaller } from '../callers/rpc-caller-identity'
 import { ownerOnly } from './bots/access/caller-gates'
 import { deleteBotHandler } from './bots/roster/delete-cleanup'
-import { defineMethod, type RpcContext, notShared } from '../core'
+import { defineMethod, InvalidArgumentError, type RpcContext, notShared } from '../core'
 import { botSkillProjectViews } from '../../../bots/skills/bot-skill-projects'
 import { botOwnSkillsView } from '../../../bots/skills/bot-own-skills'
 import { botHomeFolder } from '../../../bots/workspaces/bot-home'
@@ -64,14 +67,33 @@ async function newHomeChat(params: BotChatResetParams, context: RpcContext) {
   const { runtime } = context
   runtime.parts.bots.records.assertEnabled()
   const { bot, caller, callerBot } = namedOrCallerBot(params, context)
+  const scope = botShareScopeOf(context)
   const of = newHomeChatOf({
-    scope: botShareScopeOf(context),
+    scope,
     bot,
     caller,
     callerBot,
     rootOf: createChatOrcaSessionIdResolver()
   })
-  // Its old Home's queued messages move over; requests it never read are dropped.
+  // The owner's older clients must not interrupt work either. A bot's own /new ends its own turn.
+  const self =
+    !scope && isAgentRpcCaller(context.caller) && callerBot && caller === bot.chatSessionId
+  if (of === 'owner' && !self) {
+    if (!bot.chatSessionId) {
+      return { sessionId: await runtimeBotChats(runtime).ensure(bot.id, of) }
+    }
+    const cleared = await recycleBotChat(runtime, {
+      botId: bot.id,
+      chatId: bot.chatSessionId,
+      action: 'clear'
+    })
+    if (cleared.outcome !== 'ok' || !cleared.sessionId) {
+      throw new InvalidArgumentError(
+        'The Home Chat is busy or unavailable. Try again when it is idle.'
+      )
+    }
+    return { sessionId: cleared.sessionId }
+  }
   const sessionId = await runtimeBotChats(runtime).reset(bot.id, of, caller)
   return { sessionId }
 }
@@ -256,6 +278,16 @@ export const BOT_METHODS = [
     }
   }),
   ...BOT_KICKOFF_METHODS,
+  defineMethod({
+    name: 'bots.chats.recycle',
+    ...notShared('workspace'),
+    callers: { phone: 'refused', teammate: 'refused' },
+    params: BotChatRecycle,
+    handler: (params, context) => {
+      ownerOnly(context, 'Only the owner can manage the Recycle Bin.')
+      return recycleBotChat(context.runtime, params)
+    }
+  }),
   defineMethod({
     name: 'bots.chat.reset',
     permission: 'workspace',

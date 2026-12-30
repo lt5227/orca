@@ -40,7 +40,7 @@ async function previewDeletedWorkspaceOrcaChats(
   if (parents.ids.size === 0) {
     return []
   }
-  const grouped = await loadGroupedSessionCheck()
+  const grouped = await loadGroupedSessionCheck(store)
   const chats = listHostNativeChats().filter((chat) => !grouped.holdsChat(chat.sessionId))
   const groups = await groupChatsByGoneFolder(
     { signal, listed, parentIds: parents.ids },
