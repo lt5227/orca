@@ -1,36 +1,37 @@
 import { stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
-import { agentSessionAccountHomePath } from '#shared/agent-session/lifecycle/accounts/agent-session-account-home'
+import { isAbsolute, join } from 'node:path'
+import type { StructuredAgentTranscriptImport } from '../../native-chat/conversation-adoption/structured-agent-cli-conversations'
 import {
-  absoluteConversationStore,
-  type StructuredAgentTranscriptImport
-} from '../../native-chat/conversation-adoption/structured-agent-cli-conversations'
-
-// zcode keeps conversations in its own SQLite store, not transcript files — a container store,
-// like opencode's. Fork admission only requires the store to resolve; adoption additionally
-// proves the session row exists by parsing it through the ai-vault reader worker (never
-// synchronous SQLite on the main thread).
-
-function zcodeCliStore(launchEnv: NodeJS.ProcessEnv): string | null {
-  const home =
-    launchEnv.ZCODE_HOME?.trim() ||
-    join(
-      process.platform === 'win32' ? launchEnv.USERPROFILE?.trim() || homedir() : homedir(),
-      '.zcode'
-    )
-  return absoluteConversationStore(join(home, 'cli', 'db', 'db.sqlite'))
-}
+  zcodeDatabaseOverride,
+  zcodeSessionStorage,
+  zcodeStorageHome
+} from './launch/zcode-session-storage'
 
 export const ZCODE_TRANSCRIPT_IMPORT: StructuredAgentTranscriptImport = {
   readableContext: { kind: 'container' },
-  // The pinned account home outranks ambient ZCODE_HOME: fork/adoption lookups must read the
-  // account the record belongs to, never an env-selected other one.
-  conversationStore: ({ accountHome, launchEnv }) => {
-    const home = agentSessionAccountHomePath(accountHome)
-    return zcodeCliStore(home ? { ...launchEnv, ZCODE_HOME: home } : launchEnv)
+  conversationStore: ({ accountHome, launchEnv }) =>
+    zcodeSessionStorage(accountHome, launchEnv).ZCODE_SESSION_DB_PATH,
+  accountHomeCandidates: ({ selectedAccountHome, launchEnv = process.env }) => {
+    const selected = zcodeSessionStorage(selectedAccountHome, launchEnv)
+    const standard = join(homedir(), '.zcode')
+    const storage = process.env.ZCODE_STORAGE_DIR?.trim()
+    const discoveryHome = storage && isAbsolute(storage) ? storage : standard
+    const override = zcodeDatabaseOverride(process.env)
+    // Only host-known stores are eligible. A history row can select one, never supply a new path.
+    const candidates = [
+      zcodeStorageHome(selected.ZCODE_STORAGE_DIR, selected.ZCODE_SESSION_DB_PATH),
+      zcodeStorageHome(selected.ZCODE_STORAGE_DIR),
+      ...(override && isAbsolute(override) ? [zcodeStorageHome(discoveryHome, override)] : []),
+      zcodeStorageHome(discoveryHome),
+      zcodeStorageHome(standard)
+    ]
+    return candidates.filter(
+      (home, index) =>
+        candidates.findIndex((other) => other.zcodeSessionDbPath === home.zcodeSessionDbPath) ===
+        index
+    )
   },
-  accountHomeCandidates: ({ selectedAccountHome }) => [selectedAccountHome],
   admitTranscriptPath: async ({ store: dbPath, transcriptPath }) =>
     transcriptPath === dbPath ? dbPath : null,
   findTranscript: async ({ providerSessionId, store: dbPath }) => {
@@ -53,7 +54,8 @@ export const ZCODE_TRANSCRIPT_IMPORT: StructuredAgentTranscriptImport = {
     const session = await parseForHost({
       dbPath,
       sessionId: providerSessionId,
-      platform: process.platform
+      platform: process.platform,
+      agent: 'zcode'
     })
     return session ? dbPath : null
   }

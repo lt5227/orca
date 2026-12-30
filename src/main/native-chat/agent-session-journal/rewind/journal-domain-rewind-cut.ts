@@ -51,13 +51,12 @@ export function planJournalDomainRewindCut(scope: JournalSqlScope, target: Journ
   scope.examined(selected)
   const providerItemId = String(selected.provider_item_id)
   const key = parseAgentJournalItemKey(providerItemId)
-  // Fork-cut family: the cut rides the row's own session (a retained ancestor row cuts at its
-  // original position), with zcode's turn id in the uuid slot exactly like claude's parent uuid.
-  const forkCut =
-    (key?.provider === 'claude' || key?.provider === 'zcode') && target.provider === key.provider
+  const messageAnchored =
+    (key?.provider === 'claude' && target.provider === 'claude') ||
+    (key?.provider === 'zcode' && target.provider === 'zcode')
   if (
     !target.portable &&
-    !forkCut &&
+    !messageAnchored &&
     (key?.provider !== 'codex' || target.provider !== 'codex' || key.threadId !== target.nativeId)
   ) {
     return null
@@ -66,20 +65,17 @@ export function planJournalDomainRewindCut(scope: JournalSqlScope, target: Journ
     floor,
     boundary: rewindPosition(selected),
     nativeId: target.nativeId,
-    byTurnRecord: forkCut || target.portable === true
+    byTurnRecord: messageAnchored || target.portable === true
   }
   if (target.portable) {
     const cut: JournalRewindCut = { floor, providerItemId, freshSession: true }
     return { cut, membership }
   }
-  if (forkCut && key) {
+  if (messageAnchored && (key?.provider === 'claude' || key?.provider === 'zcode')) {
     const cut: JournalRewindCut = {
       floor,
       providerItemId,
-      beforeMessage: {
-        sessionId: key.sessionId,
-        uuid: key.provider === 'zcode' ? key.turnId : key.uuid
-      }
+      beforeMessage: { sessionId: key.sessionId, uuid: key.uuid }
     }
     return { cut, membership }
   }

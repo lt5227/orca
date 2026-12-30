@@ -3,7 +3,6 @@ import { agentSessionCurrentContextRows } from '../../../../shared/agent-session
 import { savedRewindKeys } from '../../../../shared/agent-session/lifecycle/rewind/agent-session-rewind'
 import { readAgentJournalTurn } from '../../../../shared/agent-session/lifecycle/records/agent-session-turn-record'
 import { isRootAgentJournalItem } from '../../../../shared/agent-session/journal/agent-session-journal-producer'
-import type { AgentJournalItemIdentity } from '#shared/agent-session/journal/agent-session-journal-identity'
 import type { AgentJournalSnapshot } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentSessionAdapter } from '../providers/structured-agent-session-adapter'
@@ -12,7 +11,13 @@ type Checkpoint = NonNullable<
   Parameters<NonNullable<StructuredAgentSessionAdapter['copyConversation']>>[0]['checkpoint']
 >
 
-type ForkCutIdentity = Extract<AgentJournalItemIdentity, { provider: 'claude' | 'zcode' }>
+function messageAnchor(
+  identity: ReturnType<ReturnType<typeof savedRewindKeys>['nativeIdentity']> | undefined
+): { sessionId: string; uuid: string } | undefined {
+  return identity?.provider === 'claude' || identity?.provider === 'zcode'
+    ? { sessionId: identity.sessionId, uuid: identity.uuid }
+    : undefined
+}
 
 /** Fork admission follows the retained containing root, independently of rewind eligibility. */
 export function structuredAgentSessionForkBoundary(
@@ -59,25 +64,17 @@ export function structuredAgentSessionForkBoundary(
     (turn && (turn.state === 'completed' || turn.state === 'interrupted')) ||
     record.lease.deathEvidence
   )
-  // zcode rides the claude slots with its turn key in the uuid position, like the cut does.
-  const cutToken = (identity: ForkCutIdentity): string =>
-    identity.provider === 'zcode' ? identity.turnId : identity.uuid
+  const rootMessage = messageAnchor(opener)
+  const throughMessage = messageAnchor(identity)
+  const beforeMessage = messageAnchor(nextIdentity)
   const checkpoint: Checkpoint = {
     selectedItemId: keys.providerKey(selected.itemId),
     settled,
     ...(turn ? { turnId: turn.providerTurnId ?? turn.turnId } : {}),
-    ...(identity?.provider === 'codex' || identity?.provider === 'zcode'
-      ? { turnId: identity.turnId }
-      : {}),
-    ...(opener && (opener.provider === 'claude' || opener.provider === 'zcode')
-      ? { rootMessage: { sessionId: opener.sessionId, uuid: cutToken(opener) } }
-      : {}),
-    ...(identity && (identity.provider === 'claude' || identity.provider === 'zcode')
-      ? { throughMessage: { sessionId: identity.sessionId, uuid: cutToken(identity) } }
-      : {}),
-    ...(nextIdentity && (nextIdentity.provider === 'claude' || nextIdentity.provider === 'zcode')
-      ? { beforeMessage: { sessionId: nextIdentity.sessionId, uuid: cutToken(nextIdentity) } }
-      : {})
+    ...(identity?.provider === 'codex' ? { turnId: identity.turnId } : {}),
+    ...(rootMessage ? { rootMessage } : {}),
+    ...(throughMessage ? { throughMessage } : {}),
+    ...(beforeMessage ? { beforeMessage } : {})
   }
   return {
     checkpoint,

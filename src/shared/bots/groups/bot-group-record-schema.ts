@@ -96,6 +96,16 @@ export const BotGroupThreadSchema = lazyZodSchema(() =>
   })
 )
 
+const BotRoomGroupSchema = lazyZodSchema(() =>
+  z.object({
+    id: z.string().min(1),
+    name: z.string().min(1).max(BOT_GROUP_THREAD_TITLE_MAX_LENGTH),
+    parentId: z.string().min(1).optional(),
+    roomIds: z.array(z.string().min(1)),
+    archivedAt: z.number().optional()
+  })
+)
+
 /** The room's newest post, for the sidebar row's preview; `authorName` is null for the owner. */
 export const BotGroupLatestSchema = lazyZodSchema(() =>
   z.object({
@@ -122,6 +132,8 @@ export const BotGroupSchema = lazyZodSchema(() =>
     remoteMembers: z.array(BotGroupRemoteMemberSchema).optional().catch(undefined),
     formerSessionIds: FormerSessionIds,
     threads: z.array(BotGroupThreadSchema).optional(),
+    /** A broken layout must never make the group's chats unreadable. */
+    roomGroups: z.array(BotRoomGroupSchema).optional().catch(undefined),
     replyMode: BotGroupReplyMode,
     /** Listed beside the record, never in it: its place in the sidebar, set by a drag. */
     sidebarOrder: z.number().int().nonnegative().optional(),

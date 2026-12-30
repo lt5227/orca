@@ -160,8 +160,9 @@ export function finalizeCodebuddySessionParseState(
 ): AiVaultSession | null {
   // Detach previews so later appends cannot mutate a published session.
   const snapshot = cloneCodebuddySessionParseState(state)
-  // Prefer the user's name, then summary, then generated AI title, then the first user prompt.
-  snapshot.accumulator.fallbackTitle = snapshot.aiTitle ?? snapshot.firstUserTitle
+  // A manual name or a summary takes precedence over these fallbacks.
+  snapshot.accumulator.fallbackTitle =
+    snapshot.aiTitle ?? snapshot.accumulator.fallbackTitle ?? snapshot.firstUserTitle
   return finalizeSession(snapshot.accumulator, platform, {
     ...options,
     ...(state.renamed ? { titleKind: 'named' } : {})

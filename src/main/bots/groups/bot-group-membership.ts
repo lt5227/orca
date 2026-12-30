@@ -1,3 +1,4 @@
+import type { BotController } from '../core/bot-controller'
 import { BotFailureError } from '../../../shared/bots/core/bot-failure-copy'
 import { randomUUID } from 'node:crypto'
 import type { z } from 'zod'
@@ -6,8 +7,11 @@ import {
   type BotGroup,
   type BotGroupCreate,
   type BotGroupMember,
+  type BotGroupNewThread,
+  type BotGroupOrganize,
   type BotGroupUpdate
 } from '../../../shared/bots/groups/bot-group'
+import { assignBotRoom, editBotRoomGroups } from '../../../shared/bots/groups/bot-room-groups'
 import { frozenBotGroupTurnItems } from './bot-group-frozen-turn-items'
 import { botChatReads } from '../chats/bot-chat-reads'
 import type { BotGroupTurnStretch } from '../../../shared/bots/groups/bot-group-turn-takeovers'
@@ -26,12 +30,12 @@ import { removeBotGroupHome } from '../workspaces/bot-home-workspace'
 
 /** The bots behind these ids, refusing duplicates and bots this host cannot run in a room. */
 export function requireGroupBots(groups: BotGroupRuntime, ids: readonly string[]): Bot[] {
-  groups.runtime.bots.assertEnabled()
+  groups.runtime.parts.bots.records.assertEnabled()
   if (new Set(ids).size !== ids.length) {
     throw new BotFailureError('groupBotTwice')
   }
   return ids.map((id) => {
-    const bot = groups.runtime.bots.list().find((bot) => bot.id === id)
+    const bot = groups.runtime.parts.bots.records.list().find((bot) => bot.id === id)
     if (!bot) {
       throw new BotFailureError('groupBotGone')
     }
@@ -51,9 +55,9 @@ export async function createBotGroup(
   const id = randomUUID()
   const permissions = newBotGroupSeatPermissions(groups.runtime)
   const members = await startMembers(groups, bots, permissions)
-  let home: Awaited<ReturnType<typeof groups.runtime.bots.createGroupHome>> | null = null
+  let home: Awaited<ReturnType<BotController['createGroupHome']>> | null = null
   try {
-    home = await groups.runtime.bots.createGroupHome(input.name, bots[0].agent)
+    home = await groups.runtime.parts.bots.records.createGroupHome(input.name, bots[0].agent)
     const group: BotGroup = {
       id,
       name: input.name,
@@ -163,26 +167,52 @@ export async function removeBotFromGroups(groups: BotGroupRuntime, botId: string
   }
 }
 
+/** Layout changes leave the roster revision intact, so drafts in other rooms can still send. */
+export function organizeBotGroup(
+  groups: BotGroupRuntime,
+  { groupId, action }: z.infer<typeof BotGroupOrganize>
+): Promise<BotGroup> {
+  return runKeyedSerializedOperation(groups.queues, groupId, async () => {
+    const previous = groups.store.get(groupId)
+    const roomGroups = editBotRoomGroups(previous, action, randomUUID, Date.now())
+    if (roomGroups === previous.roomGroups || (!roomGroups.length && !previous.roomGroups)) {
+      return previous
+    }
+    const group = { ...previous, roomGroups: roomGroups.length ? roomGroups : undefined }
+    groups.store.put(group)
+    groups.changed(groupId)
+    return group
+  })
+}
+
 /** Another room in the group: every current member on a fresh session, as a new chat starts. */
 export function createBotGroupThread(
   groups: BotGroupRuntime,
-  groupId: string
+  groupId: string,
+  { roomGroupId, title }: Omit<z.infer<typeof BotGroupNewThread>, 'groupId'> = {}
 ): Promise<{ group: BotGroup; threadId: string }> {
   return runKeyedSerializedOperation(groups.queues, groupId, async () => {
     const previous = groups.store.get(groupId)
     if (previous.members.length === 0) {
       throw new BotFailureError('groupEmptyBeforeThread')
     }
+    const threadId = `bot-group-thread-${randomUUID()}`
+    const roomGroups = roomGroupId
+      ? assignBotRoom(previous.roomGroups ?? [], threadId, roomGroupId)
+      : previous.roomGroups
     const bots = requireGroupBots(
       groups,
       previous.members.map((member) => member.botId)
     )
     const permissions = newBotGroupSeatPermissions(groups.runtime)
     const members = await startMembers(groups, bots, permissions)
-    const threadId = `bot-group-thread-${randomUUID()}`
     const group: BotGroup = {
       ...previous,
-      threads: [...(previous.threads ?? []), { id: threadId, createdAt: Date.now(), members }]
+      roomGroups,
+      threads: [
+        ...(previous.threads ?? []),
+        { id: threadId, createdAt: Date.now(), members, title }
+      ]
     }
     try {
       groups.store.put(group)

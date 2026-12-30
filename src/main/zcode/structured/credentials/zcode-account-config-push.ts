@@ -1,150 +1,231 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, statSync } from 'node:fs'
-import { resolve as resolvePath } from 'node:path'
+import { realpath } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { dirname, isAbsolute, join } from 'node:path'
+import {
+  ZCODE_PLAN_SITE_BASE_URLS,
+  type ZcodePlanSite
+} from '#shared/agent-accounts/usage-credentials/zcode-plan-sites'
+import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
+import { readNodeFileWithinLimit } from '#shared/file-content/node-bounded-file-reader'
+import { readEnvironmentVariable } from '#shared/shell/launch/environment-overlay'
+import type { StructuredAgentCommandSettings } from '../../../native-chat/agent-launch/structured-agent-command-resolution'
+import {
+  localZcodeCredentialHost,
+  readZcodeV2PlanCredential
+} from '../../zcode-v2-plan-credentials'
+import { readZcodePlanApiKey } from '../../zcode-plan-api-key-store'
 import type { ZcodeAppServerConnection } from '../../app-server/zcode-app-server-connection-types'
-import { ZcodeAppServerUnsupportedError } from '../../app-server/zcode-app-server-errors'
-import { zcodePlanProviderId, type ZcodeChatCredentials } from './zcode-chat-credentials'
+import {
+  asJsonRecord as asRecord,
+  readNonEmptyString as readString
+} from '../../app-server/zcode-json-record'
+import {
+  resolveZcodeCli,
+  type ResolvedZcodeRuntime,
+  zcodeRuntimeEntry
+} from '../launch/zcode-runtime-resolution'
 
-// Headless app-servers build their provider registry from the bundled builtin table, the personal
-// provider config, and an ACCOUNT snapshot their host pushes over `provider/updateAccountConfig`.
-// Without the push every `account:*` plan model is missing from `settings.model.available` and
-// `session/setModel` fails with "Provider Registry 中不存在 Model". The snapshot must carry the
-// exact `basedOnZCodeBuiltinRevision` the runtime derived from ITS OWN builtin table path; the
-// hash covers the resolved path, not the bytes.
+type ZcodePlanCredentials = {
+  apiKey: string
+  site: ZcodePlanSite
+  providerId: string
+  appVersion?: string
+}
 
-type BuiltinProviderTable = {
-  revision?: number
-  config?: {
-    providerConfigRules?: {
-      providerRules?: readonly {
-        providerId?: string
-        config?: {
-          access?: { type?: string; mode?: string }
-          builtinModelIds?: readonly string[]
-        }
-      }[]
+async function readZcodeChatCredentials(
+  env: Record<string, string>,
+  runtime: ResolvedZcodeRuntime,
+  preferredSite?: ZcodePlanSite
+): Promise<ZcodePlanCredentials | null> {
+  let apiKey = await readZcodePlanApiKey()
+  let site = preferredSite ?? 'zai'
+  if (!apiKey) {
+    // Without an Orca key the standalone CLI owns login and credential refresh.
+    if (runtime.kind === 'standalone-cli') {
+      return null
     }
+    const host = localZcodeCredentialHost()
+    const v2 = readZcodeV2PlanCredential({
+      ...host,
+      home: env.HOME?.trim() || env.USERPROFILE?.trim() || host.home,
+      env
+    })
+    if (v2.status !== 'ok') {
+      return null
+    }
+    apiKey = v2.apiKey
+    site = v2.baseUrl === ZCODE_PLAN_SITE_BASE_URLS.bigmodel ? 'bigmodel' : 'zai'
+  }
+  return {
+    apiKey,
+    site,
+    providerId: `account:${site}-individual-coding-plan`,
+    appVersion: runtime.appVersion
   }
 }
 
-type ReadTable = { table: BuiltinProviderTable; file: string }
+// ZCode binds the account snapshot to the catalog revision and its absolute path.
+async function readCatalog(path: string) {
+  const { buffer } = await readNodeFileWithinLimit(path, 4 * 1024 * 1024, {
+    regularFileOnly: true
+  })
+  const revision = asRecord(JSON.parse(buffer.toString('utf8')))?.revision
+  if (typeof revision !== 'number' || !Number.isSafeInteger(revision)) {
+    throw new Error('Invalid ZCode built-in model catalog revision.')
+  }
+  const sourceKey = createHash('sha256').update(path).digest('hex')
+  return { path, revision: `zcode-builtin:${revision}:${sourceKey}` }
+}
 
-let tableCache: { key: string; found: ReadTable | null } | null = null
-
-/** The builtin table the spawned runtime actually booted from, memoized by stat key. */
-export function readZcodeBuiltinTable(builtinEnvPath: string | null): ReadTable | null {
-  const file = builtinEnvPath?.trim() ? builtinEnvPath : null
-  if (!file || !existsSync(file)) {
+async function builtinCatalog(runtime: ResolvedZcodeRuntime) {
+  const entry = zcodeRuntimeEntry(runtime)
+  if (!isAbsolute(entry)) {
     return null
   }
-  try {
-    const { ino, size, mtimeMs, ctimeMs } = statSync(file)
-    const key = `${file}\u0000${ino}:${size}:${mtimeMs}:${ctimeMs}`
-    if (tableCache?.key !== key) {
-      tableCache = { key, found: { table: JSON.parse(readFileSync(file, 'utf8')), file } }
+  const dir = dirname(await realpath(entry))
+  const candidates = runtime.bundlePath
+    ? [join(dir, '..', 'config', 'provider', 'zcode-builtin.json')]
+    : [
+        join(dir, '..', 'vendor', 'provider', 'zcode-builtin.json'),
+        join(dir, 'node_modules', 'zcode-app-cli', 'vendor', 'provider', 'zcode-builtin.json')
+      ]
+  candidates.push(join(dir, 'provider', 'zcode-builtin.json'))
+  for (const path of candidates) {
+    try {
+      return await readCatalog(path)
+    } catch (error) {
+      if (!isDefinitiveAbsence(error)) {
+        throw error
+      }
     }
-    return tableCache.found
-  } catch {
+  }
+  return null
+}
+
+async function resolveCatalog(
+  env: Record<string, string>,
+  runtime: ResolvedZcodeRuntime,
+  settings: StructuredAgentCommandSettings,
+  hasCredentials: boolean
+) {
+  // Only the user's ZCode settings may override the catalog, never an inherited desktop setting.
+  const explicit = readEnvironmentVariable(
+    settings.agentDefaultEnv?.zcode ?? {},
+    'ZCODE_BUILTIN_PROVIDER_CONFIG_FILE'
+  )?.trim()
+  if (explicit) {
+    if (!isAbsolute(explicit)) {
+      throw new Error('ZCODE_BUILTIN_PROVIDER_CONFIG_FILE must be an absolute path.')
+    }
+    return readCatalog(explicit)
+  }
+  if (!hasCredentials && runtime.kind === 'standalone-cli') {
     return null
   }
+  const catalog = await builtinCatalog(runtime)
+  if (catalog || !settings.agentCmdOverrides?.zcode?.trim()) {
+    return catalog
+  }
+  // A wrapper can delegate to the CLI on PATH. Keep launching the wrapper.
+  const cli = await resolveZcodeCli(env)
+  return cli.command === runtime.command ? null : builtinCatalog(cli)
 }
 
-export function zcodeBuiltinRevision(found: ReadTable): string {
-  const hash = createHash('sha256').update(resolvePath(found.file)).digest('hex')
-  return `zcode-builtin:${found.table.revision ?? 0}:${hash}`
+export type ZcodeAccount = {
+  credentials: () => ZcodePlanCredentials
+  push: (
+    connection: Pick<ZcodeAppServerConnection, 'request'>,
+    signal?: AbortSignal
+  ) => Promise<void>
 }
 
-/** `zcode-builtin` marker of the standalone-account refusal, so starts can retry on a bundle. */
-const STANDALONE_ACCOUNT_MARKER = /Standalone Account|本进程管理/u
-
-export function isZcodeStandaloneAccountRefusal(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    error.name === 'ZcodeAppServerRequestError' &&
-    STANDALONE_ACCOUNT_MARKER.test(error.message)
-  )
-}
-
-/** The models the builtin table declares for `providerId`; absent means the push omits them. */
-export function zcodeBuiltinModelIds(found: ReadTable, providerId: string): readonly string[] {
-  const rules = found.table.config?.providerConfigRules?.providerRules ?? []
-  const rule = rules.find((entry) => entry.providerId === providerId)
-  return rule?.config?.builtinModelIds ?? []
-}
-
-/**
- * Push the account snapshot so the session's model registry carries the plan's models. Best
- * effort: a refusal leaves third-party models only; an unknown method is a quiet no-op. The
- * declared model ids ride along: the backend's own `model.available` lists only the selection,
- * so the push's list is what a chat's picker builds its menu from.
- */
-export async function pushZcodeAccountConfig(
-  connection: ZcodeAppServerConnection,
-  table: ReadTable | null,
-  credentials: ZcodeChatCredentials | null,
-  timeoutMs = 10_000
-): Promise<{
-  pushed: boolean
-  refusedStandaloneAccount: boolean
-  /** This runtime has no push method at all; retrying cannot change the verdict. */
-  refusedUnsupported: boolean
-  declaredModels: readonly { providerId: string; modelId: string }[]
-}> {
-  const providerId = credentials ? zcodePlanProviderId(credentials.site) : null
-  if (!table || !providerId) {
-    return {
-      pushed: false,
-      refusedStandaloneAccount: false,
-      refusedUnsupported: false,
-      declaredModels: []
+export async function prepareZcodeAccount(
+  env: Record<string, string>,
+  runtime: ResolvedZcodeRuntime,
+  settings: StructuredAgentCommandSettings
+): Promise<{ account?: ZcodeAccount; env: Record<string, string> }> {
+  const credentials = await readZcodeChatCredentials(env, runtime, settings.zcodePlanSite)
+  const catalog = await resolveCatalog(env, runtime, settings, credentials !== null)
+  if (!catalog) {
+    if (credentials) {
+      throw new Error(
+        "Orca couldn't locate ZCode's built-in model catalog. Set ZCODE_BUILTIN_PROVIDER_CONFIG_FILE in ZCode's environment settings to the absolute path of zcode-builtin.json."
+      )
+    }
+    return { env: {} }
+  }
+  const home =
+    env.ZCODE_DATA_BASE_DIR?.trim() || env.HOME?.trim() || env.USERPROFILE?.trim() || homedir()
+  const providerEnv = {
+    ZCODE_BUILTIN_PROVIDER_CONFIG_FILE: catalog.path,
+    ZCODE_PERSONAL_PROVIDER_CONFIG_FILE:
+      env.ZCODE_PERSONAL_PROVIDER_CONFIG_FILE?.trim() ||
+      join(home, '.zcode', 'v2', 'provider_config.json')
+  }
+  if (!credentials) {
+    return { env: providerEnv }
+  }
+  const { providerId } = credentials
+  return {
+    env: { ...providerEnv, ZCODE_APP_SERVER_AUTH_MODE: 'host' },
+    account: {
+      credentials: () => credentials,
+      push: async (connection, signal) => {
+        await connection.request(
+          'provider/updateAccountConfig',
+          {
+            revision: `orca-${Date.now()}`,
+            basedOnZCodeBuiltinRevision: catalog.revision,
+            providers: { [providerId]: { access: { type: 'zhipu-account', entitled: true } } },
+            states: { [providerId]: { availability: 'available', entitled: true, current: true } }
+          },
+          { timeoutMs: 10_000, signal }
+        )
+      }
     }
   }
-  const models = zcodeBuiltinModelIds(table, providerId)
-  const declaredModels = models.map((modelId) => ({ providerId, modelId }))
-  const payload = {
-    revision: `account:orca:${Date.now()}`,
-    basedOnZCodeBuiltinRevision: zcodeBuiltinRevision(table),
-    providers: {
-      [providerId]: {
-        ...(models.length > 0 ? { builtinModelIds: models } : {}),
-        access: { type: 'zhipu-account', entitled: true }
+}
+
+type ZcodeRuntimeHeadersResult = {
+  response: Record<string, unknown>
+  routedModel?: { providerId: string; modelId: string }
+}
+
+export function buildZcodeProviderRuntimeHeadersReply(
+  params: unknown,
+  account?: ZcodeAccount
+): ZcodeRuntimeHeadersResult {
+  const record = asRecord(params)
+  const selection = asRecord(record?.modelSelection)
+  const credentials = account?.credentials()
+  const modelId = readString(selection?.modelId)
+  const access = asRecord(record?.accountAccess)
+  if (
+    !credentials ||
+    !modelId ||
+    record?.providerId !== credentials.providerId ||
+    selection?.providerId !== credentials.providerId ||
+    (record.accountAccess !== undefined &&
+      (access?.type !== 'zhipu-account' ||
+        access.accountType !== credentials.site ||
+        access.mode !== 'individual-coding-plan' ||
+        access.entitled !== true))
+  ) {
+    return {
+      response: {
+        headersApplied: false,
+        errorMessage: 'No matching ZCode Coding Plan credentials available in Orca'
       }
-    },
-    states: {
-      [providerId]: { availability: 'available', entitled: true, current: true }
     }
   }
-  try {
-    await connection.request('provider/updateAccountConfig', payload, { timeoutMs })
-    return {
-      pushed: true,
-      refusedStandaloneAccount: false,
-      refusedUnsupported: false,
-      declaredModels
-    }
-  } catch (error) {
-    if (isZcodeStandaloneAccountRefusal(error)) {
-      return {
-        pushed: false,
-        refusedStandaloneAccount: true,
-        refusedUnsupported: false,
-        declaredModels
-      }
-    }
-    if (error instanceof ZcodeAppServerUnsupportedError) {
-      return {
-        pushed: false,
-        refusedStandaloneAccount: false,
-        refusedUnsupported: true,
-        declaredModels
-      }
-    }
-    // Transient failures never block the chat; callers decide whether to retry.
-    return {
-      pushed: false,
-      refusedStandaloneAccount: false,
-      refusedUnsupported: false,
-      declaredModels
-    }
+  const headers = {
+    Authorization: `Bearer ${credentials.apiKey}`,
+    'x-api-key': credentials.apiKey,
+    ...(credentials.appVersion ? { 'User-Agent': `ZCode/${credentials.appVersion}` } : {})
+  }
+  return {
+    routedModel: { providerId: credentials.providerId, modelId },
+    response: { headersApplied: true, requestAuth: { headers, apiKey: credentials.apiKey } }
   }
 }

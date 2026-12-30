@@ -11,6 +11,8 @@ export type LegacyAgentSessionAccountHome = {
   variable: string
   /** Host-resolved absolute path in the execution host's own path syntax. */
   path: string
+  /** ZCode can keep multiple session databases under the same storage root. */
+  zcodeSessionDbPath?: string
 }
 
 export type OpenCodeAccountLocator =
@@ -61,7 +63,8 @@ export function agentSessionAccountHomesEqual(
     return (
       isLegacyAgentSessionAccountHome(right) &&
       left.variable === right.variable &&
-      left.path === right.path
+      left.path === right.path &&
+      left.zcodeSessionDbPath === right.zcodeSessionDbPath
     )
   }
   if (isLegacyAgentSessionAccountHome(right)) {
@@ -90,9 +93,16 @@ export function agentPinsAccountHome(
   agent: AgentSessionStoredAgent,
   home: AgentSessionAccountHome
 ): boolean {
-  return isLegacyAgentSessionAccountHome(home)
-    ? agent.accountHomeVariable !== undefined && home.variable === agent.accountHomeVariable
-    : agent.accountLocatorKind === home.kind
+  if (!isLegacyAgentSessionAccountHome(home)) {
+    return agent.accountLocatorKind === home.kind
+  }
+  // Earlier Stackstone ZCode chats pinned the same directory under ZCODE_HOME.
+  return (
+    (agent.accountHomeVariable !== undefined && home.variable === agent.accountHomeVariable) ||
+    (agent.agent === 'zcode' &&
+      agent.accountHomeVariable === 'ZCODE_STORAGE_DIR' &&
+      home.variable === 'ZCODE_HOME')
+  )
 }
 
 export type AgentSessionLaunchedAccountRoute = 'managed' | 'system' | 'unknown'
@@ -181,7 +191,10 @@ export function isAgentSessionAccountHome(value: unknown): value is AgentSession
       typeof value.variable === 'string' &&
       ENVIRONMENT_VARIABLE_NAME.test(value.variable) &&
       'path' in value &&
-      isBoundedAccountString(value.path, MAX_PATH_LENGTH)
+      isBoundedAccountString(value.path, MAX_PATH_LENGTH) &&
+      (!('zcodeSessionDbPath' in value) ||
+        (value.variable === 'ZCODE_STORAGE_DIR' &&
+          isBoundedAccountString(value.zcodeSessionDbPath, MAX_PATH_LENGTH)))
     )
   }
   if (

@@ -113,7 +113,6 @@ function writeStep(
   step: JournalWriterStep,
   savedAt: number
 ): { commit?: JournalDomainLifecycleCommit; outcome: JournalStepOutcome } {
-  let itemId: string | undefined
   const { target } = command
   if (step.kind === 'lifecycle') {
     if (Buffer.byteLength(JSON.stringify(step.input), 'utf8') + 512 > step.reservedBytes) {
@@ -209,10 +208,7 @@ function writeStep(
       savedAt,
       command.facts?.stopSettle
     )
-    return {
-      commit,
-      outcome: { kind: 'committed', wrote: commit.coordinates.length > 0, itemId }
-    }
+    return { commit, outcome: { kind: 'committed', wrote: commit.coordinates.length > 0 } }
   }
   let identity
   let body
@@ -252,7 +248,6 @@ function writeStep(
     const { kind: _kind, item, ...facts } = resolved
     identity = item.identity
     body = item.body
-    itemId = agentJournalItemKey(identity)
     options = { ...options, turnScope: item.turnScope ?? options.turnScope }
     details = facts
   } else {
@@ -279,18 +274,7 @@ function writeStep(
         ? [{ kind: 'item', epoch: target.epoch, seq: written.cursor.sequence }]
         : []
   }
-  // The producer may answer a pending request by the saved row's id: hand back the canonical
-  // key of what actually landed (aliases resolve to the row's original writer).
-  const canonical =
-    itemId && step.kind === 'resolved-item' ? canonicalItemId(db, target, itemId) : itemId
-  return {
-    commit,
-    outcome: {
-      ...written.outcome,
-      ...(canonical ? { itemId: canonical } : {}),
-      ...details
-    }
-  }
+  return { commit, outcome: { ...written.outcome, ...details } }
 }
 
 function canonicalItemId(

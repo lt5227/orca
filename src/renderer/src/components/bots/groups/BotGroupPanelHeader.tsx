@@ -22,13 +22,13 @@ import {
   openBotGroup,
   selectActiveBotGroupRoomId
 } from '@/lib/bot-group-catalog'
-import { botGroupRoomLabel } from '@/lib/bot-group-room-label'
+import { roomGroupPaths } from '#shared/bots/groups/bot-room-group-paths'
 import { getAgentStatusEpochNow } from '@/lib/agent-status/evidence/agent-status-epoch-clock'
 import { createAgentStatusEpochSelector } from '@/lib/agent-status/evidence/agent-status-epoch-selector'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { useAllBotOthersWorkPaneKeys } from '@/lib/bot-own-work'
 import { useAppStore } from '@/store'
-import { selectFolderWorkspaceOnHost } from '@/store/folder-workspaces/folder-workspace-record-index'
+import { selectFolderWorkspaceOnHost } from '@/store/workspaces/catalog/folder-workspace-record-index'
 import { useShallow } from '@/store/shallow'
 import type { AppState } from '@/store/types'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
@@ -95,6 +95,9 @@ function MemberLine({
  *  only while the menu is open. */
 function GroupChats({ group, offline }: { group: BotGroup; offline: boolean }): React.JSX.Element {
   const active = useAppStore(selectActiveBotGroupRoomId)
+  const t = useTranslate()
+  const paths = roomGroupPaths(group.roomGroups ?? [])
+  const rooms = [{ id: group.id, title: group.name }, ...(group.threads ?? [])]
   return (
     <DropdownMenuRadioGroup
       value={active ?? ''}
@@ -107,19 +110,15 @@ function GroupChats({ group, offline }: { group: BotGroup; offline: boolean }): 
         })
       }
     >
-      <DropdownMenuRadioItem value={group.id} indicator="check" disabled={offline}>
-        <Users />
-        <span className="truncate">{group.name}</span>
-      </DropdownMenuRadioItem>
-      {group.threads?.map((thread) => (
-        <DropdownMenuRadioItem
-          key={thread.id}
-          value={thread.id}
-          indicator="check"
-          disabled={offline}
-        >
-          <MessageSquare />
-          <span className="truncate">{botGroupRoomLabel(group, thread.id)}</span>
+      {rooms.map(({ id, title }) => (
+        <DropdownMenuRadioItem key={id} value={id} indicator="check" disabled={offline}>
+          {id === group.id ? <Users /> : <MessageSquare />}
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate">{title ?? t('bots.groups.newThreadTab', 'New thread')}</span>
+            {paths.has(id) && (
+              <span className="truncate text-2xs text-muted-foreground">{paths.get(id)}</span>
+            )}
+          </span>
         </DropdownMenuRadioItem>
       ))}
     </DropdownMenuRadioGroup>

@@ -7,8 +7,7 @@ import {
   AGENT_SESSION_DELETE_COMES_BACK_RUNTIME_CAPABILITY,
   AGENT_SESSION_PHONE_DELETE_RUNTIME_CAPABILITY,
   orcaChatDeleteDescription,
-  orcaChatDeleteRefusalText,
-  type OrcaChatDeleteResult
+  orcaChatDeleteRefusalText
 } from '../../../../src/shared/agent-session/chat-deletion/orca-chat-delete'
 import {
   botChatOffersDelete,
@@ -45,7 +44,7 @@ export function useMobileBotChatDelete(
   }
   const remove = async (chat: BotChatTreeChat) => {
     try {
-      const result = await callAgentSession<OrcaChatDeleteResult>(
+      const result = await callAgentSession(
         client,
         'agentSession.delete',
         { sessionId: chat.chatId },

@@ -1,41 +1,53 @@
-import type { ProviderProcessCloseResult } from '../../provider-process/provider-process-close'
+import type { ProviderProcessCloseOptions } from '../../provider-process/provider-process-close'
+import type { ProviderProcessLaunch } from '../../provider-process/provider-process-launch'
 
-export type ZcodeAppServerServerRequest = {
-  id: number | string
-  method: string
-  params: unknown
+export type ZcodeAppServerLaunch = ProviderProcessLaunch
+
+export type ZcodeAppServerRequestOptions = {
+  timeoutMs?: number | null
+  signal?: AbortSignal
+  /** A Stop can withdraw queued input only until the stream owns the frame. */
+  abortBeforeWriteOnly?: true
+  /** Discard a frame prepared for an obsolete context while it is still in the queue. */
+  invalidateBeforeWrite?: AbortSignal
+  onWrite?: () => void
 }
 
-export type ZcodeAppServerConnectionHandlers = {
+export type ZcodeAppServerExit = {
+  requestedClose: boolean
+  code: number | null
+  signal: NodeJS.Signals | null
+  processless: boolean
+  stderr: string
+  processExit: {
+    root: 'live' | 'unverifiable' | 'exited'
+    workload: 'live' | 'unverifiable' | 'exited'
+  }
+  deathEvidenceKind?: 'kill-delivered'
+  outcomeLost?: true
+}
+
+export type ZcodeAppServerHandlers = {
   onNotification?: (method: string, params: unknown) => void
-  onServerRequest?: (request: ZcodeAppServerServerRequest) => void
-  onUnhandledFrame?: (kind: string, payload: unknown) => void
-  /** Root exit, reported once; expected if close began, including after an unproven close. */
-  onExit?: (error: Error, exit?: { expected: boolean }) => void
-  /** Awaited once the child has a pid and before the handshake; a rejection reaps the child. */
-  onSpawned?: (pid: number) => Promise<void>
+  onRequest?: (method: string, params: unknown, id: number | string) => void
+  onUnhandledFrame?: (kind: string, detail: unknown) => void
+  onClose?: (error: Error) => void
+  onExit?: (error: Error, facts: ZcodeAppServerExit) => void
 }
 
 export type ZcodeAppServerConnection = {
   readonly pid: number | undefined
   readonly closed: boolean
-  request: (
+  readonly spawned: Promise<void>
+  readonly stderrTail: () => string
+  request: <T = unknown>(
     method: string,
-    params?: Record<string, unknown>,
-    /** `timeoutMs` null: no deadline; the caller bounds the wait. */
-    options?: { timeoutMs?: number | null; onReply?: (result?: unknown) => void }
-  ) => Promise<unknown>
-  notify: (method: string, params?: Record<string, unknown>) => void
+    params?: unknown,
+    options?: ZcodeAppServerRequestOptions
+  ) => Promise<T>
+  notify: (method: string, params?: unknown) => void
   respond: (id: number | string, result: unknown) => void
-  respondWithError: (id: number | string, code: number, message: string) => void
-  /** Stops provider stdout at a record boundary while a durable sink drains. */
-  pauseReading?: () => void
-  /** Continues with any records retained from the chunk that triggered the pause. */
-  resumeReading?: () => void
-  /** Resolves true only after the child emitted `exit` or `close`; false is unproven. */
-  close: () => Promise<boolean>
-  /** The last close's separate root and workload observations. */
-  readonly closeResult?: ProviderProcessCloseResult | null
-  /** The root exited, but the forced kill of its process tree could not prove the tree gone. */
-  readonly processTreeUnproven?: boolean
+  respondWithError: (id: number | string, code: number, message: string, data?: unknown) => void
+  close: (options?: ProviderProcessCloseOptions) => Promise<boolean>
+  forceClose: () => Promise<boolean>
 }

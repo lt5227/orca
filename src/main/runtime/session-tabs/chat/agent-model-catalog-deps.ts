@@ -40,7 +40,6 @@ export function agentModelCatalogDeps(
     resolveAgentLaunchEnv: (agent) =>
       isTuiAgent(agent) ? structuredAgentLaunchEnv(agent, getSettings()) : {},
     resolveAgentCommandSettings: () => getSettings(),
-    resolveZcodeChatPlanSite: () => getSettings().zcodePlanSite,
     resolveCodexAccountKind: (home) => resolveStructuredCodexAccountKind(home, getSettings()),
     bindClaudeRateLimits: (home, accountId) =>
       host.accounts.usageRateLimits()?.bindClaudeRateLimits(home, accountId),

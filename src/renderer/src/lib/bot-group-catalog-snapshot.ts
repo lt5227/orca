@@ -119,6 +119,25 @@ function sameReplyMode(a: BotGroup['replyMode'], b: BotGroup['replyMode']): bool
   return a.kind !== 'bot' || (b.kind === 'bot' && a.botId === b.botId)
 }
 
+function sameRoomGroups(a: BotGroup['roomGroups'], b: BotGroup['roomGroups']): boolean {
+  return (
+    a === b ||
+    (a !== undefined &&
+      b !== undefined &&
+      a.length === b.length &&
+      a.every((entry, index) => {
+        const other = b[index]
+        return (
+          entry.id === other.id &&
+          entry.parentId === other.parentId &&
+          entry.name === other.name &&
+          entry.archivedAt === other.archivedAt &&
+          sameStrings(entry.roomIds, other.roomIds)
+        )
+      }))
+  )
+}
+
 function sameBotGroup(a: BotGroup, b: BotGroup): boolean {
   return (
     a === b ||
@@ -137,6 +156,7 @@ function sameBotGroup(a: BotGroup, b: BotGroup): boolean {
       sameMembers(a.members, b.members) &&
       sameRemoteMembers(a.remoteMembers, b.remoteMembers) &&
       sameStrings(a.formerSessionIds, b.formerSessionIds) &&
+      sameRoomGroups(a.roomGroups, b.roomGroups) &&
       sameThreads(a.threads, b.threads))
   )
 }
