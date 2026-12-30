@@ -1,5 +1,12 @@
 import React, { useState } from 'react'
 import { toast } from 'sonner'
+import {
+  isTeamRoomDrag,
+  placeTeamRoom,
+  readTeamRoomDrop,
+  warnTeamLinkFailed
+} from '@/lib/team-room-projects'
+import { foldSessionGroupRow } from './session-group-view-state'
 import { useTranslate } from '@/i18n/use-translate'
 import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
 import type { SessionGroup } from '#shared/session-groups/session-group-types'
@@ -25,10 +32,18 @@ export function SessionGroupDropArea({
 }): React.JSX.Element {
   const t = useTranslate()
   const [over, setOver] = useState(false)
+  const overSubgroup = (event: React.DragEvent<HTMLDivElement>) =>
+    event.target instanceof Element &&
+    event.target.closest('[data-drop-group]') !== event.currentTarget
   return (
     <div
       onDragOver={(event) => {
-        const effect = sessionDropEffect(event.dataTransfer)
+        if (overSubgroup(event)) {
+          return
+        }
+        const effect = isTeamRoomDrag(event.dataTransfer)
+          ? 'move'
+          : sessionDropEffect(event.dataTransfer)
         if (!effect) {
           return
         }
@@ -39,9 +54,7 @@ export function SessionGroupDropArea({
       }}
       // A nested group stops the event, so this area must notice it lost the pointer to one.
       onDragOverCapture={(event) => {
-        const area =
-          event.target instanceof Element ? event.target.closest('[data-drop-group]') : null
-        if (area !== event.currentTarget) {
+        if (overSubgroup(event)) {
           setOver(false)
         }
       }}
@@ -52,6 +65,25 @@ export function SessionGroupDropArea({
         }
       }}
       onDrop={(event) => {
+        if (overSubgroup(event)) {
+          return
+        }
+        if (isTeamRoomDrag(event.dataTransfer)) {
+          event.preventDefault()
+          event.stopPropagation()
+          setOver(false)
+          const source = readTeamRoomDrop(event.dataTransfer)
+          if (!source) {
+            warnTeamLinkFailed()
+            return
+          }
+          void placeTeamRoom(source.team, source.roomId, group).then((linked) => {
+            if (linked && group) {
+              foldSessionGroupRow(group.id, false)
+            }
+          })
+          return
+        }
         if (!sessionDropEffect(event.dataTransfer)) {
           return
         }

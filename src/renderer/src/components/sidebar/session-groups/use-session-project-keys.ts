@@ -3,7 +3,7 @@ import { createAiVaultSessionProjectResolver } from '@/components/right-sidebar/
 import { useProjectHostSetupProjection } from '@/store/projects/use-project-host-setup-projection'
 import { useRepos } from '@/store/repos/use-repository-catalog'
 import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
-import { useSessionGroups } from './session-group-client'
+import { useSessionGroups } from '@/lib/session-group-client'
 import type { GroupedSessionRow } from './session-group-tree'
 import { useSessionGroupProjects } from './use-session-group-projects'
 

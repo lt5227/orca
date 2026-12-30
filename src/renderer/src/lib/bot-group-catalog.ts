@@ -84,7 +84,7 @@ export async function startBotGroupThread(
     navigate: (action: () => void) => void
   ) => Promise<void>,
   opens: () => boolean = () => true,
-  details?: { roomGroupId: string; title: string }
+  details?: { roomGroupId?: string; title: string }
 ): Promise<void> {
   // Watched from before the host is asked: a person who moves on meanwhile keeps their place.
   // One who already has may be opening another chat, whose watch a new one would end.

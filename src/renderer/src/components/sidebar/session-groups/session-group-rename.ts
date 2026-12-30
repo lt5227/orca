@@ -23,7 +23,7 @@ import {
   titleUnderName,
   type AgentSessionRenameOutcome
 } from '#shared/session-groups/session-names'
-import { applySessionGroups } from './session-group-client'
+import { applySessionGroups } from '@/lib/session-group-client'
 import { refreshRenamedSessions } from './session-group-history-events'
 import type { MemberSession } from './session-group-learning'
 import { rowPlacement } from './session-group-session'

@@ -11,7 +11,7 @@ import {
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
-import { sessionGroupsAvailable, useSessionGroups } from './session-group-client'
+import { sessionGroupsAvailable, useSessionGroups } from '@/lib/session-group-client'
 import { onHistoryPanelRefresh, onSessionDeletedInGroups } from './session-group-history-events'
 import { SESSION_GROUP_MENU_PARTS, type SessionGroupMenuKind } from './session-group-menu-parts'
 import {

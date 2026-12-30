@@ -1,7 +1,7 @@
 import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
 import type { SessionGroupsState } from '#shared/session-groups/session-group-types'
 import { nameGivenInOrca } from '#shared/session-groups/session-names'
-import { useSessionGroups } from './session-group-client'
+import { useSessionGroups } from '@/lib/session-group-client'
 import { canGroupSession, sessionMemberLookup } from './session-group-session'
 
 let lookup: { state: SessionGroupsState; find: ReturnType<typeof sessionMemberLookup> } | null =

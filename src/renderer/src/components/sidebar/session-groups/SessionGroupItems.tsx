@@ -8,6 +8,7 @@ import {
   PencilLine,
   Plus,
   RotateCcw,
+  Users,
   Ungroup
 } from 'lucide-react'
 import React from 'react'
@@ -15,7 +16,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
 import type { SessionGroup } from '#shared/session-groups/session-group-types'
 import { useDissolveSessionGroup } from './session-group-actions'
-import { applySessionGroups } from './session-group-client'
+import { applySessionGroups } from '@/lib/session-group-client'
 import { openSessionGroupDialog } from './session-group-dialogs'
 import { SESSION_GROUP_MENU_PARTS, type SessionGroupMenuKind } from './session-group-menu-parts'
 import type { IterationNode, SubgroupNode } from './session-group-tree'
@@ -55,6 +56,7 @@ export function IterationItem({
               <MessageSquarePlus className="size-3.5" />
               {t('sessionGroups.newSession', 'New Session')}
             </Item>
+            <NewTeamChatItem kind={kind} group={group} />
             <Item
               onSelect={() =>
                 openSessionGroupDialog({
@@ -218,10 +220,13 @@ function SubgroupItem({
     return (
       <>
         {takesSessions ? (
-          <Item onSelect={newSession}>
-            <MessageSquarePlus className="size-3.5" />
-            {t('sessionGroups.newSession', 'New Session')}
-          </Item>
+          <>
+            <Item onSelect={newSession}>
+              <MessageSquarePlus className="size-3.5" />
+              {t('sessionGroups.newSession', 'New Session')}
+            </Item>
+            <NewTeamChatItem kind={kind} group={group} />
+          </>
         ) : null}
         <RenameItem kind={kind} group={group} />
         {others.length > 0 ? (
@@ -312,7 +317,24 @@ function SubgroupItem({
       {content}
     </SessionGroupDropArea>
   ) : (
-    <div>{content(false)}</div>
+    <div data-drop-group={group.id}>{content(false)}</div>
+  )
+}
+
+function NewTeamChatItem({
+  kind,
+  group
+}: {
+  kind: SessionGroupMenuKind
+  group: SessionGroup
+}): React.JSX.Element {
+  const t = useTranslate()
+  const { Item } = SESSION_GROUP_MENU_PARTS[kind]
+  return (
+    <Item onSelect={() => openSessionGroupDialog({ kind: 'new-team-chat', group })}>
+      <Users className="size-3.5" />
+      {t('sessionGroups.newTeamChat', 'New Team Chat')}
+    </Item>
   )
 }
 

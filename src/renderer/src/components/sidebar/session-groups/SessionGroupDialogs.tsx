@@ -1,8 +1,9 @@
 import React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { createNonSecureContextUuid } from '#shared/identifiers/non-secure-context-uuid'
+import { NewTeamChatDialog } from './NewTeamChatDialog'
 import { NewGroupSessionDialog } from './NewGroupSessionDialog'
-import { applySessionGroups } from './session-group-client'
+import { applySessionGroups } from '@/lib/session-group-client'
 import {
   closeSessionGroupDialog,
   useHostedSessionGroupDialog,
@@ -18,6 +19,8 @@ export function SessionGroupDialogs(): React.JSX.Element | null {
   switch (dialog?.kind) {
     case undefined:
       return null
+    case 'new-team-chat':
+      return <NewTeamChatDialog group={dialog.group} onClose={closeSessionGroupDialog} />
     case 'new-session':
       return <NewGroupSessionDialog group={dialog.group} onClose={closeSessionGroupDialog} />
     case 'create-group':

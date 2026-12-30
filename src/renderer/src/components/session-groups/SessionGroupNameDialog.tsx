@@ -22,6 +22,8 @@ export function SessionGroupNameDialog({
   initialName,
   submitLabel,
   allowEmpty = false,
+  children,
+  disabled = false,
   onClose,
   onSubmit
 }: {
@@ -32,6 +34,8 @@ export function SessionGroupNameDialog({
   initialName: string
   submitLabel: string
   allowEmpty?: boolean
+  children?: React.ReactNode
+  disabled?: boolean
   onClose: () => void
   /** Settles true once saved; the dialog stays open otherwise. */
   onSubmit: (name: string) => Promise<boolean>
@@ -46,7 +50,7 @@ export function SessionGroupNameDialog({
   const submit = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault()
     setAttempted(true)
-    if (invalid || saving) {
+    if (invalid || saving || disabled) {
       return
     }
     setSaving(true)
@@ -64,6 +68,7 @@ export function SessionGroupNameDialog({
           <DialogDescription size="compact">{description}</DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={(event) => void submit(event)}>
+          {children}
           <div className="space-y-1">
             <Label htmlFor={inputId} variant="settings">
               {label}
@@ -85,7 +90,7 @@ export function SessionGroupNameDialog({
             <Button type="button" variant="ghost" size="sm" onClick={onClose}>
               {t('sessionGroups.cancel', 'Cancel')}
             </Button>
-            <Button type="submit" size="sm" disabled={saving}>
+            <Button type="submit" size="sm" disabled={saving || disabled}>
               {submitLabel}
             </Button>
           </DialogFooter>

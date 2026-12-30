@@ -7,7 +7,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { sessionGroupsAvailable, useSessionGroups } from './session-group-client'
+import { sessionGroupsAvailable, useSessionGroups } from '@/lib/session-group-client'
 import { linkStartedSessions } from './session-group-launch'
 import {
   groupSessionsByAgent,

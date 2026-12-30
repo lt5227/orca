@@ -14,7 +14,7 @@ import type {
   SessionGroupMember
 } from '#shared/session-groups/session-group-types'
 import { moveSessionsToGroup } from './session-group-actions'
-import { applySessionGroups } from './session-group-client'
+import { applySessionGroups } from '@/lib/session-group-client'
 import { renameChat } from './session-group-rename'
 
 const COMPOSER_CLOSE_GRACE_MS = 10_000

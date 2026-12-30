@@ -18,6 +18,7 @@ export type SessionGroupDialog =
   | { kind: 'rename-group'; group: SessionGroup }
   | { kind: 'rename-session'; row: SessionToRename; name: string }
   | { kind: 'new-session'; group: SessionGroup }
+  | { kind: 'new-team-chat'; group: SessionGroup }
 
 let dialog: SessionGroupDialog | null = null
 const hosts: symbol[] = []

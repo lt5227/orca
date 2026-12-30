@@ -13,9 +13,16 @@ import type { BotGroup, BotRoomGroup } from '#shared/bots/groups/bot-group'
 import { SessionGroupNameDialog } from '@/components/session-groups/SessionGroupNameDialog'
 import { Button } from '@/components/ui/button'
 import { Collapse } from '@/components/ui/collapse'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { cn } from '@/lib/class-names'
+import {
+  endTeamRoomDrag,
+  placeTeamRoom,
+  startTeamRoomDrag,
+  useTeamRoomProjects
+} from '@/lib/team-room-projects'
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { FolderActions, RoomActions } from './TeamRoomActions'
@@ -56,11 +63,16 @@ function useRoomExpansion() {
   return { collapsed, toggle, reveal }
 }
 
-function useRoomDrag(offline: boolean, move: ReturnType<typeof useTeamRoomActions>['move']) {
+function useRoomDrag(
+  group: BotGroup,
+  offline: boolean,
+  move: ReturnType<typeof useTeamRoomActions>['move']
+) {
   const [dragging, setDragging] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
 
   function clear(): void {
+    endTeamRoomDrag()
     setDragging(null)
     setOver(null)
   }
@@ -72,6 +84,7 @@ function useRoomDrag(offline: boolean, move: ReturnType<typeof useTeamRoomAction
         event.stopPropagation()
         event.dataTransfer.effectAllowed = 'move'
         event.dataTransfer.setData(ROOM_DRAG, roomId)
+        startTeamRoomDrag(event.dataTransfer, group, roomId)
         setDragging(roomId)
       },
       onDragEnd: clear
@@ -111,6 +124,55 @@ function useRoomDrag(offline: boolean, move: ReturnType<typeof useTeamRoomAction
   return { over, source, target }
 }
 
+function RoomButton({
+  room,
+  active,
+  path,
+  onOpen,
+  drag
+}: {
+  room: TeamRoom
+  active: boolean
+  path?: string
+  onOpen: () => void
+  drag: ReturnType<typeof useRoomDrag>['source']
+}): React.JSX.Element {
+  const Icon = room.original ? Users : MessageSquare
+  const button = (
+    <Button
+      variant="ghost-inset"
+      size="menu-row"
+      aria-current={active ? 'page' : undefined}
+      aria-label={room.label}
+      title={path ? undefined : room.label}
+      className="min-w-0 flex-1"
+      onClick={onOpen}
+      {...drag(room.id)}
+    >
+      <Icon className="size-3.5 shrink-0 text-muted-foreground" />
+      <span className="truncate">{room.label}</span>
+      {path && (
+        <span className="ml-auto max-w-1/2 shrink-0 truncate text-2xs text-muted-foreground">
+          {path}
+        </span>
+      )}
+    </Button>
+  )
+  if (!path) {
+    return button
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{button}</TooltipTrigger>
+      <TooltipContent side="top" sideOffset={4} className="max-w-80">
+        <span className="break-words">
+          {room.label} · {path}
+        </span>
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
 export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Element {
   const t = useTranslate()
   const offline = useBotHostOffline(group.hostId)
@@ -131,12 +193,13 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
   const tree = teamRoomTree(group)
   const { collapsed, toggle, reveal } = useRoomExpansion()
   const actions = useTeamRoomActions(group, reveal)
-  const drag = useRoomDrag(offline, actions.move)
+  const drag = useRoomDrag(group, offline, actions.move)
+  const projects = useTeamRoomProjects(group)
   const add = t('sessionGroups.newIteration', 'New Group')
 
   function roomRow(room: TeamRoom, folder?: BotRoomGroup): React.JSX.Element {
     const active = current === room.id
-    const Icon = room.original ? Users : MessageSquare
+    const project = projects.current(room.id)
     return (
       <div
         key={room.id}
@@ -146,22 +209,20 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
           active && 'bg-accent'
         )}
       >
-        <Button
-          variant="ghost-inset"
-          size="menu-row"
-          aria-current={active ? 'page' : undefined}
-          title={room.label}
-          className="min-w-0 flex-1"
-          onClick={() => void actions.open(room)}
-          {...drag.source(room.id)}
-        >
-          <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="truncate">{room.label}</span>
-        </Button>
+        <RoomButton
+          room={room}
+          active={active}
+          path={project?.path}
+          onOpen={() => void actions.open(room)}
+          drag={drag.source}
+        />
         <RoomActions
           room={room}
           folder={folder}
           targets={tree.active}
+          projectTargets={projects.targets}
+          projectGroupId={project?.group.id}
+          onProjectChange={(target) => void placeTeamRoom(group, room.id, target)}
           onMove={(id) => void actions.move(room.id, id)}
           onRename={() => actions.renameRoom(room)}
         />

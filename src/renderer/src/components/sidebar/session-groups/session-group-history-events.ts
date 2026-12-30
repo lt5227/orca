@@ -1,5 +1,5 @@
 import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
-import { applySessionGroups, readSessionGroups } from './session-group-client'
+import { applySessionGroups, readSessionGroups } from '@/lib/session-group-client'
 import { sessionMemberLookup } from './session-group-session'
 
 export type GroupedHistoryEvent =

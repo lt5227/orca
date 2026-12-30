@@ -4,11 +4,13 @@ import {
   Check,
   FolderOutput,
   FolderPlus,
+  FolderTree,
   MoreHorizontal,
   Pencil,
   Trash2
 } from 'lucide-react'
 import type { BotRoomGroup } from '#shared/bots/groups/bot-group'
+import type { SessionGroup } from '#shared/session-groups/session-group-types'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -16,6 +18,9 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
@@ -121,13 +126,57 @@ function MoveTargets({
   )
 }
 
+type ProjectActions = {
+  projectTargets: readonly { group: SessionGroup; path: string }[]
+  projectGroupId?: string
+  onProjectChange: (target: SessionGroup | null) => void
+}
+
+function ProjectMenu({
+  projectTargets,
+  projectGroupId,
+  onProjectChange
+}: ProjectActions): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <FolderTree />
+        {t('sessionGroups.projectGroup', 'Project Group')}
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent scrollable className="max-w-80">
+        {projectGroupId && (
+          <DropdownMenuItem onSelect={() => onProjectChange(null)}>
+            <FolderOutput />
+            {t('sessionGroups.unlinkTeamChat', 'Remove from Project Group')}
+          </DropdownMenuItem>
+        )}
+        {projectGroupId && projectTargets.length > 0 && <DropdownMenuSeparator />}
+        {projectTargets.map(({ group, path }) => (
+          <DropdownMenuItem
+            key={group.id}
+            disabled={group.id === projectGroupId}
+            onSelect={() => onProjectChange(group)}
+          >
+            <span className="flex-1 truncate" title={path}>
+              {path}
+            </span>
+            {group.id === projectGroupId && <Check />}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  )
+}
+
 export function RoomActions({
   room,
   folder,
   targets,
   onMove,
-  onRename
-}: {
+  onRename,
+  ...projects
+}: ProjectActions & {
   room: TeamRoom
   folder?: BotRoomGroup
   targets: RoomSection[]
@@ -135,7 +184,8 @@ export function RoomActions({
   onRename: () => void
 }): React.JSX.Element | null {
   const t = useTranslate()
-  if (!targets.length && !folder && room.original) {
+  const hasProjects = projects.projectTargets.length > 0 || !!projects.projectGroupId
+  if (!hasProjects && !targets.length && !folder && room.original) {
     return null
   }
   return (
@@ -146,6 +196,7 @@ export function RoomActions({
           {t('sessionGroups.rename', 'Rename…')}
         </DropdownMenuItem>
       )}
+      {hasProjects && <ProjectMenu {...projects} />}
       {folder && (
         <DropdownMenuItem onSelect={() => onMove()}>
           <FolderOutput />
@@ -154,7 +205,7 @@ export function RoomActions({
       )}
       {targets.length > 0 && (
         <>
-          {(!room.original || folder) && <DropdownMenuSeparator />}
+          {(!room.original || folder || hasProjects) && <DropdownMenuSeparator />}
           <MoveTargets targets={targets} current={folder?.id} onMove={onMove} />
         </>
       )}

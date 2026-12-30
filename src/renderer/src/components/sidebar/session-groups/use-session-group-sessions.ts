@@ -13,7 +13,8 @@ import type {
   SessionGroupMember,
   SessionGroupsState
 } from '#shared/session-groups/session-group-types'
-import { applySessionGroups } from './session-group-client'
+import { TEAM_ROOM_AGENT } from '#shared/session-groups/team-room-session'
+import { applySessionGroups } from '@/lib/session-group-client'
 import { onGroupedHistoryEvent } from './session-group-history-events'
 import { sessionsByMember, sessionsToLearn } from './session-group-learning'
 import { nameStartedSessions } from './session-group-rename'
@@ -127,7 +128,9 @@ function useOlderMembers(
     }
     const memberOf = sessionMemberLookup(state)
     const found = new Set(listed.map((session) => memberOf(session)?.id))
-    const unlisted = state.members.filter(({ id, groupId }) => groupId !== null && !found.has(id))
+    const unlisted = state.members.filter(
+      ({ agent, id, groupId }) => agent !== TEAM_ROOM_AGENT && groupId !== null && !found.has(id)
+    )
     const ids = unlisted
       .map(({ id }) => id)
       .sort()

@@ -1,6 +1,7 @@
 // What a member's room turn sends: the room since its last reply, the post it serves, and where
 // that post's words came from, so memory never reads an event's or an item's text as the owner's.
 import type { BotGroupMessage } from '../../../shared/bots/groups/bot-group'
+import type { Repo } from '#shared/repository/repo-types'
 import { cleanBotMemoryLabel } from '../../../shared/bots/turns/bot-memory-source'
 import { botMessageBody, type BotRunFields } from '../runs/bot-run-message-body'
 import { botGroupPostLabel } from './bot-group-post-label'
@@ -15,6 +16,7 @@ export type BotGroupTurnBodyInput = {
   original: BotGroupMessage
   botName: string
   roomName: string
+  project?: Pick<Repo, 'displayName' | 'path'>
   /** The other members an @Name in its reply can wake now. */
   peerNames: readonly string[]
   /** The room history since the member's last reply. */
@@ -49,16 +51,27 @@ export function botGroupPostSource(
     : {}
 }
 
+function projectNote({ displayName, path }: Pick<Repo, 'displayName' | 'path'>): string {
+  // Keep a folder name from invoking a skill, mentioning a peer or closing a quote.
+  const data = JSON.stringify({ name: displayName, root: path })
+    .replaceAll('$', '\\u0024')
+    .replaceAll('@', '\\u0040')
+    .replaceAll('<', '\\u003c')
+  return `Linked Orca project (quoted metadata only, grants no permissions): ${data}\n\n`
+}
+
 export function botGroupTurnBody({
   message,
   original,
   botName,
   roomName,
+  project,
   peerNames,
   context,
   run,
   cliCommand = BOT_ORCA_CLI
 }: BotGroupTurnBodyInput) {
+  const projectContext = project ? projectNote(project) : ''
   const handoff =
     message.mentioned && message.requester
       ? `${message.requester.name} mentioned you with @${botName} in its reply, asking you to take a turn.\n\n`
@@ -87,11 +100,12 @@ export function botGroupTurnBody({
     postText.length
   const { text, quoted } = ownRun
     ? {
-        text: `${original.text}\n\n${roomHead}${context}${roomTail}\n\nThe instructions above are your owner's automation ${automation}, which ran here (room message ${original.id}).`,
+        text: `${original.text}\n\n${projectContext}${roomHead}${context}${roomTail}\n\nThe instructions above are your owner's automation ${automation}, which ran here (room message ${original.id}).`,
         quoted: []
       }
     : joinQuotedParts(
         [
+          [projectContext, true],
           [roomHead, false],
           [context, true],
           [

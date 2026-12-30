@@ -10,6 +10,7 @@ import type {
   SessionGroupMember,
   SessionGroupsState
 } from '#shared/session-groups/session-group-types'
+import { TEAM_ROOM_AGENT } from '#shared/session-groups/team-room-session'
 import { sessionsByMember } from './session-group-learning'
 import { canGroupSession, memberSession, sessionMemberLookup } from './session-group-session'
 
@@ -29,16 +30,19 @@ export type GroupedSessionRow = {
   member: SessionGroupMember | null
 }
 
-export type SubgroupNode = { group: SessionGroup; open: GroupedSessionRow[]; total: number }
+export type TeamChatRow = { key: string; member: SessionGroupMember; team: true }
+export type SessionListRow = GroupedSessionRow | TeamChatRow
+
+export type SubgroupNode = { group: SessionGroup; open: SessionListRow[]; total: number }
 
 export type IterationNode = {
   group: SessionGroup
   /** Sessions directly in the iteration. */
-  open: GroupedSessionRow[]
+  open: SessionListRow[]
   subgroups: SubgroupNode[]
   finishedSubgroups: SubgroupNode[]
   /** Finished sessions, those of open subgroups included. */
-  finished: GroupedSessionRow[]
+  finished: SessionListRow[]
   openCount: number
 }
 
@@ -70,11 +74,16 @@ export function buildSessionGroupTree(args: {
   const rowsByGroup = Map.groupBy(
     state.members
       .filter(({ groupId, missing }) => groupId !== null && !missing)
-      .map((member) => ({
-        key: member.id,
-        session: listed.get(member.id)?.session ?? memberSession(member, untitled),
-        member
-      }))
+      .map((member) => {
+        if (member.agent === TEAM_ROOM_AGENT) {
+          return { key: member.id, member, team: true as const }
+        }
+        return {
+          key: member.id,
+          session: listed.get(member.id)?.session ?? memberSession(member, untitled),
+          member
+        }
+      })
       .sort(byRecency),
     ({ member }) => member.groupId
   )
@@ -123,7 +132,7 @@ export function buildSessionGroupTree(args: {
   })
 }
 
-function isOpen({ member }: GroupedSessionRow): boolean {
+function isOpen({ member }: SessionListRow): boolean {
   return !member?.completedAt
 }
 
@@ -131,8 +140,10 @@ export function sessionUsedAt(session: AiVaultSession): number {
   return Date.parse(session.updatedAt ?? session.modifiedAt) || 0
 }
 
-function byRecency(a: GroupedSessionRow, b: GroupedSessionRow): number {
-  return sessionUsedAt(b.session) - sessionUsedAt(a.session)
+function byRecency(a: SessionListRow, b: SessionListRow): number {
+  const at = (row: SessionListRow) =>
+    'team' in row ? row.member.placedAt : sessionUsedAt(row.session)
+  return at(b) - at(a)
 }
 
 function listsUngrouped(session: AiVaultSession, now: number): boolean {

@@ -4,7 +4,7 @@ import type {
   SessionGroup,
   SessionGroupPlacement
 } from '#shared/session-groups/session-group-types'
-import { applySessionGroups } from './session-group-client'
+import { applySessionGroups } from '@/lib/session-group-client'
 import { foldSessionGroupRow } from './session-group-view-state'
 
 /** Moves sessions into a group, or out of theirs when it is null. */

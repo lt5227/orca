@@ -10,15 +10,14 @@ import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { useActiveWorktree } from '@/store/workspaces/selection/use-selected-worktree'
 import type { AiVaultSession } from '#shared/ai-vault/contracts/ai-vault-types'
+import { useBotGroups } from '@/lib/bot-group-list'
+import { indexTeamRooms } from '@/lib/team-room-projects'
+import { GroupedTeamChat } from './GroupedTeamChat'
 import { GroupedSessionItem } from './GroupedSessionItem'
-import { loadSessionGroups, useSessionGroups } from './session-group-client'
+import { loadSessionGroups, useSessionGroups } from '@/lib/session-group-client'
 import { openSessionGroupDialog } from './session-group-dialogs'
 import { noteSessionDeletedInGroups } from './session-group-history-events'
-import {
-  buildSessionGroupTree,
-  type GroupedSessionRow,
-  type ProjectNode
-} from './session-group-tree'
+import { buildSessionGroupTree, type SessionListRow, type ProjectNode } from './session-group-tree'
 import { foldSessionGroupRow, useSessionGroupView } from './session-group-view-state'
 import { SessionGroupDropArea } from './SessionGroupDropArea'
 import { IterationItem, type SessionGroupItemContext } from './SessionGroupItems'
@@ -216,6 +215,10 @@ function useGroupedSessionRenderer(
   sessions: readonly AiVaultSession[],
   refresh: (options: { force: boolean }) => Promise<void>
 ): SessionGroupItemContext['renderSession'] {
+  const t = useTranslate()
+  const teams = useBotGroups()
+  const untitled = t('bots.groups.newThreadTab', 'New thread')
+  const rooms = useMemo(() => indexTeamRooms(teams, untitled), [teams, untitled])
   const requestDelete = useAiVaultSessionDeleteAction({
     refresh,
     onDeleted: noteSessionDeletedInGroups
@@ -234,6 +237,18 @@ function useGroupedSessionRenderer(
     selectFrontTab
   )
   return (row, depth) => {
+    if ('team' in row) {
+      const room = rooms.get(row.member.sessionId ?? '')
+      return (
+        <GroupedTeamChat
+          key={row.key}
+          depth={depth}
+          room={room}
+          member={row.member}
+          current={!!room && frontTab?.contentType === 'room' && room.roomId === frontTab.entityId}
+        />
+      )
+    }
     const { session } = row
     const originalPane = opener.getOriginalPaneTarget(session)
     const workspaceId =
@@ -266,7 +281,7 @@ function useGroupedSessionRenderer(
 }
 
 function listedSessions(tree: readonly ProjectNode[]): AiVaultSession[] {
-  const rows = (nodes: ProjectNode['iterations']): GroupedSessionRow[] =>
+  const rows = (nodes: ProjectNode['iterations']): SessionListRow[] =>
     nodes.flatMap(({ open, finished, subgroups, finishedSubgroups }) => [
       ...open,
       ...finished,
@@ -274,6 +289,8 @@ function listedSessions(tree: readonly ProjectNode[]): AiVaultSession[] {
       ...finishedSubgroups.flatMap((node) => node.open)
     ])
   return tree.flatMap(({ iterations, archived, ungrouped }) =>
-    [...rows(iterations), ...rows(archived), ...ungrouped].map(({ session }) => session)
+    [...rows(iterations), ...rows(archived), ...ungrouped].flatMap((row) =>
+      'team' in row ? [] : [row.session]
+    )
   )
 }
