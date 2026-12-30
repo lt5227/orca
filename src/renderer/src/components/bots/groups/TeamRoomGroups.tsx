@@ -220,7 +220,7 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
           room={room}
           folder={folder}
           targets={tree.active}
-          projectTargets={projects.targets}
+          projectGroups={projects.targets}
           projectGroupId={project?.group.id}
           onProjectChange={(target) => void placeTeamRoom(group, room.id, target)}
           onMove={(id) => void actions.move(room.id, id)}

@@ -127,13 +127,13 @@ function MoveTargets({
 }
 
 type ProjectActions = {
-  projectTargets: readonly { group: SessionGroup; path: string }[]
+  projectGroups: readonly { group: SessionGroup; path: string }[]
   projectGroupId?: string
   onProjectChange: (target: SessionGroup | null) => void
 }
 
 function ProjectMenu({
-  projectTargets,
+  projectGroups,
   projectGroupId,
   onProjectChange
 }: ProjectActions): React.JSX.Element {
@@ -151,8 +151,8 @@ function ProjectMenu({
             {t('sessionGroups.unlinkTeamChat', 'Remove from Project Group')}
           </DropdownMenuItem>
         )}
-        {projectGroupId && projectTargets.length > 0 && <DropdownMenuSeparator />}
-        {projectTargets.map(({ group, path }) => (
+        {projectGroupId && projectGroups.length > 0 && <DropdownMenuSeparator />}
+        {projectGroups.map(({ group, path }) => (
           <DropdownMenuItem
             key={group.id}
             disabled={group.id === projectGroupId}
@@ -184,7 +184,7 @@ export function RoomActions({
   onRename: () => void
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const hasProjects = projects.projectTargets.length > 0 || !!projects.projectGroupId
+  const hasProjects = projects.projectGroups.length > 0 || !!projects.projectGroupId
   if (!hasProjects && !targets.length && !folder && room.original) {
     return null
   }

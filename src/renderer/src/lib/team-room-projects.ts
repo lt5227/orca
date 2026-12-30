@@ -44,7 +44,7 @@ export function indexTeamRooms(teams: readonly BotGroup[], untitled: string) {
   return rooms
 }
 
-export function useTeamRoomProjects(team: BotGroup) {
+export function useTeamRoomProjects({ hostId, id }: BotGroup) {
   const { state } = useSessionGroups()
   const repos = useRepos()
   return useMemo(() => {
@@ -52,7 +52,7 @@ export function useTeamRoomProjects(team: BotGroup) {
     const targets: Target[] = []
     const byId = new Map<string, Target>()
     const byRoom = new Map<string, Target>()
-    if (team.hostId === LOCAL_EXECUTION_HOST_ID && sessionGroupsAvailable()) {
+    if (hostId === LOCAL_EXECUTION_HOST_ID && sessionGroupsAvailable()) {
       const names = new Map(
         pickerRepos(repos)
           .filter((repo) => getRepoExecutionHostId(repo) === LOCAL_EXECUTION_HOST_ID)
@@ -81,9 +81,9 @@ export function useTeamRoomProjects(team: BotGroup) {
     }
     return {
       targets,
-      current: (roomId: string) => byRoom.get(teamRoomSessionId(team.hostId, team.id, roomId))
+      current: (roomId: string) => byRoom.get(teamRoomSessionId(hostId, id, roomId))
     }
-  }, [repos, state, team.hostId, team.id])
+  }, [repos, state, hostId, id])
 }
 
 export function teamTargetAvailable(group: SessionGroup): boolean {
