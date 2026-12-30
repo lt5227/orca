@@ -1,7 +1,10 @@
 // `orca bot chats close`: closes one of a bot's side chats on request, the way a finished one closes on
 // its own: its agent stops, its history stays and `orca bot chats open` brings it back. One that
 // answers a conversation in another app only loses its tab, as the tab's own close does.
-import { isOrcaSessionId } from '#shared/agent-session/identity/orca-session-address'
+import {
+  isOrcaSessionId,
+  type OrcaSessionId
+} from '#shared/agent-session/identity/orca-session-address'
 import type { Bot } from '#shared/bot-types'
 import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import { isBotGroupMemberSession } from '#shared/bots/groups/bot-group'
@@ -35,6 +38,21 @@ import { chatPersonOf } from '../team-share/chat-tab-person'
 const WORKING = 'It is working, has a message waiting, or waits for an answer.'
 const UNKNOWN = 'Orca cannot tell yet whether it is working. Try again.'
 const CHANGED = 'It changed while it was being closed. Try again.'
+
+/** A manual close, reset or move to trash must keep even a paused automation's target. */
+export function botChatCloseBlocker(
+  runtime: OrcaRuntimeService,
+  botId: string,
+  fromIds: readonly OrcaSessionId[],
+  matchIds: ReadonlySet<string>
+): string | null {
+  if (sideChatBoundAutomations(runtime.listAutomations?.() ?? [], botId, matchIds).length > 0) {
+    return 'An automation runs in it.'
+  }
+  return sideChatOwesNothingSync(runtime, botId, fromIds, matchIds)
+    ? null
+    : 'It has running workers, unread mail or an unanswered request.'
+}
 
 /** Closes `chatId`, or leaves it open and says why. `askingChatId` is the chat the request came from. */
 export async function closeBotChatOnRequest(
@@ -100,11 +118,9 @@ export async function closeBotChatOnRequest(
     if (runtime.parts.chats.chatTabPeople(sessionId).some((person) => person !== 'owner')) {
       return 'A teammate has it open.'
     }
-    if (sideChatBoundAutomations(runtime.listAutomations?.() ?? [], bot.id, matchIds).length > 0) {
-      return 'An automation runs in it.'
-    }
-    if (!sideChatOwesNothingSync(runtime, bot.id, fromIds, matchIds)) {
-      return 'It has running workers, unread mail or an unanswered request.'
+    const blocker = botChatCloseBlocker(runtime, bot.id, fromIds, matchIds)
+    if (blocker) {
+      return blocker
     }
     const status = host.readStatusSummary(sessionId)
     if (status?.status === 'attention' || status?.awaitsAnswer || status?.usageLimitContinue) {

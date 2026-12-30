@@ -33244,7 +33244,6 @@
       "workers": "Worker",
       "loading": "Chats werden geladen…",
       "readFailed": "Die Chats dieses Bots konnten nicht gelesen werden.",
-      "delete": "Chat löschen",
       "open": "Öffnen",
       "actions": "Chat-Aktionen",
       "needsYouCount": "Braucht dich: {{count}}",

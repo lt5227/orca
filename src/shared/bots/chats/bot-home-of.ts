@@ -194,30 +194,6 @@ export function withUnrecordedBotHomeAgents(bot: Bot, agent: BotAgent): Bot {
   }
 }
 
-/** The shares with every Home pointer to a deleted session cleared: a pointer only names a chat that
- *  exists. The same `shares` back when none names one. */
-export function withoutBotHome(
-  bot: Pick<Bot, 'shares'>,
-  deletedSessionIds: ReadonlySet<string>
-): Pick<Bot, 'shares'> {
-  const named = (share: BotShare) =>
-    share.kind === 'account' &&
-    share.homeSessionId !== undefined &&
-    deletedSessionIds.has(share.homeSessionId)
-  if (!bot.shares?.some(named)) {
-    return { shares: bot.shares }
-  }
-  return {
-    shares: bot.shares.map((share) => {
-      if (!named(share) || share.kind !== 'account') {
-        return share
-      }
-      const { homeSessionId: _gone, homeAgent: _goneAgent, ...rest } = share
-      return rest
-    })
-  }
-}
-
 /** Whose Home a chat acting for `actsFor` falls back to: the usable teammate it acts for alone, else the owner. */
 export function botHomeOfActsFor(
   bot: Pick<Bot, 'shares'>,

@@ -49,13 +49,7 @@ export class BotGroupMessageStore {
     limit = 40,
     beforeSequence = Number.MAX_SAFE_INTEGER
   ): BotGroupMessage[] {
-    return this.db
-      .prepare(
-        'SELECT sequence, record FROM bot_group_messages WHERE group_id = ? AND sequence < ? ORDER BY sequence DESC LIMIT ?'
-      )
-      .all(groupId, beforeSequence, limit)
-      .toReversed()
-      .map((row) => this.messageRowFromDb(row))
+    return this.messagePage(groupId, limit, beforeSequence)
   }
 
   listBotGroupRoomMessages(
@@ -64,12 +58,24 @@ export class BotGroupMessageStore {
     limit = 40,
     beforeSequence = Number.MAX_SAFE_INTEGER
   ): BotGroupMessage[] {
+    return this.messagePage(groupId, limit, beforeSequence, threadId ?? '')
+  }
+
+  private messagePage(
+    groupId: string,
+    limit: number,
+    beforeSequence: number,
+    room?: string
+  ): BotGroupMessage[] {
+    const roomFilter =
+      room === undefined ? '' : " AND coalesce(json_extract(record, '$.threadId'), '') = ?"
+    const params =
+      room === undefined ? [groupId, beforeSequence, limit] : [groupId, beforeSequence, room, limit]
     return this.db
       .prepare(
-        `SELECT sequence, record FROM bot_group_messages WHERE group_id = ? AND sequence < ?
-         AND coalesce(json_extract(record, '$.threadId'), '') = ? ORDER BY sequence DESC LIMIT ?`
+        `SELECT sequence, record FROM bot_group_messages WHERE group_id = ? AND sequence < ?${roomFilter} ORDER BY sequence DESC LIMIT ?`
       )
-      .all(groupId, beforeSequence, threadId ?? '', limit)
+      .all(...params)
       .toReversed()
       .map((row) => this.messageRowFromDb(row))
   }

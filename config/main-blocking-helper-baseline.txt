@@ -692,7 +692,7 @@
 1 src/main/native-chat/agent-session-wire/acquisition/imported-agent-session-fork-tip.ts
 1 src/main/native-chat/agent-session-wire/acquisition/structured-agent-session-adopted-import.ts
 2 src/main/native-chat/agent-session-wire/operations/structured-agent-session-command-receipt.ts
-3 src/main/native-chat/chat-deletion/orca-chat-delete.ts
+1 src/main/native-chat/chat-deletion/orca-chat-delete.ts
 2 src/main/native-chat/session-file-resolver.ts
 1 src/main/network/macos-tailscale-dns-diagnostic.ts
 3 src/main/node-runtime/managed-runtime-installation.ts

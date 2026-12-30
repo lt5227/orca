@@ -33909,7 +33909,6 @@
       "moreRuns_other": "{{count}} autres exécutions",
       "searchFailed": "Impossible de rechercher dans les chats de ce bot.",
       "hideOlder": "Masquer les plus anciens",
-      "delete": "Supprimer le chat",
       "open": "Ouvrir",
       "actions": "Actions du chat",
       "needsYouCount": "À traiter : {{count}}",

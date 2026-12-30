@@ -20,11 +20,7 @@ export function ChatRecycleBin({
       return
     }
     setSaving(true)
-    try {
-      await onRestore(id)
-    } finally {
-      setSaving(false)
-    }
+    await onRestore(id).finally(() => setSaving(false))
   }
   return (
     <>

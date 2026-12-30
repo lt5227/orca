@@ -33313,7 +33313,6 @@
       "workers": "工作者",
       "loading": "正在載入聊天…",
       "readFailed": "無法讀取此 bot 的聊天。",
-      "delete": "刪除聊天",
       "open": "開啟",
       "actions": "聊天操作",
       "needsYouCount": "{{count}} 個需要你",

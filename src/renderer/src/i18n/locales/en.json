@@ -34633,7 +34633,6 @@
       "workers": "Workers",
       "loading": "Loading chats…",
       "readFailed": "Couldn't read this bot's chats.",
-      "delete": "Delete chat",
       "open": "Open",
       "actions": "Chat actions",
       "needsYouCount": "{{count}} needs you",

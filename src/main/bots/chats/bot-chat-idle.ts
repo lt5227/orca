@@ -3,8 +3,7 @@ import { journalSqlReads } from '../../native-chat/agent-session-journal/journal
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { readStructuredAgentSessionDetachedJobs } from '../../native-chat/agent-session-wire/termination/structured-agent-session-detached-jobs'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
-import { sideChatBoundAutomations } from '../runs/bot-side-chat-active-runs'
-import { sideChatOwesNothingSync } from './bot-finished-chat-close'
+import { botChatCloseBlocker } from './bot-chat-close-request'
 import { hasQueuedRecoverableSubmission } from './bot-finished-chat-eligibility'
 
 const unavailable = () => false
@@ -45,8 +44,7 @@ export async function guardIdleBotChat(
         !status?.usageLimitContinue
       )
     }) &&
-    sideChatBoundAutomations(runtime.listAutomations?.() ?? [], botId, matchIds).length === 0 &&
-    sideChatOwesNothingSync(runtime, botId, ids, matchIds)
+    botChatCloseBlocker(runtime, botId, ids, matchIds) === null
   try {
     if (!idle()) {
       return unavailable
