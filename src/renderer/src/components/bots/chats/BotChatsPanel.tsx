@@ -8,8 +8,7 @@ import { cn } from '@/lib/class-names'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useMeasuredWidth } from '@/components/right-sidebar/layout/right-sidebar-measured-width'
-import { getIntlLocale } from '@/i18n/i18n'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useBotHostDown, useBotHostOffline } from '@/lib/bot-host-views'
 import { botRefKey, callBotRpc } from '@/lib/bot-hosts'
 import {
@@ -100,6 +99,7 @@ export function BotChatsTab({
   workspaceId?: string
 }): React.JSX.Element {
   const t = useTranslate()
+  const intlLocale = useIntlLocale()
   const recycle = useBotChatRecycle()
   const tree = useBotOwnChatTree(bot)
   // Its server is down: the last read shows with its actions off until it's back.
@@ -415,7 +415,7 @@ export function BotChatsTab({
                 chats={(bot.trashedChats ?? []).map((chat) => ({
                   id: chat.chatId,
                   label: chat.title || t('bots.chats.untitled', 'New chat'),
-                  detail: new Date(chat.trashedAt).toLocaleString(getIntlLocale())
+                  detail: new Date(chat.trashedAt).toLocaleString(intlLocale)
                 }))}
                 onRestore={async (id) => {
                   if (await recycle(bot, id, 'restore')) {
