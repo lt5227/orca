@@ -107,16 +107,18 @@ export function useTeamRoomActions(group: BotGroup, reveal: (folder?: BotRoomGro
     })
   }
 
-  function start(folder: BotRoomGroup): void {
+  function start(folder?: BotRoomGroup): void {
     setPrompt({
-      title: t('sessionGroups.newSessionTitle', 'New Session in “{{name}}”', { name: folder.name }),
+      title: folder
+        ? t('sessionGroups.newSessionTitle', 'New Session in “{{name}}”', { name: folder.name })
+        : t('sessionGroups.newSession', 'New Session'),
       description: t('bots.groups.newThread', 'New thread in {{name}}', { name: group.name }),
       label: t('sessionGroups.sessionName', 'Session Name'),
       initialName: '',
       submitLabel: t('sessionGroups.create', 'Create'),
       onSubmit: (title) =>
         run(async () => {
-          await startBotGroupThread(group, undefined, undefined, { roomGroupId: folder.id, title })
+          await startBotGroupThread(group, undefined, undefined, { roomGroupId: folder?.id, title })
           reveal(folder)
         })
     })

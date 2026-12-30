@@ -233,16 +233,18 @@ export class BotController {
   /** The idle check and save must share one turn. Recycle Bin entries stay out of bot.json. */
   updateChatTrash(
     botId: string,
-    edit: (saved: Bot) => NonNullable<Bot['trashedChats']> | null
+    edit: (saved: Bot, at: number) => NonNullable<Bot['trashedChats']> | null
   ): Promise<boolean> {
     return this.serialize(async () => {
       const store = requireBotStore(this.deps.getStore())
       const bot = requireStoredBot(store, botId)
-      const trashedChats = edit(bot)
+      // Restore and re-trash in the same millisecond must invalidate a stale delete confirmation.
+      const updatedAt = Math.max(Date.now(), bot.updatedAt + 1)
+      const trashedChats = edit(bot, updatedAt)
       if (!trashedChats) {
         return false
       }
-      store.saveBot({ ...bot, trashedChats, updatedAt: Date.now() })
+      store.saveBot({ ...bot, trashedChats, updatedAt })
       try {
         await persistBotStore(store)
       } catch (error) {

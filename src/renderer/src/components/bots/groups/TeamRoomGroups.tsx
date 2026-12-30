@@ -27,6 +27,8 @@ import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { FolderActions, RoomActions } from './TeamRoomActions'
 import { teamRoomTree, type RoomSection, type TeamRoom } from './team-room-tree'
+import { ChatActionRow } from '../chats/ChatActionRow'
+import { ContextMenuItem } from '@/components/ui/context-menu'
 import { ChatRecycleBin } from '../chats/ChatRecycleBin'
 import { useTeamRoomRecycle } from './use-team-room-recycle'
 import { useTeamRoomActions } from './use-team-room-actions'
@@ -200,16 +202,47 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
   const projects = useTeamRoomProjects(group)
   const add = t('sessionGroups.newIteration', 'New Group')
 
+  function createMenu(folder?: BotRoomGroup): React.JSX.Element {
+    return (
+      <>
+        <ContextMenuItem onSelect={() => actions.start(folder)}>
+          <Plus />
+          {t('sessionGroups.newSession', 'New Session')}
+        </ContextMenuItem>
+        {!folder && (
+          <ContextMenuItem onSelect={() => actions.create()}>
+            <FolderPlus />
+            {add}
+          </ContextMenuItem>
+        )}
+      </>
+    )
+  }
+
   function roomRow(room: TeamRoom, folder?: BotRoomGroup): React.JSX.Element {
     const active = current === room.id
     const project = projects.current(room.id)
     return (
-      <div
+      <ChatActionRow
         key={room.id}
+        disabled={offline}
         data-current={active}
-        className={cn(
-          'group/row flex items-center rounded-md hover:bg-accent',
-          active && 'bg-accent'
+        className={cn(active && 'bg-accent')}
+        label={`${t('sessionGroups.sessionActions', 'Session actions')} · ${room.label}`}
+        items={(kind) => (
+          <RoomActions
+            kind={kind}
+            onOpen={() => void actions.open(room)}
+            room={room}
+            folder={folder}
+            targets={tree.active}
+            projectGroups={projects.targets}
+            projectGroupId={project?.group.id}
+            onProjectChange={(target) => void placeTeamRoom(group, room.id, target)}
+            onMove={(id) => void actions.move(room.id, id)}
+            onRename={() => actions.renameRoom(room)}
+            onRecycle={() => void recycle(group, room.id, room.label)}
+          />
         )}
       >
         <RoomButton
@@ -219,18 +252,7 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
           onOpen={() => void actions.open(room)}
           drag={drag.source}
         />
-        <RoomActions
-          room={room}
-          folder={folder}
-          targets={tree.active}
-          projectGroups={projects.targets}
-          projectGroupId={project?.group.id}
-          onProjectChange={(target) => void placeTeamRoom(group, room.id, target)}
-          onMove={(id) => void actions.move(room.id, id)}
-          onRename={() => actions.renameRoom(room)}
-          onRecycle={() => void recycle(group, room.id, room.label)}
-        />
-      </div>
+      </ChatActionRow>
     )
   }
 
@@ -246,12 +268,23 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
     })
     return (
       <div key={folder.id}>
-        <div
-          className={cn(
-            'group/row flex items-center rounded-md hover:bg-accent',
-            drag.over === folder.id && 'bg-accent ring-1 ring-inset ring-ring'
-          )}
+        <ChatActionRow
+          disabled={offline}
+          label={`${t('sessionGroups.iterationActions', 'Group actions')} · ${folder.name}`}
+          className={cn(drag.over === folder.id && 'bg-accent ring-1 ring-inset ring-ring')}
           {...drag.target(folder, archived)}
+          items={(kind) => (
+            <FolderActions
+              kind={kind}
+              onStart={() => actions.start(folder)}
+              folder={folder}
+              archived={archived}
+              onCreate={() => actions.create(folder)}
+              onRename={() => actions.rename(folder)}
+              onArchive={() => void actions.archive(folder)}
+              onDissolve={() => void actions.dissolve(folder)}
+            />
+          )}
         >
           <Button
             variant="ghost-inset"
@@ -279,26 +312,22 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
               <Plus />
             </Button>
           )}
-          <FolderActions
-            folder={folder}
-            archived={archived}
-            onCreate={() => actions.create(folder)}
-            onRename={() => actions.rename(folder)}
-            onArchive={() => void actions.archive(folder)}
-            onDissolve={() => void actions.dissolve(folder)}
-          />
-        </div>
+        </ChatActionRow>
         <Collapse open={expanded}>
           <div className="ml-2.5 border-l border-border pl-1.5">
             {children.map((child) => sectionRow(child, archived))}
             {rooms.map((room) => roomRow(room, folder))}
             {!count && children.length === 0 && !archived && (
-              <p className="px-2 py-1 text-2xs text-muted-foreground">
+              <ChatActionRow
+                disabled={offline}
+                items={() => createMenu(folder)}
+                className="px-2 py-1 text-2xs text-muted-foreground"
+              >
                 {t(
                   'sessionGroups.emptyIteration',
                   'No sessions yet. Drag one here, or start a new one.'
                 )}
-              </p>
+              </ChatActionRow>
             )}
           </div>
         </Collapse>
@@ -311,7 +340,7 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
       aria-label={t('sessionGroups.groupsView', 'Session Groups')}
       className="min-w-0 shrink-0 border-b border-border pb-2"
     >
-      <div className="flex items-center">
+      <ChatActionRow disabled={offline} items={() => createMenu()}>
         <Button
           variant="ghost-muted-inset"
           size="toolbar"
@@ -332,16 +361,20 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
         >
           <FolderPlus className="size-3.5" />
         </Button>
-      </div>
+      </ChatActionRow>
       <Collapse open={!collapsed.has('all')}>
         <fieldset disabled={offline} className="min-w-0">
           {tree.active.map((section) => sectionRow(section, false))}
           {tree.ungrouped.length > 0 && (
             <>
               {group.roomGroups?.length ? (
-                <div className="px-2 py-1 text-2xs text-muted-foreground">
+                <ChatActionRow
+                  disabled={offline}
+                  items={() => createMenu()}
+                  className="px-2 py-1 text-2xs text-muted-foreground"
+                >
                   {t('bots.groups.ungrouped', 'Ungrouped')}
-                </div>
+                </ChatActionRow>
               ) : null}
               {tree.ungrouped.map((room) => roomRow(room))}
             </>
@@ -364,6 +397,9 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
             </>
           )}
           <ChatRecycleBin
+            scope="team"
+            owner={group}
+            offline={offline}
             chats={tree.trash}
             onRestore={async (id) => {
               if (await restore(group, id)) {

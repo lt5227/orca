@@ -6,51 +6,23 @@ import {
   FolderOutput,
   FolderPlus,
   FolderTree,
-  MoreHorizontal,
+  ArrowUpRight,
+  Plus,
   Pencil,
   Trash2
 } from 'lucide-react'
 import type { BotRoomGroup } from '#shared/bots/groups/bot-group'
 import type { SessionGroup } from '#shared/session-groups/session-group-types'
-import { Button } from '@/components/ui/button'
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
+  SESSION_GROUP_MENU_PARTS,
+  type SessionGroupMenuKind
+} from '@/components/sidebar/session-groups/session-group-menu-parts'
 import { useTranslate } from '@/i18n/use-translate'
 import type { RoomSection, TeamRoom } from './team-room-tree'
 
-function Actions({
-  label,
-  children
-}: {
-  label: string
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <DropdownMenu>
-      <span className="flex shrink-0 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 has-[[data-state=open]]:opacity-100 pointer-coarse:opacity-100">
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost-muted-inset" size="icon-xs" aria-label={label}>
-            <MoreHorizontal />
-          </Button>
-        </DropdownMenuTrigger>
-      </span>
-      <DropdownMenuContent align="end" className="max-w-64">
-        {children}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
 export function FolderActions({
+  kind,
+  onStart,
   folder,
   archived,
   onCreate,
@@ -58,6 +30,8 @@ export function FolderActions({
   onArchive,
   onDissolve
 }: {
+  kind: SessionGroupMenuKind
+  onStart: () => void
   folder: BotRoomGroup
   archived: boolean
   onCreate: () => void
@@ -65,53 +39,63 @@ export function FolderActions({
   onArchive: () => void
   onDissolve: () => void
 }): React.JSX.Element {
+  const { Item, Separator } = SESSION_GROUP_MENU_PARTS[kind]
   const t = useTranslate()
   return (
-    <Actions label={`${t('sessionGroups.iterationActions', 'Group actions')} · ${folder.name}`}>
+    <>
+      {!archived && (
+        <Item onSelect={onStart}>
+          <Plus />
+          {t('sessionGroups.newSession', 'New Session')}
+        </Item>
+      )}
       {!folder.parentId && !archived && (
-        <DropdownMenuItem onSelect={onCreate}>
+        <Item onSelect={onCreate}>
           <FolderPlus />
           {t('sessionGroups.newSubgroup', 'New Subgroup')}
-        </DropdownMenuItem>
+        </Item>
       )}
-      <DropdownMenuItem onSelect={onRename}>
+      <Item onSelect={onRename}>
         <Pencil />
         {t('sessionGroups.rename', 'Rename…')}
-      </DropdownMenuItem>
+      </Item>
       {!folder.parentId && (
-        <DropdownMenuItem onSelect={onArchive}>
+        <Item onSelect={onArchive}>
           {archived ? <ArchiveRestore /> : <Archive />}
           {archived
             ? t('sessionGroups.unarchive', 'Restore from Archive')
             : t('sessionGroups.archive', 'Archive')}
-        </DropdownMenuItem>
+        </Item>
       )}
-      <DropdownMenuSeparator />
-      <DropdownMenuItem variant="destructive" onSelect={onDissolve}>
+      <Separator />
+      <Item variant="destructive" onSelect={onDissolve}>
         <Trash2 />
         {t('sessionGroups.dissolveAction', 'Dissolve…')}
-      </DropdownMenuItem>
-    </Actions>
+      </Item>
+    </>
   )
 }
 
 function MoveTargets({
+  kind,
   targets,
   current,
   onMove
 }: {
   targets: RoomSection[]
+  kind: SessionGroupMenuKind
   current?: string
   onMove: (id: string) => void
 }): React.JSX.Element {
+  const { Item, Label } = SESSION_GROUP_MENU_PARTS[kind]
   const t = useTranslate()
   return (
     <>
-      <DropdownMenuLabel>{t('sessionGroups.moveToGroup', 'Move to Group')}</DropdownMenuLabel>
+      <Label>{t('sessionGroups.moveToGroup', 'Move to Group')}</Label>
       {targets
         .flatMap((root) => [root, ...root.children])
         .map(({ folder }) => (
-          <DropdownMenuItem
+          <Item
             key={folder.id}
             disabled={folder.id === current}
             inset={folder.parentId ? true : undefined}
@@ -121,7 +105,7 @@ function MoveTargets({
               {folder.name}
             </span>
             {folder.id === current && <Check />}
-          </DropdownMenuItem>
+          </Item>
         ))}
     </>
   )
@@ -134,27 +118,32 @@ type ProjectActions = {
 }
 
 function ProjectMenu({
+  kind,
   projectGroups,
   projectGroupId,
   onProjectChange
-}: ProjectActions): React.JSX.Element {
+}: ProjectActions & { kind: SessionGroupMenuKind }): React.JSX.Element {
+  const { Item, Separator, Sub, SubTrigger, SubContent } = SESSION_GROUP_MENU_PARTS[kind]
   const t = useTranslate()
   return (
-    <DropdownMenuSub>
-      <DropdownMenuSubTrigger>
+    <Sub>
+      <SubTrigger>
         <FolderTree />
         {t('sessionGroups.projectGroup', 'Project Group')}
-      </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent scrollable className="max-w-80">
+      </SubTrigger>
+      <SubContent
+        {...(kind === 'dropdown' ? { scrollable: true } : {})}
+        className="max-w-80 max-h-80 overflow-y-auto scrollbar-sleek"
+      >
         {projectGroupId && (
-          <DropdownMenuItem onSelect={() => onProjectChange(null)}>
+          <Item onSelect={() => onProjectChange(null)}>
             <FolderOutput />
             {t('sessionGroups.unlinkTeamChat', 'Remove from Project Group')}
-          </DropdownMenuItem>
+          </Item>
         )}
-        {projectGroupId && projectGroups.length > 0 && <DropdownMenuSeparator />}
+        {projectGroupId && projectGroups.length > 0 && <Separator />}
         {projectGroups.map(({ group, path }) => (
-          <DropdownMenuItem
+          <Item
             key={group.id}
             disabled={group.id === projectGroupId}
             onSelect={() => onProjectChange(group)}
@@ -163,14 +152,16 @@ function ProjectMenu({
               {path}
             </span>
             {group.id === projectGroupId && <Check />}
-          </DropdownMenuItem>
+          </Item>
         ))}
-      </DropdownMenuSubContent>
-    </DropdownMenuSub>
+      </SubContent>
+    </Sub>
   )
 }
 
 export function RoomActions({
+  kind,
+  onOpen,
   room,
   folder,
   targets,
@@ -179,6 +170,8 @@ export function RoomActions({
   onRecycle,
   ...projects
 }: ProjectActions & {
+  kind: SessionGroupMenuKind
+  onOpen: () => void
   room: TeamRoom
   folder?: BotRoomGroup
   targets: RoomSection[]
@@ -186,36 +179,41 @@ export function RoomActions({
   onRecycle: () => void
   onRename: () => void
 }): React.JSX.Element | null {
+  const { Item, Separator } = SESSION_GROUP_MENU_PARTS[kind]
   const t = useTranslate()
   const hasProjects = projects.projectGroups.length > 0 || !!projects.projectGroupId
   return (
-    <Actions label={`${t('sessionGroups.sessionActions', 'Session actions')} · ${room.label}`}>
+    <>
+      <Item onSelect={onOpen}>
+        <ArrowUpRight />
+        {t('bots.chats.open', 'Open')}
+      </Item>
       {!room.original && (
-        <DropdownMenuItem onSelect={onRename}>
+        <Item onSelect={onRename}>
           <Pencil />
           {t('sessionGroups.rename', 'Rename…')}
-        </DropdownMenuItem>
+        </Item>
       )}
-      {hasProjects && <ProjectMenu {...projects} />}
+      {hasProjects && <ProjectMenu kind={kind} {...projects} />}
       {folder && (
-        <DropdownMenuItem onSelect={() => onMove()}>
+        <Item onSelect={() => onMove()}>
           <FolderOutput />
           {t('sessionGroups.removeFromGroup', 'Remove from Group')}
-        </DropdownMenuItem>
+        </Item>
       )}
       {targets.length > 0 && (
         <>
-          {(!room.original || folder || hasProjects) && <DropdownMenuSeparator />}
-          <MoveTargets targets={targets} current={folder?.id} onMove={onMove} />
+          {(!room.original || folder || hasProjects) && <Separator />}
+          <MoveTargets kind={kind} targets={targets} current={folder?.id} onMove={onMove} />
         </>
       )}
-      {(!room.original || hasProjects || folder || targets.length > 0) && <DropdownMenuSeparator />}
-      <DropdownMenuItem variant="destructive" onSelect={onRecycle}>
+      <Separator />
+      <Item variant="destructive" onSelect={onRecycle}>
         {room.original ? <Eraser /> : <Trash2 />}
         {room.original
           ? t('botTrash.clear', 'Clear Context')
           : t('botTrash.move', 'Move to Recycle Bin')}
-      </DropdownMenuItem>
-    </Actions>
+      </Item>
+    </>
   )
 }

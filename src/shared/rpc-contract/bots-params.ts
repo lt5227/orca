@@ -69,7 +69,6 @@ export const BotChatsSeen = lazyZodSchema(() =>
 /** The bot's Chat: open it (created on first use), or reset it to a new conversation. */
 export const BotChat = lazyZodSchema(() => z.object({ botId: requiredString('Missing bot id') }))
 
-/** New Home Chat. `orca bot new-chat` from a bot's own chat names it by that chat instead. */
 export const BotChatRecycle = lazyZodSchema(() =>
   BotChat.extend({
     chatId: requiredString('Missing chat id'),
@@ -77,6 +76,24 @@ export const BotChatRecycle = lazyZodSchema(() =>
   })
 )
 
+// Never send an unqualified "all". A later trash operation must need fresh confirmation.
+export const BotChatPurge = lazyZodSchema(() =>
+  z
+    .object({
+      scope: z.enum(['bot', 'team']),
+      ownerId: z.string().min(1),
+      selection: z
+        .array(
+          z.object({ id: z.string().min(1), trashedAt: z.number().int().nonnegative() }).strict()
+        )
+        .min(1)
+    })
+    .strict()
+)
+
+export type BotChatPurgeParams = z.infer<typeof BotChatPurge>
+
+/** New Home Chat. `orca bot new-chat` from a bot's own chat names it by that chat instead. */
 export const BotChatReset = lazyZodSchema(() =>
   z.object({
     botId: OptionalString,

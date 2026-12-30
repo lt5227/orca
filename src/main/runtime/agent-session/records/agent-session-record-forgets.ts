@@ -21,6 +21,8 @@ export async function readDeletedChats(
  *  together each see the other already gone, and an adoption that landed first is kept. */
 export type AgentSessionChatDeletion = Omit<AgentSessionChatForget, 'conversations'> & {
   conversations: () => AgentSessionChatForget['conversations']
+  /** Recheck consent after all pending conversions and store writes. */
+  admit?: () => boolean
 }
 
 export class AgentSessionRecordForgets {
@@ -89,21 +91,25 @@ export class AgentSessionRecordForgets {
    *  none: each must be at rest. The caller holds every session's conversation lane; each journal
    *  lane is held here after any conversion. */
   forgetChat = (forget: AgentSessionChatDeletion): Promise<boolean> => {
-    const inJournalLanes = (ids: readonly string[]): Promise<boolean> => {
-      const [first, ...rest] = ids
-      return first === undefined
+    const inJournalLanes = (index: number): Promise<boolean> => {
+      const id = forget.sessionIds[index]
+      return id === undefined
         ? this.commitChatForget(forget)
-        : this.journalDatabase.forgetChat(first, () => inJournalLanes(rest))
+        : this.journalDatabase.forgetChat(id, () => inJournalLanes(index + 1))
     }
-    return inJournalLanes(forget.sessionIds)
+    return inJournalLanes(0)
   }
 
   private async commitChatForget({
     conversations,
+    admit,
     ...forget
   }: AgentSessionChatDeletion): Promise<boolean> {
     let deleted: AgentSessionChatForget = { ...forget, conversations: [] }
     const forgotten = await this.transactions.commandIfNeeded(() => {
+      if (admit && !admit()) {
+        return null
+      }
       deleted = { ...forget, conversations: conversations() }
       return {
         kind: 'forget-chat',

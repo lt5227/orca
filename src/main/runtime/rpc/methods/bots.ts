@@ -7,6 +7,7 @@ import {
   BotActivityRead,
   BotAvatarRead,
   BotAvatarUpload,
+  BotChatPurge,
   BotChatRecycle,
   BotChatReset,
   BotDelete,
@@ -45,6 +46,7 @@ import { BOT_KICKOFF_METHODS } from './bots/chats/bots-kickoff'
 import { newHomeChatOf } from './bots/chats/caller-home'
 import { createChatOrcaSessionIdResolver } from '../../orchestration/addressing/session-lineage/canonical-orca-session-id'
 import { namedOrCallerBot } from './bots/access/caller-bot'
+import { purgeChats } from './bots/chats/purge-chats'
 import { recycleBotChat } from '../../../bots/chats/bot-chat-recycle'
 import { isAgentRpcCaller } from '../callers/rpc-caller-identity'
 import { ownerOnly } from './bots/access/caller-gates'
@@ -278,6 +280,16 @@ export const BOT_METHODS = [
     }
   }),
   ...BOT_KICKOFF_METHODS,
+  defineMethod({
+    name: 'bots.chats.purge',
+    ...notShared('workspace'),
+    callers: { phone: 'refused', teammate: 'refused' },
+    params: BotChatPurge,
+    handler: (params, context) => {
+      ownerOnly(context, 'Only the owner can delete chats from the Recycle Bin.')
+      return purgeChats(context.runtime, params)
+    }
+  }),
   defineMethod({
     name: 'bots.chats.recycle',
     ...notShared('workspace'),

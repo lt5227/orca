@@ -13,6 +13,25 @@ import { refreshBotHost } from './bot-host-refresh'
 
 type BotChatAction = 'trash' | 'restore' | 'clear'
 
+export function pinBotChatHost(
+  host: BotOnHost,
+  listedRevision?: number
+): IntegrationHostWritePin | null {
+  // Capture the pairing before a confirmation can outlive it.
+  const target = botTarget(host)
+  const revision =
+    target.kind === 'environment'
+      ? getRuntimeEnvironmentRevision(pairingEnvironmentId(target.environmentId))
+      : undefined
+  if (
+    target.kind === 'environment' &&
+    (revision === undefined || (listedRevision !== undefined && revision !== listedRevision))
+  ) {
+    return null
+  }
+  return { expectedEnvironmentPairingRevision: revision }
+}
+
 export function useChatRecyclePrompt(scope: 'bot' | 'team') {
   const t = useTranslate()
   const confirm = useConfirmationDialog()
@@ -23,20 +42,11 @@ export function useChatRecyclePrompt(scope: 'bot' | 'team') {
       name: string,
       listedRevision?: number
     ): Promise<{ pin: IntegrationHostWritePin; success: string } | null> => {
-      // Capture the pairing before a confirmation can outlive it.
-      const target = botTarget(host)
-      const revision =
-        target.kind === 'environment'
-          ? getRuntimeEnvironmentRevision(pairingEnvironmentId(target.environmentId))
-          : undefined
-      if (
-        target.kind === 'environment' &&
-        (revision === undefined || (listedRevision !== undefined && revision !== listedRevision))
-      ) {
+      const pin = pinBotChatHost(host, listedRevision)
+      if (!pin) {
         toast.error(t('botTrash.unavailable', 'This chat cannot be changed right now.'))
         return null
       }
-      const pin = { expectedEnvironmentPairingRevision: revision }
       if (action === 'restore') {
         return { pin, success: t('botTrash.restored', 'Chat restored') }
       }

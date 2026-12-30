@@ -141,6 +141,11 @@ export type BotRpcResults = {
   'bots.chatTree': BotChatTreeRead
   'bots.chats': { bot: string; chats: BotChatRow[] }
   'bots.chats.adoptContinuedHome': { adopted: boolean }
+  'bots.chats.purge': {
+    outcome: 'ok' | 'busy' | 'unavailable' | 'changed'
+    deleted: string[]
+    linksPending?: true
+  }
   'bots.chats.recycle': { outcome: 'ok' | 'busy' | 'unavailable'; sessionId?: string }
   'bots.chats.close': { bot: string; chats: BotChatCloseOutcome[] }
   'bots.chats.open': {

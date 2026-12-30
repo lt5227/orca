@@ -31609,7 +31609,18 @@
     "restored": "Chat wiederhergestellt",
     "cleared": "Kontext gelöscht",
     "busy": "In diesem Chat laufen oder warten noch Aufgaben. Versuche es danach erneut.",
-    "unavailable": "Dieser Chat kann momentan nicht geändert werden."
+    "unavailable": "Dieser Chat kann momentan nicht geändert werden.",
+    "purgeAction": "Endgültig löschen…",
+    "emptyAction": "Papierkorb leeren…",
+    "purge": "Endgültig löschen",
+    "emptyConfirm": "Papierkorb leeren",
+    "purgeTitle": "„{{name}}“ endgültig löschen?",
+    "emptyTitle": "Papierkorb leeren? Zu löschende Chats: {{total}}",
+    "purgeHint": "Orca löscht die gewählten Chatverläufe und Gruppenverknüpfungen endgültig. Das kann nicht rückgängig gemacht werden. Externe Tools behalten ihre Aufzeichnungen.",
+    "changed": "Der Papierkorb hat sich geändert. Prüfe die Liste und versuche es erneut.",
+    "purged": "Endgültig gelöschte Chats: {{total}}",
+    "pending": "In Orca gelöscht: {{total}}. Einige Einträge sind eventuell noch sichtbar. Aktualisiere die Ansicht und prüfe Papierkorb und Gruppen.",
+    "incomplete": "Das Löschen von {{total}} Chats wurde gestartet. Lösche die verbliebenen Einträge im Papierkorb erneut endgültig."
   },
   "bots": {
     "activity": {

@@ -32269,7 +32269,18 @@
     "restored": "Conversa restaurada",
     "cleared": "Contexto limpo",
     "busy": "Há tarefas em andamento ou pendentes. Conclua-as antes de tentar novamente.",
-    "unavailable": "Não é possível alterar esta conversa agora."
+    "unavailable": "Não é possível alterar esta conversa agora.",
+    "purgeAction": "Excluir permanentemente…",
+    "emptyAction": "Esvaziar lixeira…",
+    "purge": "Excluir permanentemente",
+    "emptyConfirm": "Esvaziar lixeira",
+    "purgeTitle": "Excluir “{{name}}” permanentemente?",
+    "emptyTitle": "Esvaziar a lixeira? Conversas a excluir: {{total}}",
+    "purgeHint": "O Orca excluirá permanentemente o histórico selecionado e seus vínculos com os grupos. Esta ação não pode ser desfeita. As ferramentas externas mantêm seus registros.",
+    "changed": "A lixeira mudou. Revise a lista e tente novamente.",
+    "purged": "Conversas excluídas permanentemente: {{total}}",
+    "pending": "Excluídas no Orca: {{total}}. Algumas entradas ainda podem aparecer. Atualize e verifique a lixeira e os grupos.",
+    "incomplete": "A exclusão de {{total}} conversas foi iniciada. Tente excluir permanentemente as entradas restantes na lixeira."
   },
   "bots": {
     "deepLink": {

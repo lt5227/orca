@@ -11,7 +11,7 @@ export type RoomSection = {
 }
 
 export function teamRoomTree(group: BotGroup) {
-  const trash: (TeamRoom & { detail?: string })[] = []
+  const trash: (TeamRoom & { detail?: string; trashedAt: number })[] = []
   const paths = roomGroupPaths(group.roomGroups ?? [])
   const rooms = new Map<string, TeamRoom>()
   rooms.set(group.id, { id: group.id, label: group.name, original: true })
@@ -22,7 +22,7 @@ export function teamRoomTree(group: BotGroup) {
       original: false
     }
     if (thread.trashedAt !== undefined) {
-      trash.push({ ...room, detail: paths.get(room.id) })
+      trash.push({ ...room, trashedAt: thread.trashedAt, detail: paths.get(room.id) })
     } else {
       rooms.set(thread.id, room)
     }

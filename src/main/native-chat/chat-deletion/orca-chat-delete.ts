@@ -68,6 +68,7 @@ function conversationsHeldOnlyBy(
   store: ChatHost['deps']['store'],
   leavingIds: readonly string[]
 ): DeletedChatConversation[] {
+  const selected = new Set(leavingIds)
   const leaving = new Map(
     leavingIds.flatMap((id) => {
       const chat = store.getConversation(id)
@@ -83,7 +84,7 @@ function conversationsHeldOnlyBy(
           historyOwnershipKeys,
           ownershipKey({ provider: owner, providerSessionId })
         )
-        .some((id) => !leavingIds.includes(id))
+        .some((id) => !selected.has(id))
     )
   }
   return [...leaving.values()].filter((held) => !heldElsewhere(held))
@@ -99,8 +100,12 @@ function inLanes<T>(
   sessionIds: readonly string[],
   work: () => Promise<T>
 ): Promise<T> {
-  const [first, ...rest] = [...sessionIds].sort()
-  return first === undefined ? work() : host.serialize(first, () => inLanes(host, rest, work))
+  const sorted = [...sessionIds].sort()
+  const lock = (index: number): Promise<T> => {
+    const id = sorted[index]
+    return id === undefined ? work() : host.serialize(id, () => lock(index + 1))
+  }
+  return lock(0)
 }
 
 type Commit = { forgotten: AgentSessionRecord[] } | 'reopened' | 'refused' | 'worker'
@@ -109,7 +114,8 @@ type Commit = { forgotten: AgentSessionRecord[] } | 'reopened' | 'refused' | 'wo
 function commitChatDeletion(
   host: ChatHost,
   chatId: string,
-  records: readonly AgentSessionRecord[]
+  records: readonly AgentSessionRecord[],
+  admit?: () => boolean
 ): Promise<Commit> {
   const sessionIds = records.map((record) => record.sessionId)
   return inLanes(host, sessionIds, async (): Promise<Commit> => {
@@ -125,6 +131,7 @@ function commitChatDeletion(
       .forgetChat({
         chatId,
         sessionIds,
+        admit,
         conversations: () => conversationsHeldOnlyBy(host.deps.store, sessionIds),
         deletedAt: Date.now()
       })
@@ -136,9 +143,13 @@ function commitChatDeletion(
       return 'refused'
     }
     // Lists, usage-limit stops and phones read the status feed, which would keep the rows.
-    host.mutations.removeStatus(
-      records.map(({ sessionId, provider }) => ({ sessionId, agent: provider }))
-    )
+    try {
+      host.mutations.removeStatus(
+        records.map(({ sessionId, provider }) => ({ sessionId, agent: provider }))
+      )
+    } catch (error) {
+      console.warn('[chat-delete] failed to retire status after deletion', error)
+    }
     return { forgotten: current }
   })
 }
@@ -245,7 +256,17 @@ export async function deleteOrcaChat(
   if (typeof committed === 'string') {
     return { outcome: 'refused', reason: committed === 'worker' ? 'workers' : 'unavailable' }
   }
-  for (const record of chat.records) {
+  finishDeletedNativeChats(runtime, host, committed.forgotten)
+  const archived = await archiveDeletedCodexChat(host.deps.store, committed.forgotten)
+  return archived ? { outcome: 'deleted' } : { outcome: 'deleted', notArchived: true }
+}
+
+function finishDeletedNativeChats(
+  runtime: OrcaRuntimeService,
+  host: ChatHost,
+  records: readonly AgentSessionRecord[]
+): void {
+  for (const record of records) {
     runtime.parts.events.mobileNotifications.reconcileStructuredQuestionAttention(
       record.location,
       record.sessionId,
@@ -264,9 +285,9 @@ export async function deleteOrcaChat(
   // What it asked agents on paired computers is withdrawn: no one is left to read the answers.
   withdrawClientAsksOf(
     cleanup,
-    chat.records.map((record) => `${ORCA_SESSION_ADDRESS_PREFIX}${record.sessionId}`)
+    records.map((record) => `${ORCA_SESSION_ADDRESS_PREFIX}${record.sessionId}`)
   )
-  for (const record of chat.records) {
+  for (const record of records) {
     // It never reads for its Runs again: their open worker asks are told now.
     retireChatRuns(cleanup, record.sessionId)
     // An agent the terminal host still keeps for it (or its kept output) goes with it.
@@ -275,10 +296,55 @@ export async function deleteOrcaChat(
   }
   // Remove Orca-owned per-chat files sequentially in the background to bound filesystem concurrency.
   void (async () => {
-    for (const record of chat.records) {
+    for (const record of records) {
       await forgetHostChatFiles(host, record).catch(() => {})
     }
   })()
-  const archived = await archiveDeletedCodexChat(host.deps.store, committed.forgotten)
-  return archived ? { outcome: 'deleted' } : { outcome: 'deleted', notArchived: true }
+}
+
+/** Recycled sessions may only be retired idle. Their external agent histories stay untouched. */
+export async function purgeIdleOrcaChats(
+  runtime: OrcaRuntimeService,
+  host: ChatHost,
+  sessionIds: readonly string[],
+  admit: () => boolean
+): Promise<'ok' | 'busy' | 'unavailable'> {
+  const records: AgentSessionRecord[] = []
+  for (const sessionId of sessionIds) {
+    const record = host.deps.store.getRecord(sessionId)
+    if (!record) {
+      return 'unavailable'
+    }
+    records.push(record)
+  }
+  const first = records[0]
+  if (!first || ownsOpenDispatch(host, records) || !admit()) {
+    return 'busy'
+  }
+  for (const { sessionId } of records) {
+    if (host.hasSession(sessionId)) {
+      const closed = await closeStructuredAgentSessionChild(sessionId, {
+        runtime,
+        evictedBy: 'bot-chat-close-requested',
+        // A loaded history record can be neither in the background nor in a tab. The guard checks tabs.
+        closesHeldTab: true,
+        skipBotHandover: true,
+        admitClose: (work) => work.sessionId === sessionId && work.state === 'idle' && admit()
+      })
+      if (!closed.stopped) {
+        return 'busy'
+      }
+    }
+  }
+  // One tombstone covers the whole batch, so even a restart cannot expose a partially deleted room.
+  const committed = await commitChatDeletion(host, first.sessionId, records, admit)
+  if (typeof committed === 'string') {
+    return committed === 'refused' && admit() ? 'unavailable' : 'busy'
+  }
+  try {
+    finishDeletedNativeChats(runtime, host, committed.forgotten)
+  } catch (error) {
+    console.warn('[chat-delete] failed to retire a deleted chat surface', error)
+  }
+  return 'ok'
 }

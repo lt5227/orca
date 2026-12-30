@@ -519,6 +519,42 @@ describe('host and workspace isolation', () => {
 })
 
 describe('chat delete', () => {
+  it('keeps a whole batch when a restore invalidates the selection before commit', async () => {
+    const store = await open()
+    const sessionIds = ['session-alpha', 'session-beta']
+    for (const sessionId of sessionIds) {
+      const owned = await establishOwner(store, { sessionId })
+      await store.evictProvenDeadOwner({
+        sessionId,
+        expectedFence: 1,
+        probe: { outcome: 'pid-absent' },
+        now: owned.lease.leaseDeadlineAt + 60 * 60 * 1000
+      })
+    }
+    let inTrash = true
+    const purge = () =>
+      store.forgetChat({
+        chatId: 'session-alpha',
+        sessionIds,
+        conversations: () => [],
+        admit: () => inTrash
+      })
+    const pending = purge()
+    inTrash = false
+    expect(await pending).toBe(false)
+    expect(store.getRecord('session-alpha')?.sessionId).toBe('session-alpha')
+    expect(store.getRecord('session-beta')?.sessionId).toBe('session-beta')
+    expect(store.deletedChats.sessionIds()).toEqual([])
+
+    inTrash = true
+    expect(await purge()).toBe(true)
+    await closeTestAgentSessionDatabase(directory)
+    const reopened = await open()
+    expect(reopened.getRecord('session-alpha')).toBeNull()
+    expect(reopened.getRecord('session-beta')).toBeNull()
+    expect(reopened.deletedChats.sessionIds().sort()).toEqual(['session-alpha', 'session-beta'])
+  })
+
   it("never reuses a deleted chat's id, even after the store reopens", async () => {
     const store = await open()
     const owned = await establishOwner(store)

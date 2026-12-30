@@ -1,3 +1,4 @@
+import type { SessionGroupsState } from '#shared/session-groups/session-group-types'
 import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { chatConversations } from '../native-chat/agent-session-wire/host/structured-provider-session-ownership'
@@ -5,12 +6,17 @@ import { readActiveProfileDirectory } from '../orca-profiles/active-profile-dire
 import { SessionGroupStore } from './session-group-store'
 
 let store: SessionGroupStore | null = null
+let notify: ((state: SessionGroupsState) => void) | undefined
+
+export function onSessionGroupsChanged(listener: (state: SessionGroupsState) => void): void {
+  notify = listener
+}
 
 /** The running profile's groups; a profile switch restarts the app. */
 export async function activeSessionGroups(): Promise<SessionGroupStore> {
   if (!store) {
     const directory = await readActiveProfileDirectory()
-    store ??= new SessionGroupStore(directory)
+    store ??= new SessionGroupStore(directory, (state) => notify?.(state))
   }
   return store
 }

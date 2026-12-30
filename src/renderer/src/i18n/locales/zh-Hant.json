@@ -31619,7 +31619,18 @@
     "restored": "對話已還原",
     "cleared": "上下文已清除",
     "busy": "這段對話有執行中或待處理的工作，請完成後再試。",
-    "unavailable": "暫時無法變更這段對話。"
+    "unavailable": "暫時無法變更這段對話。",
+    "purgeAction": "徹底刪除…",
+    "emptyAction": "清空資源回收筒…",
+    "purge": "徹底刪除",
+    "emptyConfirm": "清空資源回收筒",
+    "purgeTitle": "徹底刪除「{{name}}」？",
+    "emptyTitle": "清空資源回收筒中的 {{total}} 則對話？",
+    "purgeHint": "將永久刪除所列對話在 Orca 中的聊天記錄和群組關聯，無法復原。群組本身和外部工具儲存的記錄會保留。",
+    "changed": "資源回收筒內容已變更，請核對清單後再試。",
+    "purged": "已徹底刪除 {{total}} 則對話",
+    "pending": "Orca 已刪除 {{total}} 則對話，部分項目可能仍顯示在清單中。請重新整理後檢查資源回收筒和群組。",
+    "incomplete": "已開始刪除 {{total}} 則對話，部分記錄尚未清除。請在資源回收筒中對剩餘項目重試徹底刪除。"
   },
   "bots": {
     "workIntro": {

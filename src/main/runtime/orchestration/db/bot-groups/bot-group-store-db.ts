@@ -240,17 +240,47 @@ export class BotGroupRecordStore {
       .run(group.id, JSON.stringify({ ...group, remoteMembers: group.remoteMembers ?? [] }))
   }
 
+  /** Called inside the same transaction as the room roster change. */
+  deleteThreadHistory(groupId: string, threadIds: readonly string[]): void {
+    if (!threadIds.length || threadIds.includes('')) {
+      throw new Error('Expected independent group threads.')
+    }
+    const selected = JSON.stringify(threadIds)
+    // Pre-thread previews cannot prove they came from a room that remains.
+    this.db
+      .prepare(
+        `UPDATE bot_group_sidebar SET latest = NULL WHERE group_id = ? AND latest IS NOT NULL
+         AND CASE WHEN json_valid(latest) THEN json_type(latest, '$.threadId') IS NULL
+           OR json_extract(latest, '$.threadId') IN (SELECT value FROM json_each(?)) ELSE 1 END`
+      )
+      .run(groupId, selected)
+    this.deleteHistory(groupId, selected)
+  }
+
+  private deleteHistory(groupId: string, threads?: string): void {
+    const condition = threads
+      ? "group_id = ? AND coalesce(json_extract(record, '$.threadId'), '') IN (SELECT value FROM json_each(?))"
+      : 'group_id = ?'
+    const args = threads ? [groupId, threads] : [groupId]
+    const posts = `SELECT id FROM bot_group_messages WHERE ${condition}`
+    const ops = `SELECT operation_id FROM bot_group_operations WHERE message_id IN (${posts})`
+    // Removing a message also drops its posted replies.
+    for (const statement of [
+      `DELETE FROM bot_group_worker_operations WHERE operation_id IN (${ops})`,
+      `DELETE FROM bot_group_peer_mail_operations WHERE operation_id IN (${ops})`,
+      `DELETE FROM bot_group_operations WHERE message_id IN (${posts})`,
+      `DELETE FROM bot_group_remote_asks WHERE message_id IN (${posts})`,
+      `DELETE FROM bot_group_messages WHERE ${condition}`
+    ]) {
+      this.db.prepare(statement).run(...args)
+    }
+  }
+
   deleteBotGroup(groupId: string): void {
-    const ofGroup = 'SELECT id FROM bot_group_messages WHERE group_id = ?'
-    const ops = `SELECT operation_id FROM bot_group_operations WHERE message_id IN (${ofGroup})`
     runBotGroupTransaction(this.db, () => {
+      this.deleteHistory(groupId)
       for (const statement of [
-        `DELETE FROM bot_group_worker_operations WHERE operation_id IN (${ops})`,
-        `DELETE FROM bot_group_peer_mail_operations WHERE operation_id IN (${ops})`,
-        `DELETE FROM bot_group_operations WHERE message_id IN (${ofGroup})`,
-        `DELETE FROM bot_group_remote_asks WHERE message_id IN (${ofGroup})`,
         'DELETE FROM bot_group_pending WHERE group_id = ?',
-        'DELETE FROM bot_group_messages WHERE group_id = ?',
         'DELETE FROM bot_group_sidebar WHERE group_id = ?',
         'DELETE FROM bot_groups WHERE id = ?'
       ]) {

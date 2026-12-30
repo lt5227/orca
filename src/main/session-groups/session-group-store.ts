@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { AtomicSnapshotWriter } from '../persistence/atomic-snapshot-writer'
 import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
 import { applySessionGroupOperation } from '#shared/session-groups/session-group-operations'
+import { TEAM_ROOM_AGENT } from '#shared/session-groups/team-room-session'
 import { parseSessionGroupsDocument } from '#shared/session-groups/session-group-schema'
 import {
   EMPTY_SESSION_GROUPS,
@@ -19,7 +20,10 @@ export class SessionGroupStore {
   private state: SessionGroupsState | null = null
   private loading: Promise<SessionGroupsState> | null = null
 
-  constructor(profileDirectory: string) {
+  constructor(
+    profileDirectory: string,
+    private readonly changed?: (state: SessionGroupsState) => void
+  ) {
     this.filePath = join(profileDirectory, SESSION_GROUPS_FILE_NAME)
     this.writer = new AtomicSnapshotWriter(() => this.filePath, { fileMode: 0o600 })
   }
@@ -41,9 +45,33 @@ export class SessionGroupStore {
     operation: SessionGroupOperation,
     now = Date.now()
   ): Promise<{ state: SessionGroupsState; changed: boolean }> {
+    return this.update((state) => applySessionGroupOperation(state, operation, now))
+  }
+
+  async forgetPurged(scope: 'team' | 'bot', ids: ReadonlySet<string>): Promise<void> {
+    const remove = (state: SessionGroupsState) => {
+      const members = state.members.filter((member) => {
+        if (member.agent === TEAM_ROOM_AGENT) {
+          return scope !== 'team' || !member.sessionId || !ids.has(member.sessionId)
+        }
+        const chat = member.chatId ?? member.snapshot?.structuredSession?.sessionId
+        return scope !== 'bot' || !chat || !ids.has(chat)
+      })
+      return members.length === state.members.length ? state : { ...state, members }
+    }
+    try {
+      await this.update(remove)
+    } catch {
+      await this.update(remove)
+    }
+  }
+
+  private async update(
+    edit: (state: SessionGroupsState) => SessionGroupsState
+  ): Promise<{ state: SessionGroupsState; changed: boolean }> {
     await this.load()
     const previous = this.state ?? EMPTY_SESSION_GROUPS
-    const next = applySessionGroupOperation(previous, operation, now)
+    const next = edit(previous)
     if (next === previous) {
       return { state: previous, changed: false }
     }
@@ -56,6 +84,7 @@ export class SessionGroupStore {
       }
       throw error
     }
+    this.changed?.(this.state)
     return { state: this.state, changed: true }
   }
 

@@ -32368,7 +32368,18 @@
     "restored": "Chat restaurado",
     "cleared": "Contexto borrado",
     "busy": "Hay tareas en curso o pendientes. Termínalas antes de volver a intentarlo.",
-    "unavailable": "No se puede modificar este chat ahora."
+    "unavailable": "No se puede modificar este chat ahora.",
+    "purgeAction": "Eliminar definitivamente…",
+    "emptyAction": "Vaciar la papelera…",
+    "purge": "Eliminar definitivamente",
+    "emptyConfirm": "Vaciar la papelera",
+    "purgeTitle": "¿Eliminar «{{name}}» definitivamente?",
+    "emptyTitle": "¿Vaciar la papelera? Chats que se eliminarán: {{total}}",
+    "purgeHint": "Orca eliminará de forma permanente el historial seleccionado y sus vínculos con los grupos. No se puede deshacer. Las herramientas externas conservan sus registros.",
+    "changed": "La papelera ha cambiado. Revisa la lista y vuelve a intentarlo.",
+    "purged": "Chats eliminados definitivamente: {{total}}",
+    "pending": "Eliminados en Orca: {{total}}. Aún podrían aparecer algunas entradas. Actualiza y revisa la papelera y los grupos.",
+    "incomplete": "Se inició la eliminación de {{total}} chats. Vuelve a eliminar definitivamente las entradas restantes de la papelera."
   },
   "bots": {
     "deepLink": {

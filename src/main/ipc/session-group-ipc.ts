@@ -13,7 +13,10 @@ import {
 import type { StructuredAgentCommandSettings } from '../native-chat/agent-launch/structured-agent-command-resolution'
 import { chatRenames } from '../session-names/chat-renames-in-flight'
 import { renameListedSession } from '../ai-vault/session-names/listed-session-rename'
-import { activeSessionGroups } from '../session-groups/active-session-groups'
+import {
+  activeSessionGroups,
+  onSessionGroupsChanged
+} from '../session-groups/active-session-groups'
 import { findMissingSessionGroupMembers } from '../session-groups/missing-session-check'
 
 const SessionToRename = lazyZodSchema(() =>
@@ -29,17 +32,15 @@ export function registerSessionGroupHandlers(
   ipc: IpcHandleRegistrar,
   getCommandSettings: () => StructuredAgentCommandSettings
 ): void {
-  const apply = async (operation: SessionGroupOperation): Promise<SessionGroupsState> => {
-    const { state, changed } = await (await activeSessionGroups()).apply(operation)
-    if (changed) {
-      for (const window of BrowserWindow.getAllWindows()) {
-        if (!window.webContents.isDestroyed()) {
-          window.webContents.send('sessionGroups:changed', state)
-        }
+  onSessionGroupsChanged((state) => {
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (!window.webContents.isDestroyed()) {
+        window.webContents.send('sessionGroups:changed', state)
       }
     }
-    return state
-  }
+  })
+  const apply = async (operation: SessionGroupOperation): Promise<SessionGroupsState> =>
+    (await (await activeSessionGroups()).apply(operation)).state
   ipc.handle('sessionGroups:get', async () => (await activeSessionGroups()).load())
   ipc.handle('sessionGroups:apply', (_event, raw: unknown) =>
     apply(parseSessionGroupOperation(raw))

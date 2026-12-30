@@ -80,6 +80,24 @@ export class BotGroupMessageStore {
       .map((row) => this.messageRowFromDb(row))
   }
 
+  /** Reuse a large room check only until this connection or another writer changes the database. */
+  changeStamp(): string | undefined {
+    const row = this.db
+      .prepare('SELECT total_changes() AS local, data_version AS external FROM pragma_data_version')
+      .get()
+    return row ? `${row.local}:${row.external}` : undefined
+  }
+
+  latestThreadSequence(groupId: string, threadId: string): number {
+    const row = this.db
+      .prepare(
+        `SELECT sequence FROM bot_group_messages WHERE group_id = ?
+         AND coalesce(json_extract(record, '$.threadId'), '') = ? ORDER BY sequence DESC LIMIT 1`
+      )
+      .get(groupId, threadId)
+    return row ? Number(row.sequence) : 0
+  }
+
   /** Work can be owed before a native session starts, or after its turn ends. */
   roomHasOutstandingWork(groupId: string, threadId?: string): boolean {
     const room = threadId ?? null

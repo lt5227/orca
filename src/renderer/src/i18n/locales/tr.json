@@ -31500,7 +31500,18 @@
     "restored": "Sohbet geri yüklendi",
     "cleared": "Bağlam temizlendi",
     "busy": "Devam eden veya bekleyen işler var. Tamamladıktan sonra tekrar deneyin.",
-    "unavailable": "Bu sohbet şu anda değiştirilemiyor."
+    "unavailable": "Bu sohbet şu anda değiştirilemiyor.",
+    "purgeAction": "Kalıcı olarak sil…",
+    "emptyAction": "Geri Dönüşüm Kutusu’nu boşalt…",
+    "purge": "Kalıcı olarak sil",
+    "emptyConfirm": "Geri Dönüşüm Kutusu’nu boşalt",
+    "purgeTitle": "“{{name}}” kalıcı olarak silinsin mi?",
+    "emptyTitle": "Geri Dönüşüm Kutusu boşaltılsın mı? Silinecek sohbet sayısı: {{total}}",
+    "purgeHint": "Orca seçilen sohbet geçmişini ve grup bağlantılarını kalıcı olarak siler. Bu işlem geri alınamaz. Harici araçlar kendi kayıtlarını tutar.",
+    "changed": "Geri Dönüşüm Kutusu değişti. Listeyi kontrol edip tekrar deneyin.",
+    "purged": "Kalıcı olarak silinen sohbet sayısı: {{total}}",
+    "pending": "Orca’da silinen sohbet sayısı: {{total}}. Bazı kayıtlar listede görünebilir. Yenileyip Geri Dönüşüm Kutusu’nu ve grupları kontrol edin.",
+    "incomplete": "{{total}} sohbet silinmeye başladı. Geri Dönüşüm Kutusu’nda kalan kayıtları kalıcı olarak silmeyi tekrar deneyin."
   },
   "bots": {
     "activity": {

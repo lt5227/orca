@@ -1,6 +1,7 @@
 import { BotFailureError } from '#shared/bots/core/bot-failure-copy'
 import type { BotGroup } from '#shared/bots/groups/bot-group'
 import { guardIdleBotChat } from '../chats/bot-chat-idle'
+import { requireStructuredHost } from '../hosts/bot-structured-host'
 import { publishMembershipRevocation } from './bot-group-membership-revocation'
 import type { BotGroupRuntime } from './bot-group-runtime'
 
@@ -53,15 +54,37 @@ export async function setThreadTrashed(
   if (trash === (thread.trashedAt !== undefined)) {
     return group
   }
+  if (!trash && (thread.members.length || thread.formerSessionIds?.length)) {
+    const { store } = (await requireStructuredHost(groups.runtime)).deps
+    // A crash after native deletion leaves a retryable purge, never a usable room.
+    const deleted = (id: string) => store.deletedChats.hasSession(id)
+    if (
+      thread.members.length
+        ? thread.members.some(({ sessionId }) => deleted(sessionId))
+        : thread.formerSessionIds?.every(deleted)
+    ) {
+      throw new BotFailureError('groupChanged')
+    }
+  }
   const guard = trash ? await guardIdleRoom(groups, group, threadId) : undefined
+  // Restoring also seeds the clock for chats trashed before it was recorded.
+  const last = Math.max(group.lastThreadTrashAt ?? 0, thread.trashedAt ?? 0)
+  const lastThreadTrashAt = trash ? Math.max(Date.now(), last + 1) : last
   const updated = {
     ...group,
     revision: group.revision + 1,
+    lastThreadTrashAt,
     threads: group.threads?.map((entry) =>
-      entry === thread ? { ...entry, trashedAt: trash ? Date.now() : undefined } : entry
+      entry === thread ? { ...entry, trashedAt: trash ? lastThreadTrashAt : undefined } : entry
     )
   }
   groups.store.transaction(() => {
+    if (
+      !guard &&
+      (!groups.ownsDatabase() || groups.store.get(group.id).revision !== group.revision)
+    ) {
+      throw new BotFailureError('groupChanged')
+    }
     guard?.assertIdle()
     groups.store.put(updated)
   })

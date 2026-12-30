@@ -32368,7 +32368,18 @@
     "restored": "Conversation restaurée",
     "cleared": "Contexte effacé",
     "busy": "Des tâches sont en cours ou en attente. Terminez-les avant de réessayer.",
-    "unavailable": "Impossible de modifier cette conversation pour le moment."
+    "unavailable": "Impossible de modifier cette conversation pour le moment.",
+    "purgeAction": "Supprimer définitivement…",
+    "emptyAction": "Vider la corbeille…",
+    "purge": "Supprimer définitivement",
+    "emptyConfirm": "Vider la corbeille",
+    "purgeTitle": "Supprimer définitivement « {{name}} » ?",
+    "emptyTitle": "Vider la corbeille ? Discussions à supprimer : {{total}}",
+    "purgeHint": "Orca supprimera définitivement l’historique sélectionné et ses liens aux groupes. Cette action est irréversible. Les outils externes conservent leurs données.",
+    "changed": "La corbeille a changé. Vérifiez la liste et réessayez.",
+    "purged": "Discussions supprimées définitivement : {{total}}",
+    "pending": "Suppressions dans Orca : {{total}}. Certaines entrées peuvent rester visibles. Actualisez et vérifiez la corbeille et les groupes.",
+    "incomplete": "Suppression lancée pour {{total}} discussions. Réessayez de supprimer définitivement les entrées restantes dans la corbeille."
   },
   "bots": {
     "deepLink": {

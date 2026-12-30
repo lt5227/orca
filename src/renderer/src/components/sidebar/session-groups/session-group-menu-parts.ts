@@ -1,5 +1,6 @@
 import {
   ContextMenuItem,
+  ContextMenuLabel,
   ContextMenuSeparator,
   ContextMenuSub,
   ContextMenuSubContent,
@@ -7,6 +8,7 @@ import {
 } from '@/components/ui/context-menu'
 import {
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -19,6 +21,7 @@ export type SessionGroupMenuKind = 'dropdown' | 'context'
 export const SESSION_GROUP_MENU_PARTS = {
   dropdown: {
     Item: DropdownMenuItem,
+    Label: DropdownMenuLabel,
     Separator: DropdownMenuSeparator,
     Sub: DropdownMenuSub,
     SubTrigger: DropdownMenuSubTrigger,
@@ -26,6 +29,7 @@ export const SESSION_GROUP_MENU_PARTS = {
   },
   context: {
     Item: ContextMenuItem,
+    Label: ContextMenuLabel,
     Separator: ContextMenuSeparator,
     Sub: ContextMenuSub,
     SubTrigger: ContextMenuSubTrigger,

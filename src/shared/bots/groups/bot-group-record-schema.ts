@@ -134,6 +134,8 @@ export const BotGroupSchema = lazyZodSchema(() =>
     formerSessionIds: FormerSessionIds,
     /** Main room history stays readable, but only later posts can enter new turns. */
     contextClearedThrough: z.number().int().nonnegative().optional(),
+    /** A restored thread must never reuse a purge confirmation's timestamp. */
+    lastThreadTrashAt: z.number().int().nonnegative().optional(),
     threads: z.array(BotGroupThreadSchema).optional(),
     /** A broken layout must never make the group's chats unreadable. */
     roomGroups: z.array(BotRoomGroupSchema).optional().catch(undefined),

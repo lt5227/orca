@@ -47,12 +47,14 @@ export async function recycleBotChat(
   }
   const { sessionId } = live
   if (action === 'restore') {
-    const restored = await records.updateChatTrash(botId, (saved) => {
-      const trash = saved.trashedChats ?? []
-      const remaining = trash.filter((chat) => chat.chatId !== root)
-      return remaining.length < trash.length ? remaining : null
+    return withBotChatLock(botId, root, async (): Promise<Result> => {
+      const restored = await records.updateChatTrash(botId, (saved) => {
+        const trash = saved.trashedChats ?? []
+        const remaining = trash.filter((chat) => chat.chatId !== root)
+        return store.getRecord(root) && remaining.length < trash.length ? remaining : null
+      })
+      return restored ? { outcome: 'ok', sessionId } : unavailable
     })
-    return restored ? { outcome: 'ok', sessionId } : unavailable
   }
 
   const lineage = store.listRecords().filter((record) => rootOf(record.sessionId) === root)
@@ -133,12 +135,9 @@ export async function recycleBotChat(
       live.record.conversationName ??
       lineage.findLast((record) => record.conversationName)?.conversationName ??
       ''
-    const saved = await records.updateChatTrash(botId, (latest) =>
+    const saved = await records.updateChatTrash(botId, (latest, trashedAt) =>
       closed() && eligible(latest) && idle()
-        ? [
-            { chatId: root, sessionIds, title, trashedAt: Date.now() },
-            ...(latest.trashedChats ?? [])
-          ]
+        ? [{ chatId: root, sessionIds, title, trashedAt }, ...(latest.trashedChats ?? [])]
         : null
     )
     return saved ? { outcome: 'ok', sessionId } : busy

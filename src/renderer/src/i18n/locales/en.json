@@ -31734,7 +31734,18 @@
     "restored": "Chat restored",
     "cleared": "Context cleared",
     "busy": "This chat has active or pending work. Finish it before trying again.",
-    "unavailable": "This chat cannot be changed right now."
+    "unavailable": "This chat cannot be changed right now.",
+    "purgeAction": "Delete Permanently…",
+    "emptyAction": "Empty Recycle Bin…",
+    "purge": "Delete Permanently",
+    "emptyConfirm": "Empty Recycle Bin",
+    "purgeTitle": "Permanently delete “{{name}}”?",
+    "emptyTitle": "Empty the Recycle Bin? Chats to delete: {{total}}",
+    "purgeHint": "Orca will permanently delete the selected chat history and group links. This cannot be undone. External tools keep their own records.",
+    "changed": "The Recycle Bin changed. Review the list and try again.",
+    "purged": "Chats permanently deleted: {{total}}",
+    "pending": "Deleted in Orca: {{total}}. Some entries may still be listed. Refresh and check the Recycle Bin and groups.",
+    "incomplete": "Deletion started for {{total}} chats. Retry permanent deletion for the remaining entries in the Recycle Bin to finish."
   },
   "bots": {
     "workIntro": {

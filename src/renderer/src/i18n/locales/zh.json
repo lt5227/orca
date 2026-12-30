@@ -31645,7 +31645,18 @@
     "restored": "会话已恢复",
     "cleared": "上下文已清空",
     "busy": "会话中有正在执行或等待处理的任务，请处理完再试。",
-    "unavailable": "暂时无法更改这条会话。"
+    "unavailable": "暂时无法更改这条会话。",
+    "purgeAction": "彻底删除…",
+    "emptyAction": "清空回收站…",
+    "purge": "彻底删除",
+    "emptyConfirm": "清空回收站",
+    "purgeTitle": "彻底删除「{{name}}」？",
+    "emptyTitle": "清空回收站中的 {{total}} 条会话？",
+    "purgeHint": "将永久删除所列会话在 Orca 中的聊天记录和分组关联，无法恢复。分组本身和外部工具保存的记录会保留。",
+    "changed": "回收站内容已变更，请核对列表后重试。",
+    "purged": "已彻底删除 {{total}} 条会话",
+    "pending": "Orca 已删除 {{total}} 条会话，部分条目可能仍在列表中。请刷新后检查回收站和分组。",
+    "incomplete": "已开始删除 {{total}} 条会话，部分记录清理未完成。请在回收站对剩余条目重试彻底删除。"
   },
   "bots": {
     "workIntro": {

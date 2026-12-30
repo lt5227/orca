@@ -4,6 +4,11 @@ import { Suspense, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { ChevronDown, MessageSquare, MoreHorizontal, Settings, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
+import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from '@/components/ui/context-menu'
+import {
+  SESSION_GROUP_MENU_PARTS,
+  type SessionGroupMenuKind
+} from '@/components/sidebar/session-groups/session-group-menu-parts'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -235,7 +240,25 @@ export function BotGroupPanelHeader({
         : working > 0
           ? workingText
           : idle.text
-  return (
+
+  function actions(kind: SessionGroupMenuKind): React.JSX.Element {
+    const { Item, Separator } = SESSION_GROUP_MENU_PARTS[kind]
+    return (
+      <>
+        <Item onSelect={() => setManaging(true)}>
+          <Users />
+          {t('bots.groups.manageMembersMenu', 'Manage members…')}
+        </Item>
+        <Separator />
+        <Item variant="destructive" onSelect={() => void deleteGroup(group)}>
+          <Trash2 />
+          {t('bots.groups.deleteGroupMenu', 'Delete group…')}
+        </Item>
+      </>
+    )
+  }
+
+  const header = (
     <div className="flex flex-wrap items-center gap-2.5 px-2 pb-1 pt-1 @max-[284px]:gap-1.5">
       <DropdownMenu>
         <Tooltip>
@@ -265,7 +288,9 @@ export function BotGroupPanelHeader({
         </Tooltip>
         <DropdownMenuContent align="start" className="w-64">
           <DropdownMenuLabel>
-            {t('bots.groups.panel.membersCount', 'Members {{count}}', { count: members.length })}
+            {t('bots.groups.panel.membersCount', 'Members {{count}}', {
+              count: members.length
+            })}
           </DropdownMenuLabel>
           <div
             className="scrollbar-sleek overflow-y-auto"
@@ -346,16 +371,7 @@ export function BotGroupPanelHeader({
               {moreLabel}
             </TooltipContent>
           </Tooltip>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => setManaging(true)}>
-              <Users />
-              {t('bots.groups.manageMembersMenu', 'Manage members…')}
-            </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onSelect={() => void deleteGroup(group)}>
-              <Trash2 />
-              {t('bots.groups.deleteGroupMenu', 'Delete group…')}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
+          <DropdownMenuContent align="end">{actions('dropdown')}</DropdownMenuContent>
         </DropdownMenu>
       </div>
       {onReturnToGroup ? (
@@ -366,11 +382,17 @@ export function BotGroupPanelHeader({
           />
         </div>
       ) : null}
+    </div>
+  )
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild>{header}</ContextMenuTrigger>
+      <ContextMenuContent>{actions('context')}</ContextMenuContent>
       {managing ? (
         <Suspense fallback={null}>
           <LazyBotGroupMembersDialog group={group} onClose={() => setManaging(false)} />
         </Suspense>
       ) : null}
-    </div>
+    </ContextMenu>
   )
 }
