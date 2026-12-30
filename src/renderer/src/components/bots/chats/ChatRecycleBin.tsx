@@ -41,14 +41,12 @@ export function ChatRecycleBin({
     }
     pending.current = true
     setSaving(true)
-    try {
-      await action()
-    } catch {
-      toast.error(t('botTrash.unavailable', 'This chat cannot be changed right now.'))
-    } finally {
-      pending.current = false
-      setSaving(false)
-    }
+    await action()
+      .catch(() => toast.error(t('botTrash.unavailable', 'This chat cannot be changed right now.')))
+      .finally(() => {
+        pending.current = false
+        setSaving(false)
+      })
   }
   const title = t('botTrash.title', 'Recycle Bin')
   const actions = t('sessionGroups.sessionActions', 'Session actions')

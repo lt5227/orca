@@ -256,6 +256,11 @@ export async function deleteOrcaChat(
   if (typeof committed === 'string') {
     return { outcome: 'refused', reason: committed === 'worker' ? 'workers' : 'unavailable' }
   }
+  // Ordinary deletes can stop work. Recycled chats refuse pending paired asks before commit.
+  withdrawClientAsksOf(
+    runtime.parts.orchestration,
+    committed.forgotten.map((record) => `${ORCA_SESSION_ADDRESS_PREFIX}${record.sessionId}`)
+  )
   finishDeletedNativeChats(runtime, host, committed.forgotten)
   const archived = await archiveDeletedCodexChat(host.deps.store, committed.forgotten)
   return archived ? { outcome: 'deleted' } : { outcome: 'deleted', notArchived: true }
@@ -282,11 +287,6 @@ function finishDeletedNativeChats(
       return db
     }
   }
-  // What it asked agents on paired computers is withdrawn: no one is left to read the answers.
-  withdrawClientAsksOf(
-    cleanup,
-    records.map((record) => `${ORCA_SESSION_ADDRESS_PREFIX}${record.sessionId}`)
-  )
   for (const record of records) {
     // It never reads for its Runs again: their open worker asks are told now.
     retireChatRuns(cleanup, record.sessionId)

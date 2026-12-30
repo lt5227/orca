@@ -3,8 +3,8 @@ import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import type { BotChatPurgeParams } from '#shared/rpc-contract/bots-params'
 import type { BotRpcResults } from '#shared/rpc-contract/bots-rpc-results'
 import { teamRoomSessionId } from '#shared/session-groups/team-room-session'
-import { activeSessionGroups } from '../../../../../session-groups/active-session-groups'
-import type { OrcaRuntimeService } from '../../../../orca-runtime'
+import { activeSessionGroups } from '../../session-groups/active-session-groups'
+import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 
 type Result = BotRpcResults['bots.chats.purge']
 
@@ -31,11 +31,9 @@ export async function purgeChats(
   )
   const result: Result =
     scope === 'bot'
-      ? await (
-          await import('../../../../../bots/chats/bot-chat-purge')
-        ).purgeBotChats(runtime, ownerId, selection)
+      ? await (await import('./bot-chat-purge')).purgeBotChats(runtime, ownerId, selection)
       : await (
-          await import('../../../../../bots/groups/bot-group-purge')
+          await import('../groups/bot-group-purge')
         ).purgeTeamChats(runtime, ownerId, selection)
   if (projects && result.deleted.length) {
     const ids = new Set(

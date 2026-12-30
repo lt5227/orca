@@ -119,26 +119,35 @@ export class BotGroupMessageStore {
       .get(groupId, room, groupId, room, groupId, threadId ?? '')
   }
 
-  getBotGroupMessage(id: string): BotGroupMessage | null {
+  private messageByReference(
+    kind: 'message' | 'remoteAsk' | 'operation',
+    id: string
+  ): BotGroupMessage | null {
+    const source = {
+      message: '?',
+      remoteAsk: '(SELECT message_id FROM bot_group_remote_asks WHERE request_id = ?)',
+      operation: '(SELECT message_id FROM bot_group_operations WHERE operation_id = ?)'
+    }[kind]
     const row = this.db
-      .prepare('SELECT sequence, group_id, record FROM bot_group_messages WHERE id = ?')
+      .prepare(`SELECT id, sequence, group_id, record FROM bot_group_messages WHERE id = ${source}`)
       .get(id)
-    const message = row && this.messageRowFromDb(row)
-    return message?.id === id && message.groupId === row?.group_id ? message : null
+    if (!row) {
+      return null
+    }
+    const message = this.messageRowFromDb(row)
+    return message.id === row.id && message.groupId === row.group_id ? message : null
+  }
+
+  getBotGroupMessage(id: string): BotGroupMessage | null {
+    return this.messageByReference('message', id)
   }
 
   getBotGroupRemoteAskMessage(requestId: string): BotGroupMessage | null {
-    const row = this.db
-      .prepare('SELECT message_id FROM bot_group_remote_asks WHERE request_id = ?')
-      .get(requestId)
-    return row ? this.getBotGroupMessage(String(row.message_id)) : null
+    return this.messageByReference('remoteAsk', requestId)
   }
 
   getBotGroupOperationMessage(operationId: string): BotGroupMessage | null {
-    const row = this.db
-      .prepare('SELECT message_id FROM bot_group_operations WHERE operation_id = ?')
-      .get(operationId)
-    return row ? this.getBotGroupMessage(String(row.message_id)) : null
+    return this.messageByReference('operation', operationId)
   }
 
   appendBotGroupMessage(

@@ -89,7 +89,14 @@ export function sideChatBoundAutomations(
 
 const DIRECT_CHAT_DEBT_SQL = `SELECT 1 WHERE
   EXISTS (SELECT 1 FROM messages WHERE to_handle = ?1 AND read = 0)
-  OR EXISTS (SELECT 1 FROM open_bot_requests WHERE from_handle = ?1)`
+  OR EXISTS (SELECT 1 FROM open_bot_requests WHERE from_handle = ?1)
+  OR EXISTS (SELECT 1 FROM peer_questions_out WHERE awaiting = 1 AND asker = ?1)
+  OR EXISTS (
+    SELECT 1 FROM federation_relay_items r
+    JOIN peer_mail_conversations c ON c.conversation_id = r.dispatch_id
+    WHERE r.direction = 'to_worker' AND r.acked_at IS NULL AND r.kind = 'client_ask'
+      AND c.role = 'home' AND c.local_party = ?1
+  )`
 
 const OPEN_QUESTION_SQL = `SELECT br.message_id AS id, br.to_bot_id AS toBotId, m.subject AS subject,
     CASE WHEN json_valid(br.record) THEN json_extract(br.record, '$.toBotName') END AS toBotName
