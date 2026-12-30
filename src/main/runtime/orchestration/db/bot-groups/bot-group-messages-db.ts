@@ -85,7 +85,7 @@ export class BotGroupMessageStore {
     const row = this.db
       .prepare('SELECT total_changes() AS local, data_version AS external FROM pragma_data_version')
       .get()
-    return row ? `${row.local}:${row.external}` : undefined
+    return row ? `${String(row.local)}:${String(row.external)}` : undefined
   }
 
   latestThreadSequence(groupId: string, threadId: string): number {
