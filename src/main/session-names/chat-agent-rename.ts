@@ -119,6 +119,7 @@ function renameInStore(
           sessionId,
           name,
           environment,
+          accountHome: record.accountHome,
           commandSettings: resolveCommandSettings?.()
         })
       )

@@ -5,39 +5,39 @@ import {
   AgentSessionPromptUnavailableError
 } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
 import type { ProviderTimelineEvent } from '../../../native-chat/agent-session-timeline/provider-timeline-event'
-import type { ZcodeStructuredLane } from '../timeline/zcode-structured-lane'
-import { zcodeInteractionPresentation } from './zcode-structured-interactions'
+import {
+  zcodeInteractionPresentation,
+  type ZcodeSubagentOrigin
+} from './zcode-structured-interactions'
 
-// Claim interaction requests through journal commit before replying so competing clients cannot
-// answer twice. zcode reannounces an unanswered request every ~1s with the same `requestId` but a
-// fresh frame id; the first frame opens the journal row and every later frame joins its answer.
+// ZCode re-announces unanswered permission/input requests every 1s..10s with the same business
+// `requestId` and a new JSON-RPC frame id. Deduplicate by `requestId`, register settlers before
+// journal admission (avoiding synchronous-withdrawal hangs), and commit CAS before replying.
 
-type OpenRequest = {
+type OpenPrompt = {
   key: string
-  /** The journal row's own item id, bound by the writer once the row lands. */
-  journalItemId: string | null
-  /** zcode's own correlation id, shared by every reannounce of this request. */
   requestId: string | null
-  /** Every frame this request announced under; the answer replies on all of them. */
+  kind: 'approval' | 'question'
   frameIds: (number | string)[]
   reply: (response: AgentSessionPromptResponse | null) => unknown
+  origin?: ZcodeSubagentOrigin
   claimed: boolean
-  withdrawing: boolean
-  /** Every announce awaiting the answer — one per frame, resolved iteratively at settlement. */
+  withdrawn: boolean
   settlers: ((reply: unknown) => void)[]
-  settle: (reply: unknown) => void
 }
 
 export type ZcodePromptsDeps = {
-  lane: () => ZcodeStructuredLane | null
-  /** Interactive requests need someone who can answer them. */
+  providerSessionId: () => string
+  applyEvent: (event: ProviderTimelineEvent, onPublished?: () => void) => { dropped?: string }
+  isRequestRow: (itemId: string, requestKey: string) => boolean
   admits: () => boolean
-  /** Replies to the provider on one announced frame. */
   respond: (frameId: number | string, reply: unknown) => void
+  onSubagentWaitingChanged?: (origin: ZcodeSubagentOrigin, waiting: boolean) => void
 }
 
 export class ZcodeStructuredPrompts {
-  private readonly open = new Map<string, OpenRequest>()
+  private readonly open = new Map<string, OpenPrompt>()
+  private readonly byRequestId = new Map<string, OpenPrompt>()
 
   constructor(private readonly deps: ZcodePromptsDeps) {}
 
@@ -46,158 +46,194 @@ export class ZcodeStructuredPrompts {
   }
 
   handle(method: string, params: unknown, frameId: number | string): Promise<unknown> {
-    const existing = this.findByRequest(params)
-    if (existing) {
-      // A reannounce of a request we already opened joins its answer; resolvers stay in a list
-      // so settlement resolves them iteratively, never through chained callbacks.
-      if (!existing.frameIds.includes(frameId)) {
-        existing.frameIds.push(frameId)
-      }
-      return new Promise((resolve) => {
-        existing.settlers.push(resolve)
-      })
-    }
-    const presentation = zcodeInteractionPresentation(method, params)
+    const presentation = zcodeInteractionPresentation(method, params, this.deps.providerSessionId())
     if (!presentation) {
-      throw new Error(`zcode sent an interaction this chat cannot answer: ${method}`)
+      throw new Error(`ZCode sent an unsupported interaction request: ${method}`)
     }
-    const lane = this.deps.lane()
-    if (!lane || !this.deps.admits()) {
-      // Nobody can answer during Stop or teardown; decline at once so the provider's request
-      // never waits on a client that cannot respond. No entry is registered, so answer()
-      // cannot double-send this frame.
+
+    if (presentation.requestId) {
+      const existing = this.byRequestId.get(presentation.requestId)
+      if (existing && !existing.withdrawn) {
+        if (!existing.frameIds.includes(frameId)) {
+          existing.frameIds.push(frameId)
+        }
+        return new Promise((resolve) => {
+          existing.settlers.push(resolve)
+        })
+      }
+    }
+
+    if (!this.deps.admits()) {
       const reply = presentation.reply(null)
       this.deps.respond(frameId, reply)
       return Promise.resolve(reply)
     }
-    const key = `${method}:${JSON.stringify(frameId)}`
-    const entry: OpenRequest = {
+
+    const key = presentation.requestId
+      ? `${method}:${presentation.requestId}`
+      : `${method}:${String(frameId)}`
+
+    const entry: OpenPrompt = {
       key,
-      journalItemId: null,
       requestId: presentation.requestId,
+      kind: presentation.body.kind,
       frameIds: [frameId],
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: zcode app-server frames and provider responses own these payload shapes.
-      reply: presentation.reply as (response: AgentSessionPromptResponse | null) => unknown,
+      reply: presentation.reply,
+      ...(presentation.origin ? { origin: presentation.origin } : {}),
       claimed: false,
-      withdrawing: false,
-      settlers: [],
-      settle: (reply) => {
-        if (this.open.get(key) === entry) {
-          this.open.delete(key)
-        }
-        for (const settle of entry.settlers.splice(0)) {
-          settle(reply)
-        }
-      }
+      withdrawn: false,
+      settlers: []
     }
-    const events: ProviderTimelineEvent[] = [
-      {
-        type: 'request.open',
-        request: key,
-        body: presentation.body,
-        join: { thread: lane.translator.providerSessionId },
-        outlivesTurn: true,
-        bound: (itemId) => {
-          entry.journalItemId = itemId
-        }
-      }
-    ]
-    // The executor registers the resolver before apply: a synchronous withdraw inside the write
-    // would otherwise settle first and leave this caller pending forever.
+
+    // Register entry and resolver BEFORE applying to the timeline lane so a synchronous drop
+    // or withdrawal cannot drain settlers before this caller subscribes.
     return new Promise((resolve) => {
       entry.settlers.push(resolve)
       this.open.set(key, entry)
-      lane.apply(events)
+      if (entry.requestId) {
+        this.byRequestId.set(entry.requestId, entry)
+      }
+      if (entry.origin) {
+        this.deps.onSubagentWaitingChanged?.(entry.origin, true)
+      }
+
+      const applied = this.deps.applyEvent({
+        type: 'request.open',
+        request: key,
+        body: presentation.body,
+        outlivesTurn: true,
+        ...(presentation.producer ? { producer: presentation.producer } : {}),
+        join: { thread: this.deps.providerSessionId() },
+        onDropped: () => {
+          if (!entry.claimed) {
+            this.settleEntry(entry, entry.reply(null), true)
+          }
+        }
+      })
+
+      if (applied.dropped && !entry.withdrawn) {
+        this.settleEntry(entry, entry.reply(null), true)
+      }
     })
+  }
+
+  private findByItemId(itemId: string): OpenPrompt | undefined {
+    for (const entry of this.open.values()) {
+      if (!entry.withdrawn && !entry.claimed && this.deps.isRequestRow(itemId, entry.key)) {
+        return entry
+      }
+    }
+    return undefined
   }
 
   async answer(input: {
     itemId: string
+    kind: 'approval' | 'question'
     response: AgentSessionPromptResponse
     commit: () => Promise<void>
+    handedOff?: (itemIds: readonly string[]) => void
   }): Promise<void> {
     const entry = this.findByItemId(input.itemId)
     if (!entry) {
-      throw new AgentSessionPromptUnavailableError(input.itemId)
+      throw new AgentSessionPromptUnavailableError('ZCode prompt is no longer pending')
     }
+    if (entry.kind !== input.kind) {
+      throw new AgentSessionPromptAnswerRejectedError(
+        `ZCode prompt kind mismatch: expected ${entry.kind}, got ${input.kind}`
+      )
+    }
+
     let reply: unknown
     try {
       reply = entry.reply(input.response)
     } catch (error) {
       throw new AgentSessionPromptAnswerRejectedError(errorMessage(error))
     }
+
     entry.claimed = true
     try {
       await input.commit()
     } catch (error) {
       entry.claimed = false
-      if (entry.withdrawing) {
-        this.withdraw(entry)
-      }
       throw error
     }
-    entry.settle(reply)
-    // One answer settles every announced frame of this request.
-    for (const frameId of entry.frameIds) {
-      this.deps.respond(frameId, reply)
+
+    const delivered = !entry.withdrawn
+    this.settleEntry(entry, reply, true)
+    // Release the timeline hold; withdrawal keeps the committed answer intact.
+    this.deps.applyEvent({ type: 'request.withdrawn', request: entry.key })
+    if (delivered) {
+      input.handedOff?.([input.itemId])
     }
-    this.deps.lane()?.apply([{ type: 'request.withdrawn', request: entry.key }])
   }
 
-  /** Cancel unclaimed requests; claimed answers keep saving. */
-  withdrawAll(): void {
-    for (const entry of this.open.values()) {
-      if (entry.claimed) {
-        entry.withdrawing = true
-      } else {
-        this.withdraw(entry)
+  async dismiss(input: {
+    itemId: string
+    answer: boolean
+    commit: () => Promise<void>
+  }): Promise<void> {
+    const entry = this.findByItemId(input.itemId)
+    if (!entry) {
+      throw new AgentSessionPromptUnavailableError('ZCode prompt is no longer pending')
+    }
+    entry.claimed = true
+    try {
+      await input.commit()
+    } catch (error) {
+      entry.claimed = false
+      throw error
+    }
+    this.settleEntry(entry, entry.reply(null), input.answer)
+    this.deps.applyEvent({ type: 'request.withdrawn', request: entry.key })
+  }
+
+  withdrawByRequestId(requestId: string, cause?: 'turnEnded' | 'agentEnded'): void {
+    const entry = this.byRequestId.get(requestId)
+    if (!entry || entry.withdrawn) {
+      return
+    }
+    this.deps.applyEvent({
+      type: 'request.withdrawn',
+      request: entry.key,
+      ...(cause ? { cause } : {})
+    })
+    this.settleEntry(entry, entry.reply(null), false)
+  }
+
+  withdrawAll(cause?: 'turnEnded' | 'agentEnded'): void {
+    const entries = [...this.open.values()]
+    for (const entry of entries) {
+      if (entry.withdrawn) {
+        continue
+      }
+      this.deps.applyEvent({
+        type: 'request.withdrawn',
+        request: entry.key,
+        ...(cause ? { cause } : {})
+      })
+      this.settleEntry(entry, entry.reply(null), true)
+    }
+  }
+
+  private settleEntry(entry: OpenPrompt, reply: unknown, sendToProvider: boolean): void {
+    if (entry.withdrawn) {
+      return
+    }
+    entry.withdrawn = true
+    this.open.delete(entry.key)
+    if (entry.requestId && this.byRequestId.get(entry.requestId) === entry) {
+      this.byRequestId.delete(entry.requestId)
+    }
+    if (entry.origin) {
+      this.deps.onSubagentWaitingChanged?.(entry.origin, false)
+    }
+    if (sendToProvider) {
+      for (const frameId of entry.frameIds) {
+        this.deps.respond(frameId, reply)
       }
     }
-  }
-
-  clear(): void {
-    this.open.clear()
-  }
-
-  private withdraw(entry: OpenRequest): void {
-    const reply = entry.reply(null)
-    entry.settle(reply)
-    for (const frameId of entry.frameIds) {
-      this.deps.respond(frameId, reply)
+    for (const settle of entry.settlers.splice(0)) {
+      settle(reply)
     }
-    this.deps.lane()?.apply([{ type: 'request.withdrawn', request: entry.key }])
   }
-
-  private findByItemId(itemId: string): OpenRequest | null {
-    for (const entry of this.open.values()) {
-      if (!entry.claimed && (entry.key === itemId || entry.journalItemId === itemId)) {
-        return entry
-      }
-    }
-    return null
-  }
-
-  private findByRequest(params: unknown): OpenRequest | null {
-    const requestId = readString(readRecord(params)?.requestId)
-    if (!requestId) {
-      return null
-    }
-    for (const entry of this.open.values()) {
-      if (entry.requestId === requestId) {
-        return entry
-      }
-    }
-    return null
-  }
-}
-
-function readRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: zcode app-server frames and provider responses own these payload shapes.
-      (value as Record<string, unknown>)
-    : null
-}
-
-function readString(value: unknown): string | null {
-  return typeof value === 'string' && value.length > 0 ? value : null
 }

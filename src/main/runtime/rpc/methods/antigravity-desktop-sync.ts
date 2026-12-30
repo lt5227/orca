@@ -14,7 +14,7 @@ export const ANTIGRAVITY_DESKTOP_METHODS = [
     params: AntigravityDesktopSyncParams,
     handler: async ({ sessionId }, ctx) => {
       // The history list asks before this process has built a chat host.
-      installAntigravityDesktopSharing(() => ctx.runtime.requireStore().getSettings())
+      installAntigravityDesktopSharing(() => ctx.runtime.parts.host.requireStore().getSettings())
       return syncAntigravityDesktop(
         sessionId ? await requireInstalledStructuredHost(ctx, sessionId, true) : null,
         sessionId

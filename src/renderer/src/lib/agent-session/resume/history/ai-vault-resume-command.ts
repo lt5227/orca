@@ -23,6 +23,7 @@ import {
   resolveAiVaultResumeHostShell
 } from '../../../../../../shared/ai-vault/resume/ai-vault-resume-host-startup'
 import { withAiVaultResumeStartFolder } from '#shared/ai-vault/resume/ai-vault-multi-folder-start'
+import { parseExecutionHostId } from '#shared/execution-host/execution-host'
 
 export type AiVaultResumeWorktreeArgs = {
   state: AiVaultResumePlatformState
@@ -90,7 +91,10 @@ function buildAiVaultResumeForWorktree(
   clearEnvNames?: readonly string[]
 ): AiVaultResumeStartup {
   assertAntigravityReferenceTarget(args)
-  const remote = buildAiVaultRemoteResumeStartup(args.session, args.commandOverride)
+  // A session resumes only on its own host, where this client's launch settings never apply.
+  const pairedHost = parseExecutionHostId(args.session.executionHostId)?.kind === 'runtime'
+  const commandOverride = pairedHost ? undefined : args.commandOverride
+  const remote = buildAiVaultRemoteResumeStartup(args.session, commandOverride)
   if (remote) {
     return remote
   }
@@ -101,8 +105,8 @@ function buildAiVaultResumeForWorktree(
       getAiVaultResumeWorkspacePath(args.state, args.worktreeId ?? args.state.activeWorktreeId)
     ),
     host,
-    settings: args.state.settings,
-    commandOverride: args.commandOverride,
+    settings: pairedHost ? { agentPermissionDefault: 'own' } : args.state.settings,
+    commandOverride,
     agentArgs: args.agentArgs,
     embedCwd,
     clearEnvNames

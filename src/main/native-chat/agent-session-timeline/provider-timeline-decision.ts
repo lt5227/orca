@@ -4,10 +4,7 @@
 import type { StructuredAgentSessionItemAppendOptions } from '../agent-session-wire/journal-ingress/structured-agent-session-event-sink'
 import type { ProviderTimelineContext } from './provider-timeline-context'
 import type { JournalTimelineItemResolution } from '../agent-session-journal/writing/journal-timeline-resolution'
-import type {
-  JournalStepOutcome,
-  JournalStepsResult
-} from '../agent-session-journal/writing/journal-writer-step'
+import type { JournalStepOutcome } from '../agent-session-journal/writing/journal-writer-step'
 import type { ProviderTimelineEvent } from './provider-timeline-event'
 import {
   decideFrame,
@@ -48,7 +45,7 @@ export type ProviderTimelineItemWrite = {
   lifecycle: boolean
   /** Existing rows keep their scope; new rows use admission placement. */
   options: StructuredAgentSessionItemAppendOptions
-  onResolved?: (outcome: JournalStepOutcome, committed: JournalStepsResult) => void
+  onResolved?: (outcome: JournalStepOutcome) => void
   resolution: JournalTimelineItemResolution
 }
 

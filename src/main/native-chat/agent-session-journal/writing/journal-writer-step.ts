@@ -113,8 +113,6 @@ export type JournalStepOutcome =
       wrote: boolean
       retainedOutput?: JournalRetainedOutput
       stopped?: true
-      /** The item key a resolved row landed under, for a producer that answers by it. */
-      itemId?: string
     }
   | {
       kind: 'dropped'

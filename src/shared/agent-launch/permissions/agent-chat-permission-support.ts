@@ -16,13 +16,6 @@ const CODEX_CHAT_PERMISSION_MODES: AgentChatPermissionModeSupport = {
   modes: ['ask', 'auto', 'full-access']
 }
 
-// zcode maps these onto its own collaboration modes (build/edit/yolo). Its runtime schema
-// still accepts `auto`, but the official permission service denies every call under it
-// ("Auto mode is reserved but not implemented yet"), so chats must not offer it.
-const ZCODE_CHAT_PERMISSION_MODES: AgentChatPermissionModeSupport = {
-  modes: ['ask', 'accept-edits', 'full-access']
-}
-
 // ACP chats: Orca answers the agent's permission requests yes under Full access, else the person does.
 const ACP_CHAT_PERMISSION_MODES: AgentChatPermissionModeSupport = {
   modes: ['ask', 'full-access']
@@ -42,7 +35,6 @@ const EDIT_ACCEPTING_CHAT_PERMISSION_MODES: AgentChatPermissionModeSupport = {
 export const NATIVE_CHAT_AGENTS = [
   'claude',
   'codex',
-  'zcode',
   'grok',
   'opencode',
   'opencode2',
@@ -58,6 +50,7 @@ export const NATIVE_CHAT_AGENTS = [
   'aug',
   'kilo',
   'mimo-code',
+  'minimax-code',
   'gemini',
   'droid',
   'qwen-code',
@@ -66,7 +59,8 @@ export const NATIVE_CHAT_AGENTS = [
   'codebuddy',
   'muse',
   'dsh',
-  'qoder-cn'
+  'qoder-cn',
+  'zcode'
 ] as const
 
 export type NativeChatAgent = (typeof NATIVE_CHAT_AGENTS)[number]
@@ -77,7 +71,6 @@ const AGENT_CHAT_PERMISSION_MODES_BY_AGENT: Record<
 > = {
   claude: CLAUDE_CHAT_PERMISSION_MODES,
   codex: CODEX_CHAT_PERMISSION_MODES,
-  zcode: ZCODE_CHAT_PERMISSION_MODES,
   grok: ACP_CHAT_PERMISSION_MODES,
   opencode: ACP_CHAT_PERMISSION_MODES,
   opencode2: ACP_CHAT_PERMISSION_MODES,
@@ -98,6 +91,7 @@ const AGENT_CHAT_PERMISSION_MODES_BY_AGENT: Record<
   aug: null,
   kilo: ACP_CHAT_PERMISSION_MODES,
   'mimo-code': ACP_CHAT_PERMISSION_MODES,
+  'minimax-code': ASK_WHEN_NEEDED_CHAT_PERMISSION_MODES,
   gemini: ACP_CHAT_PERMISSION_MODES,
   // Qwen's own modes: Auto Edit approves edits, and Auto has a model approve what is safe.
   'qwen-code': CLAUDE_CHAT_PERMISSION_MODES,
@@ -106,9 +100,12 @@ const AGENT_CHAT_PERMISSION_MODES_BY_AGENT: Record<
   devin: CLAUDE_CHAT_PERMISSION_MODES,
   // CodeBuddy's own modes, as Claude Code's: Accept Edits, and Auto has a model review each action.
   codebuddy: CLAUDE_CHAT_PERMISSION_MODES,
-  muse: ACP_CHAT_PERMISSION_MODES,
+  // Muse MSP supports Ask (onRequest, judge off), Auto (promptUnmatched, judge on), and Full access (allowAll).
+  muse: ASK_WHEN_NEEDED_CHAT_PERMISSION_MODES,
   dsh: ACP_CHAT_PERMISSION_MODES,
-  'qoder-cn': ACP_CHAT_PERMISSION_MODES
+  'qoder-cn': ACP_CHAT_PERMISSION_MODES,
+  // ZCode native modes: build (ask), edit (accept-edits), yolo (full-access); auto is reserved/unimplemented.
+  zcode: EDIT_ACCEPTING_CHAT_PERMISSION_MODES
 }
 
 // Built once so a caller comparing supports by identity sees one per agent, as with the full table.

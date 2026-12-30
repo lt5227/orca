@@ -1,17 +1,84 @@
-import { access, open, readFile, stat, type FileHandle } from 'node:fs/promises'
+import { access, open, readFile } from 'node:fs/promises'
 import { homedir, platform } from 'node:os'
-import { dirname, join, delimiter, resolve as resolvePath } from 'node:path'
+import { delimiter, dirname, isAbsolute, join, resolve as resolvePath } from 'node:path'
 import { runProcess } from '@orca/process-host'
+import {
+  resolveStructuredAgentCommandAsync,
+  type StructuredAgentCommandSettings
+} from '../../../native-chat/agent-launch/structured-agent-command-resolution'
+import { readWindowsDiscoveryPath } from '../../../pty/environment/windows-app-path'
+import { asJsonRecord } from '../../app-server/zcode-json-record'
 
-// zcode's own app-server is the only official chat transport, but which binary to run matters:
-// desktop-bundle runtimes accept the host's account-config push (their models light up), while
-// npm-wrapper runtimes manage "standalone" accounts and refuse it. The bundle is therefore the
-// primary launch; the resolved CLI only serves where no bundle is installed.
+export type ZcodeRuntimeKind = 'desktop-bundle' | 'standalone-cli'
 
-/** Desktop bundle runtime paths, searched in order (the desktop app spawns the same file). */
-function bundledRuntimeCandidates(): string[] {
+export type ResolvedZcodeRuntime = {
+  kind: ZcodeRuntimeKind
+  command: string
+  prefixArgs: string[]
+  bundlePath?: string
+  appVersion?: string
+  extraEnv?: Record<string, string>
+}
+
+const MIN_NODE_MAJOR = 22
+const node22Cache = new Map<string, Promise<boolean>>()
+let windowsInstallDirCache: Promise<string[]> | null = null
+
+async function fileExists(filePath: string): Promise<boolean> {
+  try {
+    await access(filePath)
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function discoverWindowsUninstallZcodeDirs(): Promise<string[]> {
+  if (platform() !== 'win32') {
+    return []
+  }
+  if (!windowsInstallDirCache) {
+    windowsInstallDirCache = (async () => {
+      const dirs = new Set<string>()
+      const keys = [
+        'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall',
+        'HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall',
+        'HKLM\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall'
+      ]
+      for (const root of keys) {
+        try {
+          const result = await runProcess({
+            program: 'reg.exe',
+            args: ['query', root, '/s', '/f', 'ZCode', '/d'],
+            timeoutMs: 3_000
+          })
+          if (result.code !== 0 || !result.stdout) {
+            continue
+          }
+          for (const line of result.stdout.split(/\r?\n/u)) {
+            const match = /^\s*(?:InstallLocation|DisplayIcon)\s+REG_\w+\s+(.+?)\s*$/iu.exec(line)
+            if (!match?.[1]) {
+              continue
+            }
+            const raw = match[1].replace(/^"|"$/gu, '').replace(/,\d+$/u, '').trim()
+            if (!raw) {
+              continue
+            }
+            const dir = raw.toLowerCase().endsWith('.exe') ? dirname(raw) : raw
+            dirs.add(dir)
+          }
+        } catch {
+          // Registry lookup is best-effort for non-default Windows drives.
+        }
+      }
+      return [...dirs]
+    })()
+  }
+  return windowsInstallDirCache
+}
+
+async function bundledRuntimeCandidates(): Promise<string[]> {
   const home = homedir()
-  // The desktop bundles the runtime under its Resources tree; Linux packages share /opt and /usr.
   if (platform() === 'darwin') {
     return [
       '/Applications/ZCode.app/Contents/Resources/glm/zcode.cjs',
@@ -19,31 +86,21 @@ function bundledRuntimeCandidates(): string[] {
     ]
   }
   if (platform() === 'win32') {
-    return [
-      join(
-        process.env.LOCALAPPDATA ?? join(home, 'AppData', 'Local'),
-        'Programs',
-        'ZCode',
-        'resources',
-        'glm',
-        'zcode.cjs'
-      )
+    const localAppData = process.env.LOCALAPPDATA ?? join(home, 'AppData', 'Local')
+    const regDirs = await discoverWindowsUninstallZcodeDirs()
+    const defaults = [
+      join(localAppData, 'Programs', 'ZCode'),
+      join(process.env.ProgramFiles ?? 'C:\\Program Files', 'ZCode')
     ]
+    return [...new Set([...defaults, ...regDirs])].map((dir) =>
+      join(dir, 'resources', 'glm', 'zcode.cjs')
+    )
   }
   return ['/opt/ZCode/resources/glm/zcode.cjs', '/usr/share/zcode/resources/glm/zcode.cjs']
 }
 
-async function fileExists(path: string): Promise<boolean> {
-  try {
-    await access(path)
-    return true
-  } catch {
-    return false
-  }
-}
-
 async function findBundledZcodeRuntime(): Promise<string | null> {
-  for (const candidate of bundledRuntimeCandidates()) {
+  for (const candidate of await bundledRuntimeCandidates()) {
     if (await fileExists(candidate)) {
       return candidate
     }
@@ -51,10 +108,51 @@ async function findBundledZcodeRuntime(): Promise<string | null> {
   return null
 }
 
-/**
- * The app version the gateway expects in `User-Agent: ZCode/<version>`; headless launches without
- * it are rejected even with valid auth. Read from the bundle's own metadata, never Orca's version.
- */
+/** Read package.json#version from an Electron app.asar header without unpacking. */
+async function readAsarPackageVersion(asarPath: string): Promise<string | null> {
+  let handle: Awaited<ReturnType<typeof open>> | undefined
+  try {
+    handle = await open(asarPath, 'r')
+    const prefix = Buffer.alloc(16)
+    const prefixRead = await handle.read(prefix, 0, 16, 0)
+    if (prefixRead.bytesRead < 16) {
+      return null
+    }
+    const headerPickleSize = prefix.readUInt32LE(4)
+    const headerStringSize = prefix.readUInt32LE(12)
+    if (headerStringSize <= 0 || headerStringSize > 16 * 1024 * 1024) {
+      return null
+    }
+    const headerBuffer = Buffer.alloc(headerStringSize)
+    const dataStart = 8 + headerPickleSize
+    const headerRead = await handle.read(headerBuffer, 0, headerStringSize, 16)
+    if (headerRead.bytesRead < headerStringSize) {
+      return null
+    }
+    const meta = asJsonRecord(JSON.parse(headerBuffer.toString('utf8')))
+    const files = asJsonRecord(meta?.files)
+    const entry = asJsonRecord(files?.['package.json'])
+    const size = typeof entry?.size === 'number' ? entry.size : 0
+    const offset = Number(entry?.offset)
+    if (!(size > 0 && size <= 1024 * 1024) || !Number.isFinite(offset)) {
+      return null
+    }
+    const pkgBuf = Buffer.alloc(size)
+    const pkgRead = await handle.read(pkgBuf, 0, size, dataStart + offset)
+    if (pkgRead.bytesRead < size) {
+      return null
+    }
+    const pkg = asJsonRecord(JSON.parse(pkgBuf.toString('utf8')))
+    return typeof pkg?.version === 'string' && pkg.version.trim() ? pkg.version.trim() : null
+  } catch {
+    return null
+  } finally {
+    if (handle) {
+      await handle.close().catch(() => {})
+    }
+  }
+}
+
 export async function readBundledZcodeAppVersion(runtimePath: string): Promise<string | null> {
   const dir = dirname(runtimePath)
   if (platform() === 'darwin') {
@@ -68,7 +166,7 @@ export async function readBundledZcodeAppVersion(runtimePath: string): Promise<s
           return version
         }
       } catch {
-        // try the next candidate location
+        // try next candidate
       }
     }
   }
@@ -81,197 +179,137 @@ export async function readBundledZcodeAppVersion(runtimePath: string): Promise<s
   return null
 }
 
-/** Read `package.json#version` from an Electron `app.asar` header without unpacking it. */
-async function readAsarPackageVersion(asarPath: string): Promise<string | null> {
-  let fd: FileHandle | undefined
-  try {
-    fd = await open(asarPath, 'r')
-    const prefix = Buffer.alloc(16)
-    if ((await fd.read(prefix, 0, 16, 0)).bytesRead < 16) {
-      return null
-    }
-    const headerPickleSize = prefix.readUInt32LE(4)
-    const headerStringSize = prefix.readUInt32LE(12)
-    if (headerStringSize <= 0 || headerStringSize > 16 * 1024 * 1024) {
-      return null
-    }
-    // The header JSON lives at byte 16; file contents start after it, at 8 + headerPickleSize.
-    const headerBuffer = Buffer.alloc(headerStringSize)
-    const dataStart = 8 + headerPickleSize
-    if ((await fd.read(headerBuffer, 0, headerStringSize, 16)).bytesRead < headerStringSize) {
-      return null
-    }
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: zcode app-server frames and provider responses own these payload shapes.
-    const meta = JSON.parse(headerBuffer.toString('utf8')) as {
-      files?: Record<string, { size?: number; offset?: string } | undefined>
-    }
-    const entry = meta.files?.['package.json']
-    const size = typeof entry?.size === 'number' ? entry.size : 0
-    const offset = Number(entry?.offset)
-    if (!(size > 0 && size <= 1024 * 1024) || !Number.isFinite(offset)) {
-      return null
-    }
-    const packageBuffer = Buffer.alloc(size)
-    if ((await fd.read(packageBuffer, 0, size, dataStart + offset)).bytesRead < size) {
-      return null
-    }
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: zcode app-server frames and provider responses own these payload shapes.
-    const version = (JSON.parse(packageBuffer.toString('utf8')) as { version?: unknown }).version
-    return typeof version === 'string' && version.trim() ? version.trim() : null
-  } catch {
-    return null
-  } finally {
-    if (fd !== undefined) {
-      await fd.close()
-    }
+async function findBundledElectronExecutable(bundlePath: string): Promise<string | null> {
+  const resourcesDir = dirname(dirname(bundlePath))
+  if (platform() === 'darwin') {
+    const macExe = join(dirname(resourcesDir), 'MacOS', 'ZCode')
+    return (await fileExists(macExe)) ? macExe : null
   }
+  const appRoot = dirname(resourcesDir)
+  const exe = platform() === 'win32' ? join(appRoot, 'ZCode.exe') : join(appRoot, 'zcode')
+  return (await fileExists(exe)) ? exe : null
 }
 
-/**
- * Provider tables the runtime needs to boot with models: the builtin table shipped beside the
- * bundle and the user's personal provider config. Both env vars must be set together — the CLI
- * uses the builtin path verbatim only when the personal one is present too.
- */
-export async function zcodeProviderEnv(runtimeCommand: string): Promise<Record<string, string>> {
-  const env: Record<string, string> = {}
-  const personal = await personalProviderConfigPath()
-  // The CLI reads the builtin path verbatim only beside a personal config; without one the pair
-  // is incomplete and the table would silently not load.
-  const builtin = personal ? await builtinProviderTablePath(runtimeCommand) : null
-  if (personal && builtin) {
-    env.ZCODE_PERSONAL_PROVIDER_CONFIG_FILE = personal
-    env.ZCODE_BUILTIN_PROVIDER_CONFIG_FILE = builtin
-  }
-  return env
-}
-
-async function personalProviderConfigPath(): Promise<string | null> {
-  const override = process.env.ZCODE_PERSONAL_PROVIDER_CONFIG_FILE?.trim()
-  if (override) {
-    return override
-  }
-  const candidate = join(homedir(), '.zcode', 'v2', 'provider_config.json')
-  return (await fileExists(candidate)) ? candidate : null
-}
-
-async function builtinProviderTablePath(runtimeCommand: string): Promise<string | null> {
-  const entry = await runtimeEntryPath(runtimeCommand)
-  if (!entry || !(entry.endsWith('.js') || entry.endsWith('.cjs'))) {
-    return null
-  }
-  for (const candidate of [
-    join(dirname(entry), 'provider', 'zcode-builtin.json'),
-    join(dirname(entry), '..', 'config', 'provider', 'zcode-builtin.json')
-  ]) {
-    if (await fileExists(candidate)) {
-      return candidate
-    }
-  }
-  return null
-}
-
-/** Strip node/electron wrappers from a launch command to find the JS entry, if any. */
-async function runtimeEntryPath(command: string): Promise<string | null> {
-  const resolved = resolvePath(command)
-  try {
-    if (!(await stat(resolved)).isFile()) {
-      return null
-    }
-  } catch {
-    return null
-  }
-  return resolved
-}
-
-/**
- * The chat's primary launch when the desktop bundle is installed: its runtime under Orca's own
- * Node (Electron as Node). The desktop build accepts the host's account push, so plan models
- * light up; npm-wrapper CLIs manage standalone accounts, refuse the push, and answer with
- * wrapper-specific protocol dialects, so they only serve as the fallback when no bundle exists.
- */
-export async function zcodeBundledLaunch(pathEnv: string | null | undefined): Promise<{
-  command: string
-  prefixArgs: string[]
-  args: string[]
-  env: Record<string, string>
-} | null> {
-  const runtimePath = await findBundledZcodeRuntime()
-  if (!runtimePath) {
-    return null
-  }
-  const version = await readBundledZcodeAppVersion(runtimePath)
-  // The bundle's runtime needs a real Node (>= 22, with node:sqlite); Electron-as-Node cannot
-  // resolve its @zcode/tui import and exits at boot. Report no bundled launch rather than start
-  // one that cannot boot; the caller falls back to the resolved CLI.
-  const node = await resolveSystemNode(pathEnv)
-  if (!node) {
-    return null
-  }
-  return {
-    command: node,
-    prefixArgs: [],
-    args: [runtimePath],
-    env: version ? { ZCODE_APP_VERSION: version } : {}
-  }
-}
-
-/** The newest-shaped Node a chat backend can run under, exactly as the wrapper resolves its own. */
-async function resolveSystemNode(pathEnv: string | null | undefined): Promise<string | null> {
-  const override = process.env.ZCODE_NODE?.trim()
-  if (override && (await runnableNodeWithSqlite(override))) {
-    return override
-  }
-  for (const candidate of ['/opt/homebrew/bin/node', '/usr/local/bin/node']) {
-    if (await runnableNodeWithSqlite(candidate)) {
-      return candidate
-    }
-  }
-  const executable = platform() === 'win32' ? 'node.exe' : 'node'
-  for (const dir of (pathEnv ?? '').split(delimiter)) {
-    if (!dir) {
-      continue
-    }
-    const candidate = join(dir, executable)
-    if (await runnableNodeWithSqlite(candidate)) {
-      return candidate
-    }
-  }
-  return null
-}
-
-/**
- * The bundle needs `node:sqlite`, which only runs unflagged from 22.13 (the launch adds no
- * experimental flag); probe `-v` once per candidate and cache the verdict so repeated launches
- * never re-run the (possibly slow) shim probe.
- */
-function runnableNodeWithSqlite(candidate: string): Promise<boolean> {
-  const cached = node22Verdicts.get(candidate)
+async function isNode22OrNewer(nodeBin: string): Promise<boolean> {
+  const cached = node22Cache.get(nodeBin)
   if (cached) {
     return cached
   }
-  // Cache successes only: installs and upgrades must re-probe without a host restart, and a
-  // missing path fails fast anyway.
-  const verdict = runProcess({ program: candidate, args: ['-v'], timeoutMs: 5000 })
+  const probe = runProcess({ program: nodeBin, args: ['-v'], timeoutMs: 3_000 })
     .then((result) => {
-      const match = result.code === 0 ? /^v(\d+)\.(\d+)\./u.exec(result.stdout.trim()) : null
-      const major = match ? Number.parseInt(match[1] ?? '', 10) : Number.NaN
-      const minor = match ? Number.parseInt(match[2] ?? '', 10) : Number.NaN
-      const adequate =
-        Number.isSafeInteger(major) &&
-        Number.isSafeInteger(minor) &&
-        (major > 22 || (major === 22 && minor >= 13))
-      if (!adequate) {
-        node22Verdicts.delete(candidate)
-        return false
+      const match = /^v(\d+)\./u.exec((result.stdout ?? '').trim())
+      const ok = result.code === 0 && match !== null && Number(match[1]) >= MIN_NODE_MAJOR
+      if (!ok) {
+        node22Cache.delete(nodeBin)
       }
-      return true
+      return ok
     })
     .catch(() => {
-      node22Verdicts.delete(candidate)
+      node22Cache.delete(nodeBin)
       return false
     })
-  node22Verdicts.set(candidate, verdict)
-  return verdict
+  node22Cache.set(nodeBin, probe)
+  return probe
 }
 
-const node22Verdicts = new Map<string, Promise<boolean>>()
+async function findNode22Executable(env: Readonly<Record<string, string>>): Promise<string | null> {
+  const explicit = env.ZCODE_NODE?.trim()
+  if (explicit && (await isNode22OrNewer(explicit))) {
+    return explicit
+  }
+  const pathEnv = readWindowsDiscoveryPath(env) ?? env.PATH ?? env.Path ?? ''
+  const names = platform() === 'win32' ? ['node.exe', 'node.cmd'] : ['node']
+  const seen = new Set<string>()
+  for (const dir of pathEnv.split(delimiter)) {
+    const trimmed = dir.trim()
+    if (!trimmed) {
+      continue
+    }
+    for (const name of names) {
+      const candidate = resolvePath(trimmed, name)
+      if (seen.has(candidate)) {
+        continue
+      }
+      seen.add(candidate)
+      if ((await fileExists(candidate)) && (await isNode22OrNewer(candidate))) {
+        return candidate
+      }
+    }
+  }
+  return null
+}
+
+/** The ZCode program itself: a command override may put flags or a runner before it. */
+export function zcodeRuntimeEntry(runtime: ResolvedZcodeRuntime): string {
+  return (
+    runtime.bundlePath ??
+    runtime.prefixArgs.find((arg) => isAbsolute(arg) && /[/\\]zcode\.[cm]?js$/iu.test(arg)) ??
+    runtime.command
+  )
+}
+
+export async function resolveZcodeCli(
+  env: Readonly<Record<string, string>>,
+  commandSettings: StructuredAgentCommandSettings = {}
+): Promise<ResolvedZcodeRuntime> {
+  const homePath = env.HOME ?? env.USERPROFILE
+  const pathEnv = readWindowsDiscoveryPath(env) ?? env.PATH ?? env.Path ?? null
+  const { command, prefixArgs } = await resolveStructuredAgentCommandAsync(
+    'zcode',
+    commandSettings,
+    {
+      pathEnv,
+      ...(homePath ? { homePath } : {})
+    }
+  )
+  return { kind: 'standalone-cli', command, prefixArgs }
+}
+
+/** Explicit user command overrides bundle discovery; otherwise prefer Desktop bundle, then CLI on PATH. */
+export async function resolveZcodeRuntime(
+  env: Readonly<Record<string, string>>,
+  commandSettings: StructuredAgentCommandSettings = {}
+): Promise<ResolvedZcodeRuntime> {
+  if (commandSettings.agentCmdOverrides?.zcode?.trim()) {
+    return resolveZcodeCli(env, commandSettings)
+  }
+
+  const bundlePath = await findBundledZcodeRuntime()
+  if (bundlePath) {
+    const appVersion = (await readBundledZcodeAppVersion(bundlePath)) ?? undefined
+    const bytecodeLoader = join(dirname(bundlePath), 'zcode.bytecode.cjs')
+    const electronExe = await findBundledElectronExecutable(bundlePath)
+    if (electronExe && (await fileExists(bytecodeLoader))) {
+      return {
+        kind: 'desktop-bundle',
+        command: electronExe,
+        prefixArgs: [bundlePath],
+        bundlePath,
+        appVersion,
+        extraEnv: { ELECTRON_RUN_AS_NODE: '1' }
+      }
+    }
+    const nodeBin = await findNode22Executable(env)
+    if (nodeBin) {
+      return {
+        kind: 'desktop-bundle',
+        command: nodeBin,
+        prefixArgs: [bundlePath],
+        bundlePath,
+        appVersion
+      }
+    }
+    if (electronExe) {
+      return {
+        kind: 'desktop-bundle',
+        command: electronExe,
+        prefixArgs: [bundlePath],
+        bundlePath,
+        appVersion,
+        extraEnv: { ELECTRON_RUN_AS_NODE: '1' }
+      }
+    }
+  }
+
+  return resolveZcodeCli(env, commandSettings)
+}

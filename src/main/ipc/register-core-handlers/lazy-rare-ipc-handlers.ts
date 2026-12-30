@@ -25,7 +25,6 @@ export const BITBUCKET_IPC_CHANNELS = [
 
 export const EXPORT_IPC_CHANNELS = ['export:html-to-pdf'] as const
 export const FEEDBACK_IPC_CHANNELS = ['feedback:submit'] as const
-export const LINK_PREVIEW_IPC_CHANNELS = ['linkPreview:get'] as const
 export const SESSION_GROUP_IPC_CHANNELS = [
   'sessionGroups:get',
   'sessionGroups:apply',
@@ -55,10 +54,6 @@ export function registerLazyRareIpcHandlers(store: Store): void {
   registerLazyIpcHandleGroup(PET_IPC_CHANNELS, async (ipc) => {
     const { registerPetHandlers } = await import('../pets/pet')
     registerPetHandlers(ipc)
-  })
-  registerLazyIpcHandleGroup(LINK_PREVIEW_IPC_CHANNELS, async (ipc) => {
-    const { registerLinkPreviewHandlers } = await import('../link-preview')
-    registerLinkPreviewHandlers(ipc)
   })
   registerLazyIpcHandleGroup(SESSION_GROUP_IPC_CHANNELS, async (ipc) => {
     const { registerSessionGroupHandlers } = await import('../session-group-ipc')

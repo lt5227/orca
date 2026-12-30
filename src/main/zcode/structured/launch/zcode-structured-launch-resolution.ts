@@ -1,54 +1,128 @@
-import type { ZcodeLaunchModel } from '../session-lifecycle/zcode-structured-session-state'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { AgentChatPermissionChoice } from '#shared/agent-launch/permissions/agent-chat-permission-mode'
+import type { AgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-record'
+import type { AgentSessionProviderHandle } from '#shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
+import { agentSessionProviderHandleChainHead } from '#shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
+import type { ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
+import { zcodeBotMcpServers, type ZcodeSessionMcpServer } from '../../../bots/tools/bot-tools-zcode'
+import { SessionMcpTools, withSessionMcpToolsEnv } from '../../../mcp-servers/session-mcp-tools'
+import type { StructuredAgentCommandSettings } from '../../../native-chat/agent-launch/structured-agent-command-resolution'
+import type { ZcodeAccount } from '../credentials/zcode-account-config-push'
+import type { ZcodeNewerPreference } from './zcode-runtime-preferences'
+import type { ZcodeRuntimeKind } from './zcode-runtime-resolution'
+import { zcodeSessionStorage } from './zcode-session-storage'
+import { resolveZcodeAppServer } from './zcode-app-server-launch'
+import { prepareZcodeInstructions } from './zcode-structured-instructions'
 
-export const ZCODE_APP_SERVER_ARGS = ['app-server', '--stdio'] as const
+type ZcodeLaunchBasis = {
+  record: AgentSessionRecord
+  permissionMode?: AgentChatPermissionChoice
+  readOnly: ReadOnlySessionMode | null
+  toolFree: boolean
+  launchDirectory: () => Promise<string>
+  environment: () => Promise<Record<string, string>>
+  commandSettings: () => StructuredAgentCommandSettings
+  instructions: () => Promise<string | null>
+  toolServers: (cachedOnly: boolean) => Promise<SessionMcpTools>
+}
 
-/**
- * Parse a model option value (`providerId/modelId`) back into a session/create selection.
- * Values without the separator are not zcode selections and launch with zcode's own default.
- */
-export function parseZcodeModelOption(value: string): ZcodeLaunchModel | null {
-  const separator = value.indexOf('/')
-  if (separator <= 0 || separator === value.length - 1) {
-    return null
+type ZcodeLaunchIdentity = {
+  providerHandle?: AgentSessionProviderHandle | null
+}
+
+export type ZcodeStructuredResolvedLaunch = {
+  command: string
+  args: string[]
+  runtimeKind: ZcodeRuntimeKind
+  account?: ZcodeAccount
+  /** Preferences this build refuses, so Orca must not send them. */
+  unknownPreferences?: readonly ZcodeNewerPreference[]
+  instructions?: string
+  cwd: string
+  env: Record<string, string>
+  envToDelete: string[]
+  resumeSessionId: string | null
+  forkedFromSessionId: string | null
+  initialModel?: string
+  initialEffort?: string
+  initialInteractionMode?: string
+  permissionMode?: AgentChatPermissionChoice
+  readOnly: ReadOnlySessionMode | null
+  mcpServers: ZcodeSessionMcpServer[]
+  release?: () => Promise<void>
+}
+
+export function zcodeStructuredLaunchPart() {
+  return async (basis: ZcodeLaunchBasis, identity: ZcodeLaunchIdentity) => {
+    const cwd = await basis.launchDirectory()
+    const environment = await basis.environment()
+    const commandSettings = basis.commandSettings()
+    const {
+      env: serverEnv,
+      envToDelete,
+      ...server
+    } = await resolveZcodeAppServer(environment, commandSettings)
+
+    const instructions = await prepareZcodeInstructions(cwd, await basis.instructions())
+    const tools = basis.readOnly ? SessionMcpTools.none : await basis.toolServers(false)
+    const mcpServers = zcodeBotMcpServers(tools)
+
+    // Isolate tool-free (tidy-up) runs in a throwaway ZCODE_STORAGE_DIR so they never pollute user history.
+    let scratchStorageDir: string | null = null
+    if (basis.toolFree) {
+      scratchStorageDir = await mkdtemp(join(tmpdir(), 'orca-zcode-toolfree-'))
+    }
+
+    const storageEnv = scratchStorageDir
+      ? {
+          ZCODE_STORAGE_DIR: scratchStorageDir,
+          ZCODE_SESSION_DB_PATH: join(scratchStorageDir, 'db.sqlite')
+        }
+      : zcodeSessionStorage(basis.record.accountHome, environment)
+    const env = withSessionMcpToolsEnv(
+      {
+        ...serverEnv,
+        ...storageEnv
+      },
+      tools
+    )
+
+    const head = agentSessionProviderHandleChainHead(basis.record.providerHandleChain)?.handle
+    const pendingFork = basis.record.rewind?.providerFork
+    const resumeFromFork =
+      pendingFork && pendingFork.replacesSessionId === head?.nativeId ? pendingFork.sessionId : null
+    const resumeSessionId =
+      resumeFromFork ?? head?.nativeId ?? identity.providerHandle?.nativeId ?? null
+    const forkedFromSessionId = resumeFromFork && pendingFork ? pendingFork.sourceSessionId : null
+
+    const savedOptions = basis.record.options ?? {}
+
+    return {
+      env,
+      inheritedEnvToDelete: envToDelete,
+      launch: {
+        ...server,
+        instructions,
+        resumeSessionId,
+        forkedFromSessionId,
+        ...(savedOptions.model ? { initialModel: savedOptions.model } : {}),
+        ...(savedOptions.effort ? { initialEffort: savedOptions.effort } : {}),
+        ...(savedOptions.interactionMode
+          ? { initialInteractionMode: savedOptions.interactionMode }
+          : {}),
+        ...(basis.permissionMode ? { permissionMode: basis.permissionMode } : {}),
+        readOnly: basis.readOnly,
+        mcpServers,
+        ...(scratchStorageDir
+          ? {
+              release: async () => {
+                await rm(scratchStorageDir!, { recursive: true, force: true }).catch(() => {})
+              }
+            }
+          : {})
+      }
+    }
   }
-  const providerId = value.slice(0, separator)
-  const modelId = value.slice(separator + 1)
-  return /^[a-z0-9:_-]+$/i.test(providerId) && /^[A-Za-z0-9._-]+$/.test(modelId)
-    ? { providerId, modelId }
-    : null
-}
-
-export function formatZcodeModelOption(model: { providerId: string; modelId: string }): string {
-  return `${model.providerId}/${model.modelId}`
-}
-
-/**
- * ZCode desktop's own runtime env (ZCODE_SESSION_ID, ZCODE_BASE_URL, …) leaks into every process
- * it hosts. A chat backend that inherits them boots as a managed desktop surface — its
- * session/create schema differs and the push is refused — so a headless chat strips them all,
- * keeping only user-set overrides and the provider tables the launch adds itself.
- */
-/**
- * The ZCODE_* variables a desktop parent may legitimately hand down (its own home and the
- * credential seal); every other ZCODE_* key is stripped from the child environment.
- */
-export const ZCODE_INHERITED_ENV_KEEP = new Set(['ZCODE_HOME', 'ZCODE_CREDENTIAL_SECRET'])
-
-/**
- * The inherited desktop runtime keys a zcode child must not see. The managed spawn merges the
- * process environment beneath `launch.env` and applies `envToDelete` after that merge, so the
- * scan must cover the same base the spawn merges (process env included — an agent-resolved
- * environment may have dropped keys the child would still inherit) and keys the launch itself
- * sets must stay off this list.
- */
-export function zcodeDesktopEnvKeys(
-  environment: NodeJS.ProcessEnv,
-  launchEnv?: Readonly<Record<string, string>>
-): string[] {
-  return Object.keys({ ...process.env, ...environment }).filter(
-    (key) =>
-      key.startsWith('ZCODE_') &&
-      !ZCODE_INHERITED_ENV_KEEP.has(key) &&
-      (launchEnv === undefined || launchEnv[key] === undefined)
-  )
 }

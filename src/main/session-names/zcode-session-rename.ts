@@ -1,14 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
+import { join } from 'node:path'
+import type { AgentSessionAccountHome } from '#shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type { AgentSessionRenameOutcome } from '#shared/session-groups/session-names'
 import type { StructuredAgentCommandSettings } from '../native-chat/agent-launch/structured-agent-command-resolution'
-import { spawnZcodeAppServerConnection } from '../zcode/app-server/zcode-app-server-connection'
-import type {
-  ZcodeAppServerConnection,
-  ZcodeAppServerServerRequest
-} from '../zcode/app-server/zcode-app-server-connection-types'
-import { zcodeHeadlessLaunch } from '../zcode/structured/launch/zcode-headless-launch'
-import { zcodeDesktopEnvKeys } from '../zcode/structured/launch/zcode-structured-launch-resolution'
+import { withDisposableZcodeBackend } from '../zcode/structured/conversation/zcode-conversation-copy'
+import { zcodeStorageHome } from '../zcode/structured/launch/zcode-session-storage'
 
 const RENAME_TIMEOUT_MS = 20_000
 // ZCode answers this for a session its store does not hold.
@@ -19,43 +16,39 @@ export async function renameZcodeSession(input: {
   sessionId: string
   name: string
   environment: NodeJS.ProcessEnv
+  accountHome?: AgentSessionAccountHome
   commandSettings?: StructuredAgentCommandSettings
 }): Promise<AgentSessionRenameOutcome> {
-  const launch = await zcodeHeadlessLaunch(input.environment, {
-    commandSettings: input.commandSettings
-  })
-  const early: ZcodeAppServerServerRequest[] = []
-  let ready: ZcodeAppServerConnection | null = null
-  const connection = await spawnZcodeAppServerConnection(
+  return withDisposableZcodeBackend(
     {
-      command: launch.command,
-      args: launch.args,
-      cwd: input.environment.HOME ?? homedir(),
-      env: launch.env,
-      envToDelete: zcodeDesktopEnvKeys(input.environment, launch.env)
+      resolveEnvironment: async () =>
+        Object.fromEntries(
+          Object.entries(input.environment).filter(
+            (entry): entry is [string, string] => entry[1] !== undefined
+          )
+        ),
+      resolveCommandSettings: () => input.commandSettings ?? {}
     },
-    { onServerRequest: (ask) => (ready ? answer(ready, ask) : early.push(ask)) }
-  )
-  ready = connection
-  early.splice(0).forEach((ask) => answer(connection, ask))
-  try {
-    return readOutcome(
-      await connection.request(
-        'v4/command',
-        {
-          commandId: randomUUID(),
-          clientId: 'orca',
-          sessionId: input.sessionId,
-          type: 'renameSession',
-          payload: { title: input.name },
-          issuedAt: Date.now()
-        },
-        { timeoutMs: RENAME_TIMEOUT_MS }
+    input.environment.HOME ?? input.environment.USERPROFILE ?? homedir(),
+    // History-list renames are admitted only for the default database.
+    input.accountHome ?? zcodeStorageHome(join(homedir(), '.zcode')),
+    undefined,
+    async (connection) =>
+      readOutcome(
+        await connection.request(
+          'v4/command',
+          {
+            commandId: randomUUID(),
+            clientId: 'orca',
+            sessionId: input.sessionId,
+            type: 'renameSession',
+            payload: { title: input.name },
+            issuedAt: Date.now()
+          },
+          { timeoutMs: RENAME_TIMEOUT_MS }
+        )
       )
-    )
-  } finally {
-    await connection.close().catch(() => undefined)
-  }
+  )
 }
 
 function readOutcome(reply: unknown): AgentSessionRenameOutcome {
@@ -68,16 +61,4 @@ function readOutcome(reply: unknown): AgentSessionRenameOutcome {
     reason: reasonCode === NOT_FOUND_REASON ? 'not-found' : 'error',
     error: String(message ?? reasonCode ?? 'ZCode did not rename the session.')
   }
-}
-
-function answer(connection: ZcodeAppServerConnection, ask: ZcodeAppServerServerRequest): void {
-  if (ask.method === 'session/requestRuntimePreferences') {
-    connection.respond(ask.id, {
-      nativeSearchEnhancementsEnabled: false,
-      memoryEnabled: false,
-      askUserQuestionAutoResolutionEnabled: false
-    })
-    return
-  }
-  connection.respondWithError(ask.id, -32601, `Orca does not answer ${ask.method}`)
 }

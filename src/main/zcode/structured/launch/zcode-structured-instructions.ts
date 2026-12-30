@@ -1,30 +1,86 @@
-// ZCode takes standing instructions from no channel of its own: it reads the folder's AGENTS.md into
-// its prompt each time a session starts, a resumed one included, and again after each compaction; a
-// running session keeps what it read until then (checked live on zcode 0.18.0). Every launch rewrites
-// the file with the current text. It is the one instructions file ZCode reads in a folder, and other
-// agents read AGENTS.md too: a chat on one of those in the same bot's home reads this copy as well
-// as the instructions its own launch passes it.
-import { writeFolderContextFile } from '../../../acp/launch/acp-folder-context-file'
+import { removeFolderContextFile } from '../../../acp/launch/acp-folder-context-file'
+import type { ZcodeInputIdentity } from '../timeline/zcode-timeline-translator'
 
-// The most ZCode reads of one instructions file; past it the rest is cut off, not refused (checked
-// live on zcode 0.18.0: a marker past that byte never reaches the model).
-const ZCODE_INSTRUCTIONS_FILE_MAX_BYTES = 100 * 1024
+const MAX_INSTRUCTION_BYTES = 100 * 1024
 
-const NOT_WRITTEN =
-  "Orca couldn't write this chat's instructions into the folder's AGENTS.md, which is where ZCode reads them, so it did not start without them."
-
-/**
- * Writes `text` as Orca's part of `cwd`'s AGENTS.md. Throws when ZCode would not read all of it: a
- * link in the way, or a file past its limit, since a chat that lost part of its rules must not run.
- */
-export async function writeZcodeInstructions(cwd: string, text: string): Promise<void> {
-  const bytes = await writeFolderContextFile(cwd, 'AGENTS.md', 'ZCode', text)
-  if (bytes === null) {
-    throw new Error(NOT_WRITTEN)
+export class ZcodeSessionInstructions {
+  private context = new AbortController()
+  private delivered = false
+  private written = new WeakSet<ZcodeInputIdentity>()
+  private sending?: {
+    input: ZcodeInputIdentity
+    done: PromiseWithResolvers<void>
   }
-  if (bytes > ZCODE_INSTRUCTIONS_FILE_MAX_BYTES) {
+
+  constructor(private readonly text: string) {}
+
+  get signal(): AbortSignal {
+    return this.context.signal
+  }
+
+  get prefix(): string {
+    return this.delivered ? '' : this.text
+  }
+
+  pendingBefore(input: ZcodeInputIdentity): Promise<void> | undefined {
+    return this.sending?.input === input ? undefined : this.sending?.done.promise
+  }
+
+  beginDelivery(input: ZcodeInputIdentity): boolean {
+    if (this.sending) {
+      return this.sending.input === input
+    }
+    if (!this.delivered) {
+      this.sending = { input, done: Promise.withResolvers<void>() }
+    }
+    return true
+  }
+
+  markWritten(input: ZcodeInputIdentity): void {
+    if (this.sending?.input === input) {
+      this.written.add(input)
+    }
+  }
+
+  finishDelivery(input: ZcodeInputIdentity, confirmed: boolean): void {
+    if (this.sending?.input === input) {
+      this.sending.done.resolve()
+      this.sending = undefined
+    }
+    // A matching event can confirm delivery after a lost reply, but never across compaction.
+    if (confirmed && !this.delivered && this.written.has(input)) {
+      this.delivered = true
+      if (this.sending && !this.written.has(this.sending.input)) {
+        this.invalidateQueued()
+      }
+    }
+  }
+
+  compacted(): void {
+    this.delivered = false
+    // An unwritten input keeps its place while it goes back through host admission.
+    if (this.sending && this.written.has(this.sending.input)) {
+      this.finishDelivery(this.sending.input, false)
+    }
+    this.written = new WeakSet()
+    this.invalidateQueued()
+  }
+
+  private invalidateQueued(): void {
+    const previous = this.context
+    this.context = new AbortController()
+    previous.abort()
+  }
+}
+
+export async function prepareZcodeInstructions(cwd: string, text: string | null) {
+  if (text && Buffer.byteLength(text) > MAX_INSTRUCTION_BYTES) {
     throw new Error(
-      `ZCode reads only the first ${ZCODE_INSTRUCTIONS_FILE_MAX_BYTES / 1024} KB of the folder's AGENTS.md, and the one in ${cwd} is larger, so this chat's instructions would be cut off. Shorten that file; the chat did not start without them.`
+      "This chat's instructions exceed ZCode's 100 KB limit. Shorten them before starting the chat."
     )
   }
+
+  // Older Orca builds left ZCode's managed block in the shared workspace.
+  await removeFolderContextFile(cwd, 'AGENTS.md', 'ZCode')
+  return text ? `<orca_context>\n${text}\n</orca_context>\n\n` : undefined
 }

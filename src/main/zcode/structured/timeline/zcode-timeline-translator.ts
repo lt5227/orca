@@ -1,346 +1,356 @@
-import type {
-  AgentSessionContextUsage,
-  AgentSessionTokenUsage
-} from '#shared/agent-session/conversation-context/agent-session-context-usage'
-import type { NativeChatBlock } from '#shared/native-chat/native-chat-types'
 import {
   agentSessionFailureFact,
   providerDiagnostic
 } from '#shared/agent-session/failures/agent-session-failure'
 import { agentSessionFailureWords } from '#shared/agent-session/failures/agent-session-failure-words'
+import type { AgentSessionContextUsage } from '#shared/agent-session/conversation-context/agent-session-context-usage'
+import { AGENT_SESSION_MODEL_SWITCHED_PRESENTATION } from '#shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch'
 import type { ProviderTimelineEvent } from '../../../native-chat/agent-session-timeline/provider-timeline-event'
-import { zcodeModelStreamingEvents, zcodeToolUpdatedEvents } from './zcode-tool-stream-translation'
-import { ZcodeGoalTracker, zcodeGoalSetEvents } from './zcode-goal-events'
-import { ZcodeTurnAttribution } from './zcode-turn-attribution'
+import type { ZcodeSubagentTracker } from './zcode-subagents'
+import { ZcodeToolStreamTranslator } from './zcode-tool-stream-translation'
+import {
+  asJsonRecord as asRecord,
+  readNonEmptyString as readString
+} from '../../app-server/zcode-json-record'
 
-// zcode session events → provider timeline events. One turn runs at a time; `turn.started`
-// names its input (the provider echo that proves a send landed) and later events carry no
-// turn id, so the translator tracks the current turn by its first id-bearing frame.
-
-export type ZcodeTimelineTranslatorOptions = {
-  providerSessionId: string
+function readNumber(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
 }
 
-type TurnStartedPayload = {
-  input?: unknown
-  messageId?: unknown
-  queryId?: unknown
-  foregroundExecutionId?: unknown
-  inputSource?: unknown
+export type ZcodeInputIdentity = { clientMessageId: string; providerMessageId: string | null }
+
+type PendingSend = { identity: ZcodeInputIdentity; text: string; requestedAt: number }
+
+export type ZcodeTranslatedEventResult = {
+  events: ProviderTimelineEvent[]
+  settledSend?: ZcodeInputIdentity
+  turnEnded?: boolean
+  shouldRefreshSubagents?: boolean
+  shouldWithdrawPromptRequestId?: string
 }
 
 export class ZcodeTimelineTranslator {
-  readonly providerSessionId: string
-  /** The provider key of the turn currently open, if any. */
+  private readonly tools = new ZcodeToolStreamTranslator()
   private openTurnKey: string | null = null
-  /** Sends awaiting their provider echo, by the exact input text sent. */
-  private readonly inFlight: { clientMessageId: string; text: string }[] = []
-  /** Each turn key's provider input message id — the fork/rewind anchor session/messages matches. */
-  private readonly turnInputMessageIds = new Map<string, string>()
-  private readonly attribution = new ZcodeTurnAttribution()
-  private readonly goals = new ZcodeGoalTracker()
+  private readonly inFlight: PendingSend[] = []
+  private modelSwitchNotedInTurn = false
+  private lastRoutedModel: string | null = null
 
-  constructor(options: ZcodeTimelineTranslatorOptions) {
-    this.providerSessionId = options.providerSessionId
+  constructor(
+    readonly providerSessionId: string,
+    private readonly subagents: ZcodeSubagentTracker
+  ) {}
+
+  beginSend(identity: ZcodeInputIdentity, text: string, requestedAt: number): void {
+    this.inFlight.push({ identity, text, requestedAt })
   }
 
-  /** Arms a send so the next matching provider echo settles it. */
-  beginSend(clientMessageId: string, text: string): void {
-    this.inFlight.push({ clientMessageId, text })
-  }
-
-  /** A send that never became a turn leaves the in-flight roster. */
   forgetSend(clientMessageId: string): void {
-    const index = this.inFlight.findIndex((send) => send.clientMessageId === clientMessageId)
-    if (index !== -1) {
-      this.inFlight.splice(index, 1)
+    const idx = this.inFlight.findIndex(
+      (entry) => entry.identity.clientMessageId === clientMessageId
+    )
+    if (idx !== -1) {
+      this.inFlight.splice(idx, 1)
     }
   }
 
-  get currentTurnKey(): string | null {
-    return this.openTurnKey
-  }
-
-  /** Journals a goal change Orca itself made (pause/resume/clear); zcode emits no event for one. */
-  /** Journals a goal change Orca itself made; zcode announces none, so the change is the row. */
-  goalChange = (
-    change: { kind: 'status'; status: 'active' | 'paused' } | { kind: 'clear' },
-    at: number,
-    confirmed?: { goal: Record<string, unknown> | null }
-  ): ProviderTimelineEvent[] =>
-    this.goals.changeEvents(this.providerSessionId, change, at, confirmed)
-
-  /** The provider input message id a settled send's turn anchored on, for its rewind identity. */
-  inputMessageIdOf(turnKey: string | null): string | null {
-    return turnKey !== null ? (this.turnInputMessageIds.get(turnKey) ?? null) : null
-  }
-
-  private join(turnKey: string | null): { thread: string; turn?: string } {
-    return {
-      thread: this.providerSessionId,
-      ...(turnKey ? { turn: turnKey } : {})
+  noteRoutedModel(modelId: string, at: number): ProviderTimelineEvent[] {
+    const previous = this.lastRoutedModel
+    this.lastRoutedModel = modelId
+    if (!previous || previous === modelId || this.modelSwitchNotedInTurn) {
+      return []
     }
+    this.modelSwitchNotedInTurn = true
+    return [
+      {
+        type: 'item.close',
+        item: `model-switch:${this.openTurnKey ?? at}:${modelId}`,
+        join: {
+          thread: this.providerSessionId,
+          ...(this.openTurnKey ? { turn: this.openTurnKey } : {})
+        },
+        body: {
+          kind: 'status',
+          presentation: AGENT_SESSION_MODEL_SWITCHED_PRESENTATION,
+          text: `Switched model to ${modelId}`
+        }
+      }
+    ]
   }
 
-  /** Translate one `session/event` notification into timeline events. */
-  sessionEvent(type: string, payload: unknown, at: number): ProviderTimelineEvent[] {
+  sessionEvent(type: string, payload: unknown, at: number): ZcodeTranslatedEventResult {
     switch (type) {
       case 'turn.started':
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: zcode app-server frames and provider responses own these payload shapes.
-        return this.turnStarted(payload as TurnStartedPayload, at)
+        return this.onTurnStarted(payload, at)
       case 'model.streaming':
-        return zcodeModelStreamingEvents(payload, this.openTurnKey, this.providerSessionId)
-      case 'tool.updated':
-        return zcodeToolUpdatedEvents(payload, this.openTurnKey, this.providerSessionId)
+        return {
+          events: this.tools.modelStreaming(payload, this.openTurnKey, this.providerSessionId)
+        }
+      case 'tool.updated': {
+        const res = this.tools.toolUpdated(
+          payload,
+          this.openTurnKey,
+          this.providerSessionId,
+          this.subagents,
+          at
+        )
+        return {
+          events: res.events,
+          shouldRefreshSubagents: res.subagentToolSettled
+        }
+      }
       case 'turn.completed':
-        return this.turnCompleted(payload, at)
+        return this.onTurnCompleted(payload, at)
       case 'turn.failed':
-        return this.turnFailed(payload, at)
+        return this.onTurnFailed(payload, at)
       case 'turn.steerDrained':
-        return this.steerDrained(payload, at)
-      case 'goalSet':
-        this.goals.noteSetFromPayload(payload, at)
-        return zcodeGoalSetEvents(this.providerSessionId, payload, at)
+        return this.onSteerDrained(payload, at)
+      case 'permission.resolved': {
+        const rec = asRecord(payload)
+        const requestId = readString(rec?.requestId)
+        return {
+          events: [],
+          ...(requestId ? { shouldWithdrawPromptRequestId: requestId } : {})
+        }
+      }
+      case 'session.updated':
+        return this.onSessionUpdated(payload, at)
       default:
-        return []
+        return { events: [] }
     }
   }
 
-  /** Non-event frames worth a bounded fallback row; known bookkeeping frames translate to nothing. */
-  frame(kind: string, payload: unknown): ProviderTimelineEvent[] {
-    if (kind === 'session.titleUpdated' || kind === 'session.updated' || this.isNoise(kind)) {
+  contextUsageFromSnapshot(snapshot: unknown, at: number): ProviderTimelineEvent[] {
+    const rec = asRecord(snapshot)
+    const runtime = asRecord(rec?.runtime)
+    const ctx = asRecord(runtime?.contextUsage)
+    const size = readNumber(ctx?.size)
+    const used = readNumber(ctx?.used)
+    if (!size || size <= 0) {
       return []
+    }
+    const cache = asRecord(ctx?.cache)
+    const cacheRead = readNumber(cache?.cacheReadTokens) ?? 0
+    const cacheWrite = readNumber(cache?.cacheWriteTokens) ?? 0
+    const rawInput = readNumber(cache?.inputTokens) ?? used ?? 0
+    const usage: AgentSessionContextUsage = {
+      window: { tokens: size, capturedAt: at },
+      ...(used !== undefined && used > 0
+        ? {
+            used: {
+              kind: 'estimate',
+              usage: {
+                inputTokens: Math.max(0, rawInput - cacheRead - cacheWrite),
+                cacheCreationInputTokens: cacheWrite,
+                cacheReadInputTokens: cacheRead,
+                outputTokens: 0
+              },
+              capturedAt: at
+            }
+          }
+        : {})
     }
     return [
-      { type: 'provider.frame', frameKind: kind, payload, join: { thread: this.providerSessionId } }
+      {
+        type: 'context.usage',
+        usage,
+        join: {
+          thread: this.providerSessionId,
+          ...(this.openTurnKey ? { turn: this.openTurnKey } : {})
+        }
+      }
     ]
   }
 
-  /**
-   * High-frequency backend chatter (telemetry, process samples, hook descriptors). Every frame
-   * the assembler admits releases the open text stream, so letting these through would split the
-   * reply into one journal row per delta and the settled turn would fold away all but the last.
-   */
-  private isNoise(kind: string): boolean {
-    return (
-      kind === 'state.updated' ||
-      kind === 'startup/storageState' ||
-      kind.startsWith('v4/') ||
-      kind.startsWith('computer-use/') ||
-      kind.startsWith('process/')
-    )
-  }
-
-  /** Context facts from the session projection and state pushes. */
-  contextUsage(usage: unknown, contextWindow: unknown, at: number): ProviderTimelineEvent[] {
-    const tokens = readTokenUsage(usage)
-    const window = typeof contextWindow === 'number' && contextWindow > 0 ? contextWindow : null
-    if (!tokens && !window) {
-      return []
-    }
-    const facts: AgentSessionContextUsage = {
-      ...(window ? { window: { tokens: window, capturedAt: at } } : {}),
-      ...(tokens ? { used: { kind: 'estimate', usage: tokens, capturedAt: at } } : {})
-    }
-    return [{ type: 'context.usage', usage: facts, join: { thread: this.providerSessionId } }]
-  }
-
-  private turnStarted(payload: TurnStartedPayload, at: number): ProviderTimelineEvent[] {
+  private onTurnStarted(payload: unknown, at: number): ZcodeTranslatedEventResult {
+    const rec = asRecord(payload)
     const turnKey =
-      readString(payload.queryId) ??
-      readString(payload.foregroundExecutionId) ??
-      readString(payload.messageId)
-    const inputMessageId = readString(payload.messageId)
-    const events: ProviderTimelineEvent[] = []
-    const inputText = readString(payload.input)
-    const isBackground = payload.inputSource === 'background_task'
-    if (turnKey !== null && inputMessageId !== null) {
-      this.turnInputMessageIds.set(turnKey, inputMessageId)
-    }
-    this.attribution.started(inputMessageId, turnKey, isBackground)
-    if (this.openTurnKey === null) {
-      this.openTurnKey = turnKey
-      events.push({ type: 'turn.open', ...(turnKey ? { turn: turnKey } : {}), at })
-    } else if (turnKey && !isBackground) {
-      this.openTurnKey = turnKey
-      events.push({ type: 'turn.open', turn: turnKey, at })
-    }
-    if (inputText && !isBackground) {
-      const turn = this.openTurnKey ?? turnKey
-      const settled = this.settleMatchingSend(inputText)
-      if (settled) {
-        events.push({
-          type: 'input.accepted',
-          clientMessageId: settled,
-          requestedAt: at,
-          providerMessageId: readString(payload.messageId) ?? undefined,
-          join: this.join(turn)
-        })
-      }
-      events.push({
-        type: 'item.open',
-        item: readString(payload.messageId) ?? `${turn ?? this.providerSessionId}:input`,
-        body: { kind: 'message', role: 'user', blocks: [textBlock(inputText)] },
-        join: this.join(turn)
+      readString(rec?.turnId) ??
+      readString(rec?.foregroundExecutionId) ??
+      readString(rec?.queryId) ??
+      readString(rec?.messageId) ??
+      `turn-${at}`
+    const inputMsgId = readString(rec?.messageId) ?? readString(rec?.inputId) ?? null
+
+    this.openTurnKey = turnKey
+    this.modelSwitchNotedInTurn = false
+    this.subagents.noteTurnStarted(at)
+
+    const events: ProviderTimelineEvent[] = [{ type: 'turn.open', turn: turnKey, at }]
+    const matched = this.claimInFlightSend(readString(rec?.input))
+    if (matched) {
+      matched.identity.providerMessageId = inputMsgId
+      events.unshift({
+        type: 'input.accepted',
+        clientMessageId: matched.identity.clientMessageId,
+        requestedAt: matched.requestedAt,
+        join: { thread: this.providerSessionId, turn: turnKey }
       })
     }
-    return events
+    return {
+      events,
+      ...(matched ? { settledSend: matched.identity } : {})
+    }
   }
 
-  private turnCompleted(payload: unknown, at: number): ProviderTimelineEvent[] {
-    const record = readRecord(payload)
-    const usage = usageEvent(readTokenUsage(record?.usage), at, this.providerSessionId)
-    // A background completion settles only its own turn — unless that turn had opened the idle
-    // foreground slot, in which case it closes the slot like any turn would.
-    const backgroundKey = this.attribution.settledBackgroundTurn(readString(record?.inputId))
-    if (backgroundKey !== null && backgroundKey !== this.openTurnKey) {
-      return usage
+  private onSteerDrained(payload: unknown, at: number): ZcodeTranslatedEventResult {
+    const rec = asRecord(payload)
+    const matched = this.claimInFlightSend(readString(rec?.input) ?? readString(rec?.content))
+    if (!matched) {
+      return { events: [] }
     }
-    const events: ProviderTimelineEvent[] = [
-      {
+    const inputMsgId = readString(rec?.messageId) ?? readString(rec?.inputId) ?? null
+    matched.identity.providerMessageId = inputMsgId
+    return {
+      events: [
+        {
+          type: 'input.accepted',
+          clientMessageId: matched.identity.clientMessageId,
+          requestedAt: matched.requestedAt || at,
+          join: {
+            thread: this.providerSessionId,
+            ...(this.openTurnKey ? { turn: this.openTurnKey } : {})
+          }
+        }
+      ],
+      settledSend: matched.identity
+    }
+  }
+
+  private onTurnCompleted(payload: unknown, at: number): ZcodeTranslatedEventResult {
+    const rec = asRecord(payload)
+    const turnKey = this.openTurnKey ?? readString(rec?.turnId)
+    const durationMs = readNumber(rec?.durationMs) ?? readNumber(rec?.duration)
+    const cancelled = readString(rec?.resultType) === 'cancelled'
+    const events: ProviderTimelineEvent[] = []
+    if (turnKey) {
+      events.push({
         type: 'turn.end',
-        ...(this.openTurnKey ? { turn: this.openTurnKey } : {}),
+        turn: turnKey,
         at,
-        state: 'completed',
-        outcome: record?.resultType === 'success' ? ('success' as const) : undefined,
-        ...(typeof record?.durationMs === 'number' ? { durationMs: record.durationMs } : {})
-      }
-    ]
-    if (usage.length > 0) {
-      events.push(usage[0]!)
+        state: cancelled ? 'interrupted' : 'completed',
+        outcome: cancelled ? 'cancellation' : 'success',
+        ...(durationMs !== undefined ? { durationMs } : {})
+      })
     }
     this.openTurnKey = null
-    return events
+    this.tools.reset()
+    return { events, turnEnded: true, shouldRefreshSubagents: true }
   }
 
-  private turnFailed(payload: unknown, at: number): ProviderTimelineEvent[] {
-    const record = readRecord(payload)
-    // A background failure that never held the foreground slot ends quietly.
-    const backgroundKey = this.attribution.settledBackgroundTurn(readString(record?.inputId))
-    if (backgroundKey !== null && backgroundKey !== this.openTurnKey) {
-      return []
-    }
+  private onTurnFailed(payload: unknown, at: number): ZcodeTranslatedEventResult {
+    const rec = asRecord(payload)
+    const turnKey = this.openTurnKey ?? readString(rec?.turnId)
+    const errorObj = asRecord(rec?.error)
     const message =
-      readString(readRecord(record?.error)?.message) ?? 'zcode ended this turn with an error.'
-    const failure = agentSessionFailureWords(
-      agentSessionFailureFact('providerRejected', {
-        detail: providerDiagnostic(message, 'person')
-      }),
-      { surface: 'row' }
-    )
-    const events: ProviderTimelineEvent[] = [
-      {
-        type: 'item.open',
-        item: `${this.openTurnKey ?? this.providerSessionId}:failure:${at}`,
-        body: { kind: 'status', text: failure.text, failure: failure.failure },
-        join: this.join(this.openTurnKey)
-      },
-      {
-        type: 'turn.end',
-        ...(this.openTurnKey ? { turn: this.openTurnKey } : {}),
-        at,
-        state: 'completed',
-        outcome: 'failure'
-      }
-    ]
-    this.openTurnKey = null
-    // Queued sends the failed turn carried stay in flight: a later echo still settles them.
-    return events
-  }
-
-  private steerDrained(payload: unknown, at: number): ProviderTimelineEvent[] {
-    const record = readRecord(payload)
-    const drained = Array.isArray(record?.drainedInputs) ? record.drainedInputs : []
+      readString(errorObj?.message) ??
+      readString(rec?.message) ??
+      readString(rec?.reason) ??
+      'Turn failed'
+    const cancelled = /abort|cancel|interrupt|stop/iu.test(message)
     const events: ProviderTimelineEvent[] = []
-    for (const [index, entry] of drained.entries()) {
-      const item = readRecord(entry)
-      const text = readString(item?.text)
-      if (!text) {
-        continue
-      }
-      const settled = this.settleMatchingSend(text)
-      // The batch index keeps two message-less steering rows distinct within one drain.
-      const itemId =
-        readString(item?.messageId) ??
-        `${this.openTurnKey ?? this.providerSessionId}:steer:${at}:${index}`
-      events.push({
-        type: 'item.open',
-        item: itemId,
-        body: { kind: 'message', role: 'user', blocks: [textBlock(text)] },
-        join: this.join(this.openTurnKey)
+
+    if (!cancelled) {
+      const fact = agentSessionFailureFact('providerResponseFailed', {
+        detail: providerDiagnostic(message, 'person')
       })
-      if (settled) {
-        events.push({
-          type: 'input.accepted',
-          clientMessageId: settled,
-          requestedAt: at,
-          // A steering send's own anchor differs from the turn's original input.
-          providerMessageId: readString(item?.messageId) ?? undefined,
-          join: this.join(this.openTurnKey)
-        })
+      events.push({
+        type: 'item.close',
+        item: `turn-error:${turnKey ?? at}`,
+        join: {
+          thread: this.providerSessionId,
+          ...(turnKey ? { turn: turnKey } : {})
+        },
+        body: {
+          kind: 'status',
+          ...agentSessionFailureWords(fact, { surface: 'row' })
+        }
+      })
+    }
+
+    if (turnKey) {
+      events.push({
+        type: 'turn.end',
+        turn: turnKey,
+        at,
+        state: cancelled ? 'interrupted' : 'completed',
+        outcome: cancelled ? 'cancellation' : 'failure'
+      })
+    }
+    this.openTurnKey = null
+    this.tools.reset()
+    return { events, turnEnded: true, shouldRefreshSubagents: true }
+  }
+
+  private onSessionUpdated(payload: unknown, at: number): ZcodeTranslatedEventResult {
+    const rec = asRecord(payload)
+    if (!rec) {
+      return { events: [] }
+    }
+    // SubagentSpawned / SubagentStopped map to session.updated in ZCode v3 protocol.
+    if (
+      readString(rec.childSessionId) ||
+      (readString(rec.parentToolCallId) && readString(rec.agentId))
+    ) {
+      this.subagents.observeLifecycleEvent(rec, at)
+      return { events: [], shouldRefreshSubagents: true }
+    }
+    // Context usage from model_complete events mapped to session.updated.
+    const contextWindow = readNumber(rec.contextWindow)
+    const usageRec = asRecord(rec.usage)
+    if (contextWindow && contextWindow > 0 && usageRec) {
+      const inputTokens = readNumber(usageRec.inputTokens) ?? readNumber(usageRec.input) ?? 0
+      const outputTokens = readNumber(usageRec.outputTokens) ?? readNumber(usageRec.output) ?? 0
+      const cacheRead =
+        readNumber(usageRec.cacheReadTokens) ??
+        readNumber(usageRec.cacheReadInputTokens) ??
+        readNumber(usageRec.cacheRead) ??
+        0
+      const cacheWrite =
+        readNumber(usageRec.cacheWriteTokens) ??
+        readNumber(usageRec.cacheCreationInputTokens) ??
+        readNumber(usageRec.cacheWrite) ??
+        0
+      if (inputTokens > 0 || cacheRead > 0 || cacheWrite > 0) {
+        return {
+          events: [
+            {
+              type: 'context.usage',
+              usage: {
+                window: { tokens: contextWindow, capturedAt: at },
+                used: {
+                  kind: 'estimate',
+                  usage: {
+                    inputTokens,
+                    cacheCreationInputTokens: cacheWrite,
+                    cacheReadInputTokens: cacheRead,
+                    outputTokens
+                  },
+                  capturedAt: at
+                }
+              },
+              join: {
+                thread: this.providerSessionId,
+                ...(this.openTurnKey ? { turn: this.openTurnKey } : {})
+              }
+            }
+          ]
+        }
       }
     }
-    return events
+    return { events: [] }
   }
 
-  /** The send whose exact text this echo carries, removing it from the roster. */
-  private settleMatchingSend(text: string): string | null {
-    const index = this.inFlight.findIndex((send) => send.text === text)
-    if (index === -1) {
-      return null
+  private claimInFlightSend(echoedText: string | undefined): PendingSend | undefined {
+    if (this.inFlight.length === 0) {
+      return undefined
     }
-    const [match] = this.inFlight.splice(index, 1)
-    return match!.clientMessageId
-  }
-}
-
-/** The context-usage fact row for a token reading, or nothing without one. */
-function usageEvent(
-  usage: AgentSessionTokenUsage | null,
-  at: number,
-  providerSessionId: string
-): ProviderTimelineEvent[] {
-  if (!usage) {
-    return []
-  }
-  return [
-    {
-      type: 'context.usage',
-      usage: { used: { kind: 'estimate', usage, capturedAt: at } },
-      join: { thread: providerSessionId }
+    if (echoedText !== undefined) {
+      const exact = this.inFlight.findIndex((entry) => entry.text.trim() === echoedText.trim())
+      if (exact !== -1) {
+        return this.inFlight.splice(exact, 1)[0]
+      }
     }
-  ]
-}
-
-/** Map a zcode usage object onto Orca's cache-exclusive token shape. */
-function readTokenUsage(usage: unknown): AgentSessionTokenUsage | null {
-  const record = readRecord(usage)
-  if (!record || typeof record.totalTokens !== 'number') {
-    return null
+    return this.inFlight.shift()
   }
-  const totalInput = typeof record.inputTokens === 'number' ? record.inputTokens : 0
-  const cacheRead = typeof record.cacheReadTokens === 'number' ? record.cacheReadTokens : 0
-  const cacheWrite = typeof record.cacheWriteTokens === 'number' ? record.cacheWriteTokens : 0
-  return {
-    // zcode's inputTokens is cache-INCLUSIVE; Orca's excludes cache.
-    inputTokens: Math.max(0, totalInput - cacheRead - cacheWrite),
-    cacheCreationInputTokens: cacheWrite,
-    cacheReadInputTokens: cacheRead,
-    outputTokens: typeof record.outputTokens === 'number' ? record.outputTokens : 0
-  }
-}
-
-function textBlock(text: string): NativeChatBlock {
-  return { type: 'text', text }
-}
-
-function readRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: zcode app-server frames and provider responses own these payload shapes.
-      (value as Record<string, unknown>)
-    : null
-}
-
-function readString(value: unknown): string | null {
-  return typeof value === 'string' && value.length > 0 ? value : null
 }
