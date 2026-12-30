@@ -24,6 +24,93 @@ import { useTeamRoomActions } from './use-team-room-actions'
 
 const ROOM_DRAG = 'application/x-orca-team-room'
 
+function useRoomExpansion() {
+  const [collapsed, setCollapsed] = useState(() => new Set(['archive']))
+
+  function toggle(id: string): void {
+    setCollapsed((previous) => {
+      const next = new Set(previous)
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+      return next
+    })
+  }
+
+  function reveal(folder?: BotRoomGroup): void {
+    setCollapsed((previous) => {
+      const next = new Set(previous)
+      next.delete('all')
+      if (folder) {
+        next.delete(folder.id)
+      }
+      if (folder?.parentId) {
+        next.delete(folder.parentId)
+      }
+      return next
+    })
+  }
+
+  return { collapsed, toggle, reveal }
+}
+
+function useRoomDrag(offline: boolean, move: ReturnType<typeof useTeamRoomActions>['move']) {
+  const [dragging, setDragging] = useState<string | null>(null)
+  const [over, setOver] = useState<string | null>(null)
+
+  function clear(): void {
+    setDragging(null)
+    setOver(null)
+  }
+
+  function source(roomId: string) {
+    return {
+      draggable: !offline,
+      onDragStart(event: React.DragEvent<HTMLButtonElement>) {
+        event.stopPropagation()
+        event.dataTransfer.effectAllowed = 'move'
+        event.dataTransfer.setData(ROOM_DRAG, roomId)
+        setDragging(roomId)
+      },
+      onDragEnd: clear
+    }
+  }
+
+  function target(folder: BotRoomGroup, archived: boolean) {
+    const canDrop = !offline && !archived && dragging !== null && !folder.roomIds.includes(dragging)
+    return {
+      onDragOver(event: React.DragEvent<HTMLDivElement>) {
+        if (!canDrop || !event.dataTransfer.types.includes(ROOM_DRAG)) {
+          return
+        }
+        event.preventDefault()
+        event.dataTransfer.dropEffect = 'move'
+        setOver(folder.id)
+      },
+      onDragLeave(event: React.DragEvent<HTMLDivElement>) {
+        if (!(
+          event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)
+        )) {
+          setOver(null)
+        }
+      },
+      onDrop(event: React.DragEvent<HTMLDivElement>) {
+        if (!canDrop || event.dataTransfer.getData(ROOM_DRAG) !== dragging) {
+          return
+        }
+        event.preventDefault()
+        event.stopPropagation()
+        clear()
+        void move(dragging, folder.id)
+      }
+    }
+  }
+
+  return { over, source, target }
+}
+
 export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Element {
   const t = useTranslate()
   const offline = useBotHostOffline(group.hostId)
@@ -42,33 +129,9 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
     }
   )
   const tree = teamRoomTree(group)
-  const [collapsed, setCollapsed] = useState(() => new Set(['archive']))
-  const [dragging, setDragging] = useState<string | null>(null)
-  const [over, setOver] = useState<string | null>(null)
-  function toggle(id: string): void {
-    setCollapsed((previous) => {
-      const next = new Set(previous)
-      if (next.has(id)) {
-        next.delete(id)
-      } else {
-        next.add(id)
-      }
-      return next
-    })
-  }
-  const actions = useTeamRoomActions(group, (folder) => {
-    setCollapsed((previous) => {
-      const next = new Set(previous)
-      next.delete('all')
-      if (folder) {
-        next.delete(folder.id)
-      }
-      if (folder?.parentId) {
-        next.delete(folder.parentId)
-      }
-      return next
-    })
-  })
+  const { collapsed, toggle, reveal } = useRoomExpansion()
+  const actions = useTeamRoomActions(group, reveal)
+  const drag = useRoomDrag(offline, actions.move)
   const add = t('sessionGroups.newIteration', 'New Group')
 
   function roomRow(room: TeamRoom, folder?: BotRoomGroup): React.JSX.Element {
@@ -84,23 +147,13 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
         )}
       >
         <Button
-          variant="ghost"
-          size="xs"
+          variant="ghost-inset"
+          size="menu-row"
           aria-current={active ? 'page' : undefined}
           title={room.label}
-          className="h-7 min-w-0 flex-1 justify-start gap-2 px-2 font-normal"
+          className="min-w-0 flex-1"
           onClick={() => void actions.open(room)}
-          draggable={!offline}
-          onDragStart={(event) => {
-            event.stopPropagation()
-            event.dataTransfer.effectAllowed = 'move'
-            event.dataTransfer.setData(ROOM_DRAG, room.id)
-            setDragging(room.id)
-          }}
-          onDragEnd={() => {
-            setDragging(null)
-            setOver(null)
-          }}
+          {...drag.source(room.id)}
         >
           <Icon className="size-3.5 shrink-0 text-muted-foreground" />
           <span className="truncate">{room.label}</span>
@@ -123,7 +176,6 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
     const expanded = !collapsed.has(folder.id)
     const Icon = expanded ? FolderOpen : Folder
     const count = rooms.length + children.reduce((sum, child) => sum + child.rooms.length, 0)
-    const canDrop = !offline && !archived && dragging !== null && !folder.roomIds.includes(dragging)
     const start = t('sessionGroups.newSessionTitle', 'New Session in “{{name}}”', {
       name: folder.name
     })
@@ -132,41 +184,16 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
         <div
           className={cn(
             'group/row flex items-center rounded-md hover:bg-accent',
-            over === folder.id && 'bg-accent ring-1 ring-inset ring-ring'
+            drag.over === folder.id && 'bg-accent ring-1 ring-inset ring-ring'
           )}
-          onDragOver={(event) => {
-            if (!canDrop || !event.dataTransfer.types.includes(ROOM_DRAG)) {
-              return
-            }
-            event.preventDefault()
-            event.dataTransfer.dropEffect = 'move'
-            setOver(folder.id)
-          }}
-          onDragLeave={(event) => {
-            if (!(
-              event.relatedTarget instanceof Node &&
-              event.currentTarget.contains(event.relatedTarget)
-            )) {
-              setOver(null)
-            }
-          }}
-          onDrop={(event) => {
-            if (!canDrop || event.dataTransfer.getData(ROOM_DRAG) !== dragging) {
-              return
-            }
-            event.preventDefault()
-            event.stopPropagation()
-            setOver(null)
-            setDragging(null)
-            void actions.move(dragging, folder.id)
-          }}
+          {...drag.target(folder, archived)}
         >
           <Button
-            variant="ghost"
-            size="xs"
+            variant="ghost-inset"
+            size="toolbar"
             aria-expanded={expanded}
             title={folder.name}
-            className="h-7 min-w-0 flex-1 justify-start gap-1.5 px-1"
+            className="min-w-0 flex-1 justify-start"
             onClick={() => toggle(folder.id)}
           >
             <ChevronRight
@@ -178,11 +205,10 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
           </Button>
           {!archived && (
             <Button
-              variant="ghost"
+              variant="ghost-muted-inset"
               size="icon-xs"
               title={start}
               aria-label={start}
-              className="text-muted-foreground"
               onClick={() => actions.start(folder)}
             >
               <Plus />
@@ -222,22 +248,21 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
     >
       <div className="flex items-center">
         <Button
-          variant="ghost"
-          size="xs"
+          variant="ghost-muted-inset"
+          size="toolbar"
           aria-expanded={!collapsed.has('all')}
-          className="h-7 flex-1 justify-start gap-1.5 px-1 text-muted-foreground"
+          className="flex-1 justify-start"
           onClick={() => toggle('all')}
         >
           <ChevronRight className={cn('size-3', !collapsed.has('all') && 'rotate-90')} />
           {t('sessionGroups.groupsView', 'Session Groups')}
         </Button>
         <Button
-          variant="ghost"
+          variant="ghost-muted-inset"
           size="icon-xs"
           title={add}
           aria-label={add}
           disabled={offline}
-          className="text-muted-foreground"
           onClick={() => actions.create()}
         >
           <FolderPlus className="size-3.5" />
@@ -259,9 +284,9 @@ export function TeamRoomGroups({ group }: { group: BotGroup }): React.JSX.Elemen
           {tree.archived.length > 0 && (
             <>
               <Button
-                variant="ghost"
-                size="xs"
-                className="w-full justify-start gap-2 text-muted-foreground"
+                variant="ghost-muted-inset"
+                size="menu-row"
+                className="w-full"
                 aria-expanded={!collapsed.has('archive')}
                 onClick={() => toggle('archive')}
               >

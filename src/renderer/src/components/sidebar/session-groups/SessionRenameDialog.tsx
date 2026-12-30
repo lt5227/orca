@@ -9,7 +9,7 @@ import {
   nameGivenInOrca
 } from '#shared/session-groups/session-names'
 import { agentMissedName, renameSession, type SessionToRename } from './session-group-rename'
-import { SessionGroupNameDialog } from './SessionGroupNameDialog'
+import { SessionGroupNameDialog } from '@/components/session-groups/SessionGroupNameDialog'
 
 export function SessionRenameDialog({
   row,

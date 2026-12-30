@@ -1,4 +1,4 @@
-import { noteGroupedSessionDeleted } from '@/components/session-groups/session-group-history-events'
+import { noteGroupedSessionDeleted } from '@/components/sidebar/session-groups/session-group-history-events'
 import { useCallback, useRef } from 'react'
 import { toast } from 'sonner'
 import type { AiVaultSession } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'

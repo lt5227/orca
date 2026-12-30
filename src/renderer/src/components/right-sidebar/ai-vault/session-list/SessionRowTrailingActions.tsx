@@ -20,7 +20,7 @@ import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-a
 import type { AiVaultSession } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
 import { agentLabel } from '../../../../../../shared/ai-vault/session-display/ai-vault-session-filters'
 import { useTranslate } from '@/i18n/use-translate'
-import { SessionGroupHistoryMenuItems } from '@/components/session-groups/SessionGroupHistoryTools'
+import { SessionGroupHistoryMenuItems } from '@/components/sidebar/session-groups/SessionGroupHistoryTools'
 import { SessionTime } from './ai-vault-session-time'
 import { SessionActionMenuItems } from './AiVaultSessionActionMenuItems'
 import { aiVaultWorktreeJumpTooltip } from '@/lib/agent-session/resume/history/ai-vault-session-worktree-affordances'

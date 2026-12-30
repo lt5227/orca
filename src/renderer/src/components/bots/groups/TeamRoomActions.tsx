@@ -30,16 +30,13 @@ function Actions({
 }): React.JSX.Element {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          aria-label={label}
-          className="shrink-0 text-muted-foreground opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 data-[state=open]:opacity-100"
-        >
-          <MoreHorizontal />
-        </Button>
-      </DropdownMenuTrigger>
+      <span className="flex shrink-0 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 has-[[data-state=open]]:opacity-100 pointer-coarse:opacity-100">
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost-muted-inset" size="icon-xs" aria-label={label}>
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
+      </span>
       <DropdownMenuContent align="end" className="max-w-64">
         {children}
       </DropdownMenuContent>
@@ -111,7 +108,7 @@ function MoveTargets({
           <DropdownMenuItem
             key={folder.id}
             disabled={folder.id === current}
-            className={folder.parentId ? 'pl-7' : 'font-medium'}
+            inset={folder.parentId ? true : undefined}
             onSelect={() => onMove(folder.id)}
           >
             <span className="flex-1 truncate" title={folder.name}>

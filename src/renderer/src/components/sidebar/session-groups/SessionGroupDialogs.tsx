@@ -9,7 +9,7 @@ import {
   type SessionGroupDialog
 } from './session-group-dialogs'
 import { foldSessionGroupRow } from './session-group-view-state'
-import { SessionGroupNameDialog } from './SessionGroupNameDialog'
+import { SessionGroupNameDialog } from '@/components/session-groups/SessionGroupNameDialog'
 import { SessionRenameDialog } from './SessionRenameDialog'
 
 export function SessionGroupDialogs(): React.JSX.Element | null {

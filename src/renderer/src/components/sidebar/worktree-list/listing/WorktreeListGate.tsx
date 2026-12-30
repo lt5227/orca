@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
-import { SessionGroupSwitch } from '@/components/session-groups/SessionGroupSwitch'
+import { SessionGroupSwitch } from '@/components/sidebar/session-groups/SessionGroupSwitch'
 import { SidebarLoadingStatus } from '@/components/sidebar/SidebarLoadingStatus'
 import {
   isSecondaryAppWindow,

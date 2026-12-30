@@ -1,6 +1,6 @@
 import { structuredChatDisplayName } from '../../../../../../shared/agent-session/view/structured-chat-row-name'
 import { useSyncExternalStore } from 'react'
-import { useSessionNameInOrca } from '@/components/session-groups/use-session-name-in-orca'
+import { useSessionNameInOrca } from '@/components/sidebar/session-groups/use-session-name-in-orca'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {

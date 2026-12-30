@@ -10,7 +10,7 @@ import {
 } from '@/lib/bot-group-catalog'
 import { refreshBotHostGroups } from '@/lib/bot-group-list'
 import { callBotGroupRpc } from '@/lib/bot-group-rpc'
-import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
+import { HOSTS_BEFORE, isMethodMissing } from '#shared/older-versions/hosts-before'
 import { botErrorMessage } from '../core/bot-presentation'
 import type { TeamRoom } from './team-room-tree'
 
@@ -37,7 +37,7 @@ export function useTeamRoomActions(group: BotGroup, reveal: (folder?: BotRoomGro
         if (!error.userNotified) {
           toast.error(error.message)
         }
-      } else if (error instanceof RuntimeRpcCallError && error.code === 'method_not_found') {
+      } else if (isMethodMissing(error, HOSTS_BEFORE.v1_4_327)) {
         toast.error(
           t(
             'bots.groups.organizeNeedsUpdate',

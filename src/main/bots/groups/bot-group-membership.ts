@@ -11,7 +11,7 @@ import {
   type BotGroupOrganize,
   type BotGroupUpdate
 } from '../../../shared/bots/groups/bot-group'
-import { assignBotRoom, editBotRoomGroups } from '../../../shared/bots/groups/bot-room-groups'
+import { assignBotRoom, editBotRoomGroups } from '#shared/bots/groups/bot-room-groups'
 import { frozenBotGroupTurnItems } from './bot-group-frozen-turn-items'
 import { botChatReads } from '../chats/bot-chat-reads'
 import type { BotGroupTurnStretch } from '../../../shared/bots/groups/bot-group-turn-takeovers'

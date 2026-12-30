@@ -27,8 +27,8 @@ import {
   HistoryRowCheckbox,
   selectHistoryRow,
   SessionGroupHistoryMenuItems
-} from '@/components/session-groups/SessionGroupHistoryTools'
-import { useSelectingHistory } from '@/components/session-groups/session-group-selection'
+} from '@/components/sidebar/session-groups/SessionGroupHistoryTools'
+import { useSelectingHistory } from '@/components/sidebar/session-groups/session-group-selection'
 import { SessionActionMenuItems } from './AiVaultSessionActionMenuItems'
 import { SessionRowTrailingActions } from './SessionRowTrailingActions'
 import { aiVaultSessionDeleteBlockedReason } from '../session-actions/ai-vault-session-deletability'
